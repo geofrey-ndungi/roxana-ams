@@ -24,6 +24,20 @@
   color: var(--td-text);
 }
 
+.app-shell[data-theme="dark"] .td-bg {
+  --td-page: #141414;
+  --td-card: #202020;
+  --td-border: #383838;
+  --td-text: #f3f3f3;
+  --td-muted: #b0b0b0;
+  --td-dark: #d0d0d0;
+  --td-present: #6fdca5;
+  --td-present-bg: #1d2d26;
+  --td-warn: #f0c36a;
+  --td-warn-bg: #332b16;
+  background-color: var(--td-page);
+}
+
 .td-page {
   max-width: 1650px;
   margin: 0 auto;
