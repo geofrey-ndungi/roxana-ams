@@ -2,7 +2,6 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   Bell,
-  Check,
   Menu,
   Palette,
   ShieldCheck,
@@ -25,6 +24,7 @@ import messagesIcon from "../assets/sidebar/messages.svg";
 import settingsIcon from "../assets/sidebar/settings.svg";
 import accountAvatar from "../assets/sidebar/account-avatar.svg";
 import signOutIcon from "../assets/sidebar/sign-out.svg";
+import AppearanceDialog from "./AppearanceDialog";
 import "./Sidebar.css";
 
 const iconByLabel = {
@@ -53,11 +53,14 @@ function Sidebar({
   mainItems,
   schoolItems = [],
   sectionTitle,
+  theme,
+  onThemeChange,
   onLogout,
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [activeSetting, setActiveSetting] = useState(null);
   const settingsRef = useRef(null);
   const settingsButtonRef = useRef(null);
@@ -89,6 +92,31 @@ function Sidebar({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [settingsOpen]);
+
+  useEffect(() => {
+    if (!appearanceOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setAppearanceOpen(false);
+        settingsButtonRef.current?.focus();
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [appearanceOpen]);
+
+  const closeAppearance = () => {
+    setAppearanceOpen(false);
+    settingsButtonRef.current?.focus();
+  };
 
   const getInitials = (name) => {
     if (!name) return "?";
@@ -283,8 +311,6 @@ function Sidebar({
               className={`settings-popover ${settingsOpen ? "open" : ""}`}
               role="group"
               aria-label="Settings options"
-              aria-hidden={!settingsOpen}
-              inert={!settingsOpen}
             >
               {settingsOptions.map(({ label, Icon }) => (
                 <button
@@ -295,8 +321,12 @@ function Sidebar({
                   }`}
                   aria-pressed={activeSetting === label}
                   onClick={() => {
+                    if (label === "Appearance") {
+                      settingsButtonRef.current?.focus();
+                    }
                     setActiveSetting(label);
                     setSettingsOpen(false);
+                    if (label === "Appearance") setAppearanceOpen(true);
                   }}
                 >
                   <span className="settings-option-label">
@@ -340,6 +370,13 @@ function Sidebar({
           </div>
         </div>
       </aside>
+      {appearanceOpen && (
+        <AppearanceDialog
+          theme={theme}
+          onThemeChange={onThemeChange}
+          onClose={closeAppearance}
+        />
+      )}
     </>
   );
 }

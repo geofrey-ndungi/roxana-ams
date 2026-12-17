@@ -15,6 +15,13 @@ const navByRole = {
 function AppLayout({ onLogout }) {
   const [user, setUser] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [theme, setTheme] = useState(() =>
+    localStorage.getItem("roxana-appearance") === "dark" ? "dark" : "light",
+  );
+
+  useEffect(() => {
+    localStorage.setItem("roxana-appearance", theme);
+  }, [theme]);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -43,13 +50,15 @@ function AppLayout({ onLogout }) {
     if (role === "ADMIN") subtitle = "Administrator";
 
     return (
-      <div className="app-shell">
+      <div className="app-shell" data-theme={theme}>
         <Sidebar
           user={user}
           subtitle={subtitle}
           mainItems={nav.main}
           schoolItems={nav.school}
           sectionTitle={nav.sectionTitle}
+          theme={theme}
+          onThemeChange={setTheme}
           onLogout={onLogout}
         />
         <main className="app-main">
