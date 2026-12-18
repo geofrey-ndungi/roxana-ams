@@ -106,8 +106,19 @@ function Login() {
               </p>
             )}
 
-            <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Signing in…" : "Log In"}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <span className="login-spinner" aria-hidden="true" />
+                  <span>Signing in…</span>
+                </>
+              ) : (
+                "Log In"
+              )}
             </button>
           </form>
         </section>

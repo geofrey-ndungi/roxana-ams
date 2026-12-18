@@ -102,7 +102,7 @@
 }
 
 .login-notice {
-  border: 1px solid #f4d28a;
+  border: 0px solid #f4d28a;
   background: #fff8e6;
   color: #805b00;
 }
@@ -113,8 +113,12 @@
 }
 
 .login-box button {
+  display: inline-flex;
   width: 100%;
   height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   border: none;
   border-radius: 8px;
   background: #0a1f5c;
@@ -139,6 +143,21 @@
   opacity: 0.75;
 }
 
+.login-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: login-spinner-rotation 700ms linear infinite;
+}
+
+@keyframes login-spinner-rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 560px) {
   .login-container {
     padding: 32px 16px;
@@ -151,5 +170,11 @@
 
   .login-heading h1 {
     font-size: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-spinner {
+    animation-duration: 1.6s;
   }
 }
