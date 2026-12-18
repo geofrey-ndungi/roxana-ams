@@ -9,74 +9,112 @@ import Header from "../components/Header";
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const sessionExpired = location.state?.sessionExpired || false;
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("")
+  const [error, setError] = useState("");
+  const [sessionExpired, setSessionExpired] = useState(
+    Boolean(location.state?.sessionExpired),
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  setError("");
+    e.preventDefault();
+    setError("");
+    setSessionExpired(false);
+    setIsSubmitting(true);
 
-  try {
-    const response = await api.post("/token/", { username, password });
-    localStorage.setItem("access_token", response.data.access);
-    localStorage.setItem("refresh_token", response.data.refresh);
-    navigate("/");
-  } catch (err) {
-    setError("Invalid username or password");
-    setUsername("");
-    setPassword("");
-    console.error(err);
-  }
-};
+    try {
+      const response = await api.post("/token/", { username, password });
+      localStorage.setItem("access_token", response.data.access);
+      localStorage.setItem("refresh_token", response.data.refresh);
+      navigate("/");
+    } catch (err) {
+      setError(
+        err.response?.status === 400 || err.response?.status === 401
+          ? "Invalid username or password."
+          : "Unable to sign in. Check your connection and try again.",
+      );
+      setPassword("");
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-  
- return (
+  return (
     <div className="login-layout">
-    <Header isLoggedIn={false} />
-    
-   <main className="login-container">
-    <div className="login-box">
+      <Header isLoggedIn={false} />
 
-      <h1>Roxana School Academic Management System</h1>
+      <main className="login-container">
+        <section className="login-box" aria-labelledby="login-title">
+          <div className="login-heading">
+            <h1 id="login-title">
+              Roxana School
+              <span>Academic Management System</span>
+            </h1>
+          </div>
 
-      {sessionExpired && (
-       <p className="login-error">Your session has timed out. Please log in again.</p>
-       )}
-     
+          {sessionExpired && (
+            <p className="login-notice" role="status">
+              Your session has timed out. Please log in again.
+            </p>
+          )}
 
-      <form onSubmit={handleSubmit}>
-        <div className="input-group">
-          <input
-            type="text"
-            placeholder=" "
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-          <label>Username</label>
-        </div>
+          <form onSubmit={handleSubmit}>
+            <div className="input-group">
+              <input
+                id="username"
+                name="username"
+                type="text"
+                placeholder=" "
+                autoComplete="username"
+                required
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "login-error" : undefined}
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setError("");
+                }}
+              />
+              <label htmlFor="username">Username</label>
+            </div>
 
-        <div className="input-group">
-          <input
-            type="password"
-            placeholder=" "
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <label>Password</label>
-        </div>
+            <div className="input-group">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                placeholder=" "
+                autoComplete="current-password"
+                required
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "login-error" : undefined}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError("");
+                }}
+              />
+              <label htmlFor="password">Password</label>
+            </div>
 
-        {error && <p className="login-error">{error}</p>}
+            {error && (
+              <p className="login-error" id="login-error" role="alert">
+                {error}
+              </p>
+            )}
 
-        <button type="submit">Log In</button>
-      </form>
+            <button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Signing in…" : "Log In"}
+            </button>
+          </form>
+        </section>
+      </main>
+      <AppFooter />
     </div>
-  </main>
-  <AppFooter />
-  </div>
-);
+  );
 }
 
 export default Login;
