@@ -4,6 +4,7 @@ import api from "../api/axios";
 import AppFooter from "./AppFooter";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import WorkspaceBar from "./WorkspaceBar";
 import { studentNav, teacherNav, adminNav } from "./navConfig";
 
 // Which sidebar links each role gets
@@ -63,6 +64,7 @@ function AppLayout({ onLogout }) {
           onLogout={onLogout}
         />
         <main className="app-main">
+          <WorkspaceBar user={user} />
           <Outlet context={{ user }} />
           <AppFooter />
         </main>
@@ -74,6 +76,7 @@ function AppLayout({ onLogout }) {
   return (
     <>
       <Header isLoggedIn={true} onLogout={onLogout} />
+      <WorkspaceBar user={user} />
       <Outlet context={{ user }} />
       <AppFooter />
     </>
