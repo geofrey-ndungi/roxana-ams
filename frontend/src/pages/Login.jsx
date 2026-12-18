@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import api from "../api/axios";
 import "./Login.css";
+import AppFooter from "../components/AppFooter";
 import Header from "../components/Header";
 
 
@@ -33,10 +34,10 @@ function Login() {
 
   
  return (
-    <>
+    <div className="login-layout">
     <Header isLoggedIn={false} />
     
-   <div className="login-container">
+   <main className="login-container">
     <div className="login-box">
 
       <h1>Roxana School Academic Management System</h1>
@@ -72,8 +73,9 @@ function Login() {
         <button type="submit">Log In</button>
       </form>
     </div>
+  </main>
+  <AppFooter />
   </div>
-        </>
 );
 }
 

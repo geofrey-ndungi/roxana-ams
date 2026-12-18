@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import api from "../api/axios";
+import AppFooter from "./AppFooter";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import { studentNav, teacherNav, adminNav } from "./navConfig";
@@ -63,6 +64,7 @@ function AppLayout({ onLogout }) {
         />
         <main className="app-main">
           <Outlet context={{ user }} />
+          <AppFooter />
         </main>
       </div>
     );
@@ -73,6 +75,7 @@ function AppLayout({ onLogout }) {
     <>
       <Header isLoggedIn={true} onLogout={onLogout} />
       <Outlet context={{ user }} />
+      <AppFooter />
     </>
   );
 }

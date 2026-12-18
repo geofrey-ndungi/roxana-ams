@@ -8,6 +8,30 @@ body {
   font-family: Inter, sans-serif;
 }
 
+.app-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: auto;
+  padding: 12px 20px;
+  border-top: 1px solid #e5e7eb;
+  color: #667085;
+  font-size: 12px;
+  text-align: center;
+}
+
+.app-shell[data-theme="dark"] .app-footer {
+  border-top-color: #383838;
+  color: #a0a0a0;
+}
+
 button,
 input,
 select,

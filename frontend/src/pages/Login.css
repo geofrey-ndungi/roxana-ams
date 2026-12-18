@@ -1,9 +1,16 @@
+.login-layout {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
 .login-container {
   display: flex;
+  flex: 1 0 auto;
   justify-content: center;
   align-items: center;
   padding: 2.5rem, 2.5rem,2.5rem, 2.5rem;
-  min-height: 100vh;
+  min-height: 0;
   background: linear-gradient(to bottom right, #f4f4f4, #e2e2e2);
 }
 

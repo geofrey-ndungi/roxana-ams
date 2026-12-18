@@ -464,9 +464,6 @@ function Examinations() {
     <div className={`ex-page ${isAdmin ? "ex-admin-page" : ""}`}>
       {isAdmin && (
         <div className="ex-admin-workspace-bar">
-          <strong className="ex-admin-workspace-title">
-            School administration
-          </strong>
           <label className="ex-admin-workspace-search">
             <img src={searchIcon} alt="" />
             <span className="sr-only">Search exams</span>
