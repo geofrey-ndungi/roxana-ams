@@ -1214,123 +1214,6 @@
   background: #f8fafc;
 }
 
-.ex-admin-workspace-bar {
-  display: flex;
-  min-height: 52px;
-  align-items: center;
-  gap: 24px;
-  padding: 12px 20px;
-  background: #e8ecf2;
-  color: #202124;
-}
-
-.ex-admin-workspace-title {
-  flex: 0 1 auto;
-  min-width: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 28px;
-}
-
-.ex-admin-workspace-search {
-  position: relative;
-  display: flex;
-  width: min(320px, 100%);
-  height: 40px;
-  flex: 1 1 260px;
-  align-items: center;
-  margin-right: auto;
-}
-
-.ex-admin-workspace-search img {
-  position: absolute;
-  left: 12px;
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-}
-
-.ex-admin-workspace-search input {
-  width: 100%;
-  height: 40px;
-  padding: 0 14px 0 38px;
-  border: 1px solid #dfe3e9;
-  border-radius: 6px;
-  outline: none;
-  background: #fff;
-  color: #202124;
-  font: inherit;
-  font-size: 13px;
-}
-
-.ex-admin-workspace-search input::placeholder {
-  color: #5f6368;
-  opacity: 1;
-}
-
-.ex-admin-workspace-search input:focus {
-  border-color: #1a73e8;
-  box-shadow: 0 0 0 1px #1a73e8;
-}
-
-.ex-admin-academic-year {
-  color: #5f6368;
-  font-size: 12px;
-  line-height: 20px;
-  white-space: nowrap;
-}
-
-.ex-admin-workspace-controls {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 24px;
-}
-
-.ex-admin-language {
-  display: flex;
-  min-height: 36px;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: #fff;
-  color: #202124;
-  font-size: 14px;
-  line-height: 20px;
-  white-space: nowrap;
-}
-
-.ex-admin-language img {
-  display: block;
-  flex: 0 0 auto;
-}
-
-.ex-admin-account {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #202124;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  white-space: nowrap;
-}
-
-.ex-admin-account-avatar {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  place-items: center;
-  border-radius: 50%;
-  background: #009587;
-  color: #fff;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 24px;
-}
-
 .ex-admin-content {
   display: flex;
   width: 100%;
@@ -1416,7 +1299,7 @@
 }
 
 .ex-admin-list-search {
-  display: none;
+  display: flex;
 }
 
 .ex-admin-search img {
@@ -1976,29 +1859,6 @@
 }
 
 @media (max-width: 1023px) {
-  .ex-admin-workspace-bar {
-    gap: 16px;
-    padding-right: 24px;
-    padding-left: 24px;
-  }
-
-  .ex-admin-workspace-title {
-    font-size: 18px;
-  }
-
-  .ex-admin-workspace-search {
-    flex-basis: 180px;
-    max-width: 260px;
-  }
-
-  .ex-admin-academic-year {
-    display: none;
-  }
-
-  .ex-admin-workspace-controls {
-    gap: 16px;
-  }
-
   .ex-admin-content {
     min-height: calc(100vh - 56px);
   }
@@ -2047,10 +1907,6 @@
 }
 
 @media (max-width: 760px) {
-  .ex-admin-workspace-bar {
-    display: none;
-  }
-
   .ex-page.ex-admin-page {
     min-height: calc(100vh - 56px);
   }

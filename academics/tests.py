@@ -34,6 +34,101 @@ class RoxanaGradeScaleTests(SimpleTestCase):
         self.assertEqual(grade_for_percentage("Grade 9", 10), ("BE2", 1))
 
 
+class WorkspaceSearchTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="workspace-admin", password="test-password", role="ADMIN"
+        )
+        self.teacher = User.objects.create_user(
+            username="jordan-teacher",
+            password="test-password",
+            role="TEACHER",
+            first_name="Jordan",
+            last_name="Teacher",
+        )
+        self.other_teacher = User.objects.create_user(
+            username="other-teacher",
+            password="test-password",
+            role="TEACHER",
+        )
+        self.student = User.objects.create_user(
+            username="jordan-student",
+            password="test-password",
+            role="STUDENT",
+            first_name="Jordan",
+            last_name="Student",
+        )
+        self.other_student = User.objects.create_user(
+            username="other-student",
+            password="test-password",
+            role="STUDENT",
+            first_name="Taylor",
+            last_name="Student",
+        )
+        self.year = AcademicYear.objects.create(
+            year=2026,
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+            is_active=True,
+        )
+        self.school_class = SchoolClass.objects.create(
+            name="Jordan Class", class_teacher=self.teacher
+        )
+        other_class = SchoolClass.objects.create(
+            name="Other Class", class_teacher=self.other_teacher
+        )
+        Enrollment.objects.create(
+            student=self.student,
+            school_class=self.school_class,
+            academic_year=self.year,
+        )
+        Enrollment.objects.create(
+            student=self.other_student,
+            school_class=other_class,
+            academic_year=self.year,
+        )
+        self.client = APIClient()
+
+    def test_admin_can_search_students_teachers_and_classes(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.get("/api/workspace-search/?q=Jordan")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [student["id"] for student in response.data["students"]],
+            [self.student.id],
+        )
+        self.assertEqual(
+            [teacher["id"] for teacher in response.data["teachers"]],
+            [self.teacher.id],
+        )
+        self.assertEqual(
+            [school_class["id"] for school_class in response.data["classes"]],
+            [self.school_class.id],
+        )
+
+    def test_teacher_search_is_limited_to_students_in_their_classes(self):
+        self.client.force_authenticate(self.teacher)
+
+        response = self.client.get("/api/workspace-search/?q=Student")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [student["id"] for student in response.data["students"]],
+            [self.student.id],
+        )
+        self.assertEqual(response.data["teachers"], [])
+        self.assertEqual(response.data["classes"], [])
+
+    def test_student_cannot_use_workspace_search(self):
+        self.client.force_authenticate(self.student)
+
+        response = self.client.get("/api/workspace-search/?q=Jordan")
+
+        self.assertEqual(response.status_code, 403)
+
+
 class ExaminationReleaseWorkflowTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
@@ -119,6 +214,17 @@ class ExaminationReleaseWorkflowTests(TestCase):
         )
         self.assertEqual(response.status_code, 201)
         self.examination_id = response.data["id"]
+
+    def test_admin_exam_list_includes_result_review_metadata(self):
+        response = self.client.get("/api/examinations/")
+
+        self.assertEqual(response.status_code, 200)
+        examination = next(
+            row for row in response.data if row["id"] == self.examination_id
+        )
+        self.assertEqual(examination["student_count"], 2)
+        self.assertTrue(examination["created_at"])
+        self.assertEqual(examination["subjects"][0]["max_score"], "100.00")
 
     def _submit_subject(self, teacher, subject_name, first_score, second_score):
         self.client.force_authenticate(teacher)

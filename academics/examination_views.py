@@ -72,6 +72,10 @@ def _exam_data(examination, user):
         ),
         "school_class": examination.school_class_id,
         "class_name": examination.school_class.name,
+        "student_count": examination.school_class.enrollments.filter(
+            academic_year=examination.term.academic_year
+        ).count(),
+        "created_at": examination.created_at,
         "released_at": examination.released_at,
         "subjects": [
             {
@@ -80,6 +84,7 @@ def _exam_data(examination, user):
                 "subject_name": item.subject.name,
                 "teacher": item.teacher_id,
                 "teacher_name": _name(item.teacher),
+                "max_score": str(item.max_score),
                 "submitted": item.submitted_at is not None,
                 "student_count": item.marks.count(),
             }

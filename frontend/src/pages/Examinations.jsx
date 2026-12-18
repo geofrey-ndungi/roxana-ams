@@ -4,7 +4,6 @@ import { Check, LockKeyhole, X } from "lucide-react";
 import api from "../api/axios";
 import addIcon from "../assets/examinations/add.svg";
 import chevronIcon from "../assets/examinations/chevron.svg";
-import languageDropdownIcon from "../assets/examinations/language-dropdown.svg";
 import searchIcon from "../assets/examinations/search.svg";
 import "./Examinations.css";
 
@@ -32,11 +31,6 @@ const formatMark = (value) => {
 
 function Examinations() {
   const { user } = useOutletContext();
-  const accountName =
-    [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
-    user?.username ||
-    "Administrator";
-  const accountInitial = accountName.trim().charAt(0).toUpperCase() || "?";
   const [examinations, setExaminations] = useState([]);
   const [examinationsLoading, setExaminationsLoading] = useState(true);
   const [terms, setTerms] = useState([]);
@@ -462,39 +456,6 @@ function Examinations() {
 
   return (
     <div className={`ex-page ${isAdmin ? "ex-admin-page" : ""}`}>
-      {isAdmin && (
-        <div className="ex-admin-workspace-bar">
-          <label className="ex-admin-workspace-search">
-            <img src={searchIcon} alt="" />
-            <span className="sr-only">Search exams</span>
-            <input
-              type="search"
-              placeholder="Search exams"
-              value={examSearch}
-              onFocus={() => {
-                if (adminScreen !== "list") setAdminScreen("list");
-              }}
-              onChange={(event) => setExamSearch(event.target.value)}
-            />
-          </label>
-          <span className="ex-admin-academic-year">
-            Academic year {new Date().getFullYear()}
-          </span>
-          <div className="ex-admin-workspace-controls">
-            <div className="ex-admin-language" aria-label="Current language: English">
-              <span>English</span>
-              <img src={languageDropdownIcon} alt="" />
-            </div>
-            <div className="ex-admin-account" aria-label={`Signed in as ${accountName}`}>
-              <span>{accountName}</span>
-              <span className="ex-admin-account-avatar" aria-hidden="true">
-                {accountInitial}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {isAdmin ? (
         <main className="ex-admin-content">
           {error && !releaseConfirmationOpen && (

@@ -22,6 +22,7 @@ from .examination_views import (
     ExaminationSubjectMarksView,
     ExaminationSubjectSubmitView,
 )
+from .workspace_search import WorkspaceSearchView
 
 
 
@@ -36,6 +37,7 @@ router.register(r"attendance", AttendanceViewSet)
 router.register(r"periods", PeriodViewSet)
 router.register(r"lessons", LessonViewSet)
 urlpatterns = router.urls + [
+    path("workspace-search/", WorkspaceSearchView.as_view(), name="workspace-search"),
     path("examinations/", ExaminationListCreateView.as_view(), name="examinations"),
     path(
         "examinations/<int:pk>/release/",
