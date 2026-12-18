@@ -9,7 +9,10 @@
   padding: 10px 20px;
   background: #e8ecf2;
   color: #202124;
+  min-height: 70px;
+  
 }
+
 
 .workspace-sr-only {
   position: absolute;
