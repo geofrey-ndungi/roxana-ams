@@ -666,7 +666,7 @@ function Examinations() {
                       </table>
                     </div>
                     <p className="ex-admin-list-footer">
-                      Showing {filteredExamGroups.length} of {examGroups.length}{" "}
+                       {filteredExamGroups.length} of {examGroups.length}{" "}
                       examinations
                     </p>
                   </>
