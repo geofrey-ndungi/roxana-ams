@@ -13,6 +13,8 @@ import TimetableHome from "./pages/TimetableHome";
 import Examinations from "./pages/Examinations";
 import ReportCards from "./pages/ReportCards";
 import ExamAnalytics from "./pages/ExamAnalytics";
+import NavigationProgress from "./components/NavigationProgress";
+import Students from "./pages/Students";
 
 
 
@@ -40,29 +42,33 @@ function App() {
   };
 
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
+    <>
+      <NavigationProgress />
+      <Routes>
+        <Route path="/login" element={<Login />} />
 
-      {/* Pages that share the sidebar / header shell */}
-      <Route
-        element={
-          <ProtectedRoute>
-            <AppLayout onLogout={handleLogout} />
-          </ProtectedRoute>
-        }
-      >
-        <Route path="/" element={<RoleHome />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/subjects" element={<Subjects />} />
-        <Route path="/attendance" element={<Attendance />} />
-        <Route path="/profile" element={<StudentProfile />} />
-        <Route path="/my-attendance" element={<MyAttendance />} />
-        <Route path="/timetable" element={<TimetableHome />} />        
-        <Route path="/examinations/results" element={<Examinations />} />
-        <Route path="/examinations/report-cards" element={<ReportCards />} />
-        <Route path="/examinations/analytics" element={<ExamAnalytics />} />
-      </Route>
-    </Routes>
+        {/* Pages that share the sidebar / header shell */}
+        <Route
+          element={
+            <ProtectedRoute>
+              <AppLayout onLogout={handleLogout} />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/" element={<RoleHome />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/students" element={<Students />} />
+          <Route path="/subjects" element={<Subjects />} />
+          <Route path="/attendance" element={<Attendance />} />
+          <Route path="/profile" element={<StudentProfile />} />
+          <Route path="/my-attendance" element={<MyAttendance />} />
+          <Route path="/timetable" element={<TimetableHome />} />
+          <Route path="/examinations/results" element={<Examinations />} />
+          <Route path="/examinations/report-cards" element={<ReportCards />} />
+          <Route path="/examinations/analytics" element={<ExamAnalytics />} />
+        </Route>
+      </Routes>
+    </>
   );
 }
 

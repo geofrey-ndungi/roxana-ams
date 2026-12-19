@@ -166,7 +166,6 @@
 }
 
 .ex-alert-error {
-  border: 1px solid #f9d2ce;
   background: #fdecea;
   color: #b42318;
 }
@@ -1229,24 +1228,6 @@
   margin: 0;
 }
 
-.ex-admin-breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  color: #1967d2;
-  font-size: 13px;
-}
-
-.ex-admin-breadcrumb button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #1967d2;
-  font: inherit;
-  cursor: pointer;
-}
-
 .ex-admin-heading {
   display: flex;
   align-items: center;
@@ -1438,8 +1419,7 @@
 }
 
 .ex-admin-link:hover,
-.ex-admin-row-action:hover,
-.ex-admin-breadcrumb button:hover {
+.ex-admin-row-action:hover {
   text-decoration: underline;
 }
 

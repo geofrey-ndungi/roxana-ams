@@ -258,7 +258,6 @@ function AdminDashboard() {
             <span className="ad-present-value">{attendance.counts.PRESENT}</span>
             <span className="ad-present-label">Present</span>
           </div>
-          <p className="ad-present-sub">{pct(attendance.counts.PRESENT)}% of students</p>
           <div className="ad-attendance-counts">
             <div><span>Absent</span><strong>{attendance.counts.ABSENT}</strong></div>
             <div><span>Late</span><strong>{attendance.counts.LATE}</strong></div>

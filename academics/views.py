@@ -8,7 +8,7 @@ from .serializers import (AcademicYearSerializer,
                           AttendanceSerializer,
                           PeriodSerializer, LessonSerializer)
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
-from django.db.models import Count ,F
+from django.db.models import Count, F, Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.utils import timezone
@@ -244,6 +244,79 @@ class MyProfileView(APIView):
             "guardians": guardians,
             
         })
+
+
+class StudentDirectoryView(APIView):
+    """Student directory for school administrators."""
+
+    def get(self, request):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can view the student directory."},
+                status=403,
+            )
+
+        today = timezone.localdate()
+        academic_year = (
+            AcademicYear.objects.filter(
+                start_date__lte=today,
+                end_date__gte=today,
+            ).first()
+            or AcademicYear.objects.filter(is_active=True).first()
+            or AcademicYear.objects.first()
+        )
+        current_enrollments = Enrollment.objects.none()
+        if academic_year:
+            current_enrollments = (
+                Enrollment.objects.filter(academic_year=academic_year)
+                .select_related("school_class", "academic_year")
+            )
+
+        students = (
+            User.objects.filter(role="STUDENT", is_active=True)
+            .order_by("last_name", "first_name", "username")
+            .prefetch_related(
+                Prefetch(
+                    "enrollments",
+                    queryset=current_enrollments,
+                    to_attr="directory_enrollments",
+                )
+            )
+        )
+
+        rows = []
+        for student in students:
+            enrollment = next(iter(student.directory_enrollments), None)
+            rows.append(
+                {
+                    "id": student.pk,
+                    "name": student.get_full_name() or student.username,
+                    "admission_number": student.admission_number,
+                    "gender": (
+                        student.get_gender_display() if student.gender else None
+                    ),
+                    "phone_number": student.phone_number,
+                    "photo": (
+                        request.build_absolute_uri(student.photo.url)
+                        if student.photo
+                        else None
+                    ),
+                    "class_name": (
+                        enrollment.school_class.name if enrollment else None
+                    ),
+                    "academic_year": (
+                        enrollment.academic_year.year if enrollment else None
+                    ),
+                }
+            )
+
+        return Response(
+            {
+                "academic_year": academic_year.year if academic_year else None,
+                "students": rows,
+                "total": len(rows),
+            }
+        )
 
 
 def count_by_status(queryset):

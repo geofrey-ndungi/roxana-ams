@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Check, LockKeyhole, X } from "lucide-react";
 import api from "../api/axios";
+import Breadcrumbs from "../components/Breadcrumbs";
 import addIcon from "../assets/examinations/add.svg";
 import chevronIcon from "../assets/examinations/chevron.svg";
 import searchIcon from "../assets/examinations/search.svg";
@@ -28,6 +29,44 @@ const formatMark = (value) => {
   const number = Number(value);
   return Number.isInteger(number) ? String(number) : number.toFixed(2);
 };
+
+function AdminResultsBreadcrumb({
+  screen,
+  selectedGroup,
+  selectedExam,
+  onNavigate,
+}) {
+  const segments = [
+    { label: "Examinations", onClick: () => onNavigate("list") },
+  ];
+
+  if (screen === "list") {
+    segments.push({ label: "Results", current: true });
+  } else {
+    segments.push({
+      label: "Results",
+      onClick: () => onNavigate("list"),
+    });
+
+    if (screen === "classes") {
+      segments.push({
+        label: selectedGroup?.title || "Examination",
+        current: true,
+      });
+    } else if (screen === "class" && selectedExam) {
+      segments.push({
+        label: selectedExam.title,
+        onClick: () => onNavigate("classes"),
+      });
+      segments.push({
+        label: selectedExam.class_name,
+        current: true,
+      });
+    }
+  }
+
+  return <Breadcrumbs items={segments} />;
+}
 
 function Examinations() {
   const { user } = useOutletContext();
@@ -471,7 +510,10 @@ function Examinations() {
 
           {adminScreen === "list" && (
             <>
-              <p className="ex-admin-breadcrumb">Examinations / Results</p>
+              <AdminResultsBreadcrumb
+                screen={adminScreen}
+                onNavigate={setAdminScreen}
+              />
               <header className="ex-admin-heading">
                 <div>
                   <h1>Examination results</h1>
@@ -624,7 +666,7 @@ function Examinations() {
                       </table>
                     </div>
                     <p className="ex-admin-list-footer">
-                      Showing {filteredExamGroups.length} of {examGroups.length}{" "}
+                       {filteredExamGroups.length} of {examGroups.length}{" "}
                       examinations
                     </p>
                   </>
@@ -635,16 +677,11 @@ function Examinations() {
 
           {adminScreen === "classes" && (
             <>
-              <p className="ex-admin-breadcrumb">
-                <button
-                  type="button"
-                  onClick={() => setAdminScreen("list")}
-                >
-                  Examinations / Results
-                </button>
-                <span aria-hidden="true">/</span>
-                <span>{selectedGroup?.title || "Examination"}</span>
-              </p>
+              <AdminResultsBreadcrumb
+                screen={adminScreen}
+                selectedGroup={selectedGroup}
+                onNavigate={setAdminScreen}
+              />
               {selectedGroup ? (
                 <>
                   <header className="ex-admin-detail-heading">
@@ -861,23 +898,11 @@ function Examinations() {
 
           {adminScreen === "class" && selectedExam && (
             <>
-              <p className="ex-admin-breadcrumb">
-                <button
-                  type="button"
-                  onClick={() => setAdminScreen("list")}
-                >
-                  Results
-                </button>
-                <span aria-hidden="true">/</span>
-                <button
-                  type="button"
-                  onClick={() => setAdminScreen("classes")}
-                >
-                  {selectedExam.title}
-                </button>
-                <span aria-hidden="true">/</span>
-                <span>{selectedExam.class_name}</span>
-              </p>
+              <AdminResultsBreadcrumb
+                screen={adminScreen}
+                selectedExam={selectedExam}
+                onNavigate={setAdminScreen}
+              />
               <header className="ex-admin-detail-heading">
                 <h1>{selectedExam.class_name}</h1>
                 <p>

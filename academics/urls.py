@@ -9,6 +9,7 @@ from .views import (AcademicYearViewSet,
                     MyProfileView,
                     TeacherDashboardView,
                     AdminDashboardView,
+                    StudentDirectoryView,
                     PeriodViewSet, LessonViewSet,
                     TeacherListView, 
                     MyTimetableView,
@@ -37,6 +38,7 @@ router.register(r"attendance", AttendanceViewSet)
 router.register(r"periods", PeriodViewSet)
 router.register(r"lessons", LessonViewSet)
 urlpatterns = router.urls + [
+    path("students/", StudentDirectoryView.as_view(), name="student-directory"),
     path("workspace-search/", WorkspaceSearchView.as_view(), name="workspace-search"),
     path("examinations/", ExaminationListCreateView.as_view(), name="examinations"),
     path(

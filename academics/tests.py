@@ -129,6 +129,63 @@ class WorkspaceSearchTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
 
+class StudentDirectoryTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="directory-admin", password="test-password", role="ADMIN"
+        )
+        self.student = User.objects.create_user(
+            username="directory-student",
+            password="test-password",
+            role="STUDENT",
+            first_name="Alex",
+            last_name="Student",
+            admission_number="ADM-100",
+            gender=User.Gender.FEMALE,
+            phone_number="0700000000",
+        )
+        self.teacher = User.objects.create_user(
+            username="directory-teacher", password="test-password", role="TEACHER"
+        )
+        self.year = AcademicYear.objects.create(
+            year=2026,
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+            is_active=True,
+        )
+        self.school_class = SchoolClass.objects.create(
+            name="Grade 5 East", class_teacher=self.teacher
+        )
+        Enrollment.objects.create(
+            student=self.student,
+            school_class=self.school_class,
+            academic_year=self.year,
+        )
+        self.client = APIClient()
+
+    def test_admin_can_view_student_details_and_current_class(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.get("/api/students/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["total"], 1)
+        self.assertEqual(response.data["academic_year"], 2026)
+        self.assertEqual(response.data["students"][0]["name"], "Alex Student")
+        self.assertEqual(
+            response.data["students"][0]["admission_number"], "ADM-100"
+        )
+        self.assertEqual(response.data["students"][0]["gender"], "Female")
+        self.assertEqual(response.data["students"][0]["class_name"], "Grade 5 East")
+
+    def test_non_admin_cannot_view_student_directory(self):
+        self.client.force_authenticate(self.teacher)
+
+        response = self.client.get("/api/students/")
+
+        self.assertEqual(response.status_code, 403)
+
+
 class ExaminationReleaseWorkflowTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
