@@ -4,9 +4,11 @@ import {
   ChevronRight,
   Grid2X2,
   List,
+  Mars,
   Search,
   SlidersHorizontal,
   Users,
+  Venus,
 } from "lucide-react";
 import api from "../api/axios";
 import Breadcrumbs from "../components/Breadcrumbs";
@@ -59,6 +61,12 @@ function Students() {
         .sort((a, b) => a.localeCompare(b)),
     [students],
   );
+  const boysCount = students.filter(
+    (student) => student.gender?.toLocaleLowerCase() === "male",
+  ).length;
+  const girlsCount = students.filter(
+    (student) => student.gender?.toLocaleLowerCase() === "female",
+  ).length;
 
   const filteredStudents = useMemo(() => {
     const searchTerm = query.trim().toLocaleLowerCase();
@@ -113,10 +121,22 @@ function Students() {
           <Breadcrumbs items={[{ label: "Students", current: true }]} />
           <h1>Students</h1>
         </div>
-        <div className="students-total" aria-label={`${students.length} students`}>
-          <Users size={18} aria-hidden="true" />
-          <strong>{students.length}</strong>
-          <span>Total students</span>
+        <div className="students-summary" aria-label="Student counts">
+          <div className="students-stat">
+            <Users size={18} aria-hidden="true" />
+            <strong>{loading ? "—" : students.length}</strong>
+            <span>Total students</span>
+          </div>
+          <div className="students-stat students-stat-boys">
+            <Mars size={18} aria-hidden="true" />
+            <strong>{loading ? "—" : boysCount}</strong>
+            <span>Boys</span>
+          </div>
+          <div className="students-stat students-stat-girls">
+            <Venus size={18} aria-hidden="true" />
+            <strong>{loading ? "—" : girlsCount}</strong>
+            <span>Girls</span>
+          </div>
         </div>
       </header>
 
@@ -272,7 +292,7 @@ function Students() {
       {!loading && !error && filteredStudents.length > 0 && (
         <footer className="students-pagination">
           <span>
-            Showing {shownFrom}–{shownTo} of {filteredStudents.length} students
+             {shownFrom}–{shownTo} of {filteredStudents.length} students
           </span>
           <div>
             <button

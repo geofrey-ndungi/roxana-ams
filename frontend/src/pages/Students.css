@@ -42,34 +42,52 @@
   line-height: 20px;
 }
 
-.students-total {
+.students-summary {
   display: grid;
-  min-width: 154px;
+  width: min(540px, 52%);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.students-stat {
+  display: grid;
+  min-width: 0;
   grid-template-columns: 24px auto;
   align-items: center;
   column-gap: 10px;
-  padding: 12px 16px;
+  padding: 11px 14px;
   border: 1px solid #e3e7ed;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #fff;
   color: #5f6368;
 }
 
-.students-total svg {
+.students-stat svg {
   grid-row: span 2;
   color: #1a73e8;
 }
 
-.students-total strong {
+.students-stat-boys svg {
+  color: #1967d2;
+}
+
+.students-stat-girls svg {
+  color: #c02676;
+}
+
+.students-stat strong {
   color: #202124;
   font-size: 20px;
   font-weight: 600;
   line-height: 24px;
 }
 
-.students-total span {
+.students-stat span {
+  overflow: hidden;
   font-size: 11px;
   line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .students-toolbar {
@@ -394,20 +412,20 @@
 }
 
 .app-shell[data-theme="dark"] .students-heading h1,
-.app-shell[data-theme="dark"] .students-total strong {
+.app-shell[data-theme="dark"] .students-stat strong {
   color: #eee;
 }
 
 .app-shell[data-theme="dark"] .students-eyebrow,
 .app-shell[data-theme="dark"] .students-subtitle,
-.app-shell[data-theme="dark"] .students-total,
+.app-shell[data-theme="dark"] .students-stat,
 .app-shell[data-theme="dark"] .students-table td,
 .app-shell[data-theme="dark"] .students-pagination,
 .app-shell[data-theme="dark"] .students-loading {
   color: #aaa;
 }
 
-.app-shell[data-theme="dark"] .students-total,
+.app-shell[data-theme="dark"] .students-stat,
 .app-shell[data-theme="dark"] .students-toolbar,
 .app-shell[data-theme="dark"] .students-results-list,
 .app-shell[data-theme="dark"] .students-empty,
@@ -485,6 +503,7 @@
 
   .students-heading {
     align-items: flex-start;
+    flex-direction: column;
   }
 
   .students-heading h1 {
@@ -492,13 +511,27 @@
     line-height: 34px;
   }
 
-  .students-total {
-    min-width: auto;
-    padding: 9px 11px;
+  .students-summary {
+    width: 100%;
   }
 
-  .students-total span {
-    display: none;
+  .students-stat {
+    grid-template-columns: 20px auto;
+    column-gap: 6px;
+    padding: 9px 8px;
+  }
+
+  .students-stat svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .students-stat strong {
+    font-size: 18px;
+  }
+
+  .students-stat span {
+    font-size: 10px;
   }
 
   .students-toolbar {
