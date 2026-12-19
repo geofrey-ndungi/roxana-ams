@@ -14,6 +14,7 @@ import Examinations from "./pages/Examinations";
 import ReportCards from "./pages/ReportCards";
 import ExamAnalytics from "./pages/ExamAnalytics";
 import NavigationProgress from "./components/NavigationProgress";
+import Students from "./pages/Students";
 
 
 
@@ -56,6 +57,7 @@ function App() {
         >
           <Route path="/" element={<RoleHome />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/students" element={<Students />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/attendance" element={<Attendance />} />
           <Route path="/profile" element={<StudentProfile />} />
