@@ -19,11 +19,12 @@
   gap: 24px;
 }
 
-.students-eyebrow {
-  margin-bottom: 6px;
-  color: #5f6368;
-  font-size: 12px;
-  line-height: 18px;
+.students-heading-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .students-heading h1 {

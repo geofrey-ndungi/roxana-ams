@@ -1,0 +1,88 @@
+.app-breadcrumb {
+  display: flex;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.app-breadcrumb-list {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 2px 0;
+  list-style: none;
+}
+
+.app-breadcrumb-list li {
+  display: flex;
+  min-width: 0;
+}
+
+.app-breadcrumb-segment {
+  display: inline-flex;
+  max-width: min(240px, 42vw);
+  min-width: 0;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  padding: 0 20px 0 25px;
+  border: 0;
+  background: #e8ecf2;
+  color: #526174;
+  font: inherit;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 11px) 0,
+    100% 50%,
+    calc(100% - 11px) 100%,
+    0 100%,
+    11px 50%
+  );
+}
+
+.app-breadcrumb-home {
+  width: 42px;
+  padding: 0 14px;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 11px) 0,
+    100% 50%,
+    calc(100% - 11px) 100%,
+    0 100%
+  );
+}
+
+.app-breadcrumb-segment.is-current {
+  background: #dce7f4;
+  color: #233750;
+  font-weight: 600;
+  cursor: default;
+}
+
+.app-breadcrumb button:hover {
+  background: #dce7f4;
+  color: #1967d2;
+}
+
+.app-breadcrumb-segment:focus-visible {
+  outline: 2px solid #1a73e8;
+  outline-offset: -2px;
+}
+
+.app-shell[data-theme="dark"] .app-breadcrumb-segment {
+  background: #303030;
+  color: #bbb;
+}
+
+.app-shell[data-theme="dark"] .app-breadcrumb-segment.is-current,
+.app-shell[data-theme="dark"] .app-breadcrumb button:hover {
+  background: #3c3c3c;
+  color: #eee;
+}

@@ -9,6 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import api from "../api/axios";
+import Breadcrumbs from "../components/Breadcrumbs";
 import StudentCard, { StudentAvatar } from "../components/StudentCard";
 import "./Students.css";
 
@@ -108,8 +109,8 @@ function Students() {
   return (
     <main className="students-page">
       <header className="students-heading">
-        <div>
-          <p className="students-eyebrow">School management</p>
+        <div className="students-heading-copy">
+          <Breadcrumbs items={[{ label: "Students", current: true }]} />
           <h1>Students</h1>
         </div>
         <div className="students-total" aria-label={`${students.length} students`}>

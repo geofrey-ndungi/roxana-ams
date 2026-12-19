@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
-import { Check, House, LockKeyhole, X } from "lucide-react";
+import { useOutletContext } from "react-router-dom";
+import { Check, LockKeyhole, X } from "lucide-react";
 import api from "../api/axios";
+import Breadcrumbs from "../components/Breadcrumbs";
 import addIcon from "../assets/examinations/add.svg";
 import chevronIcon from "../assets/examinations/chevron.svg";
 import searchIcon from "../assets/examinations/search.svg";
@@ -64,44 +65,7 @@ function AdminResultsBreadcrumb({
     }
   }
 
-  return (
-    <nav className="ex-admin-breadcrumb" aria-label="Breadcrumb">
-      <ol className="ex-admin-breadcrumb-list">
-        <li>
-          <Link
-            to="/dashboard"
-            className="ex-admin-breadcrumb-segment ex-admin-breadcrumb-home"
-            aria-label="Dashboard"
-            title="Dashboard"
-          >
-            <House size={15} aria-hidden="true" />
-          </Link>
-        </li>
-        {segments.map((segment, index) => (
-          <li key={`${segment.label}-${index}`}>
-            {segment.current ? (
-              <span
-                className="ex-admin-breadcrumb-segment is-current"
-                aria-current="page"
-                title={segment.label}
-              >
-                {segment.label}
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="ex-admin-breadcrumb-segment"
-                onClick={segment.onClick}
-                title={segment.label}
-              >
-                {segment.label}
-              </button>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
+  return <Breadcrumbs items={segments} />;
 }
 
 function Examinations() {
