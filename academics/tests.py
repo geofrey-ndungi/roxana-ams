@@ -186,6 +186,67 @@ class StudentDirectoryTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
 
+class TeacherDirectoryTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="teacher-directory-admin",
+            password="test-password",
+            role="ADMIN",
+        )
+        self.teacher = User.objects.create_user(
+            username="teacher-directory-teacher",
+            password="test-password",
+            role="TEACHER",
+            first_name="Morgan",
+            last_name="Teacher",
+            email="morgan@example.com",
+            phone_number="0700000000",
+        )
+        self.other_teacher = User.objects.create_user(
+            username="teacher-directory-other",
+            password="test-password",
+            role="TEACHER",
+            first_name="Alex",
+        )
+        self.school_class = SchoolClass.objects.create(
+            name="Grade 5 East",
+            class_teacher=self.teacher,
+        )
+        self.client = APIClient()
+
+    def test_admin_can_list_teachers_and_view_class_teacher_profile(self):
+        self.client.force_authenticate(self.admin)
+
+        list_response = self.client.get("/api/teachers/")
+        profile_response = self.client.get(f"/api/teachers/{self.teacher.id}/")
+
+        self.assertEqual(list_response.status_code, 200)
+        teacher_summary = next(
+            teacher
+            for teacher in list_response.data
+            if teacher["id"] == self.teacher.id
+        )
+        self.assertEqual(teacher_summary["name"], "Morgan Teacher")
+        self.assertTrue(teacher_summary["is_class_teacher"])
+        self.assertEqual(teacher_summary["class_teacher_classes"], ["Grade 5 East"])
+
+        self.assertEqual(profile_response.status_code, 200)
+        self.assertEqual(profile_response.data["email"], "morgan@example.com")
+        self.assertEqual(
+            profile_response.data["class_teacher_classes"], ["Grade 5 East"]
+        )
+        self.assertTrue(profile_response.data["is_class_teacher"])
+
+    def test_non_admin_cannot_list_or_view_teacher_profiles(self):
+        self.client.force_authenticate(self.teacher)
+
+        list_response = self.client.get("/api/teachers/")
+        profile_response = self.client.get(f"/api/teachers/{self.other_teacher.id}/")
+
+        self.assertEqual(list_response.status_code, 403)
+        self.assertEqual(profile_response.status_code, 403)
+
+
 class ExaminationReleaseWorkflowTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
