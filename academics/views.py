@@ -757,7 +757,7 @@ class LessonViewSet(viewsets.ModelViewSet):
 
 
 class TeacherListView(APIView):
-    """The teachers an admin can choose from when building the timetable."""
+    """Teachers available to administrators."""
 
     def get(self, request):
         if request.user.role != "ADMIN":
@@ -765,11 +765,89 @@ class TeacherListView(APIView):
                 {"detail": "Only administrators can see this list."}, status=403
             )
 
-        teachers = User.objects.filter(role="TEACHER", is_active=True).order_by(
-            "first_name", "username"
+        teachers = list(
+            User.objects.filter(role="TEACHER", is_active=True).order_by(
+                "first_name", "last_name", "username"
+            )
         )
+        class_teacher_rows = SchoolClass.objects.filter(
+            class_teacher_id__in=[teacher.pk for teacher in teachers]
+        ).order_by("name").values_list("class_teacher_id", "name")
+        classes_by_teacher = {}
+        for teacher_id, class_name in class_teacher_rows:
+            classes_by_teacher.setdefault(teacher_id, []).append(class_name)
+
         return Response(
-            [{"id": t.id, "name": t.get_full_name() or t.username} for t in teachers]
+            [
+                {
+                    "id": teacher.pk,
+                    "name": teacher.get_full_name() or teacher.username,
+                    "email": teacher.email,
+                    "phone_number": teacher.phone_number,
+                    "photo": (
+                        request.build_absolute_uri(teacher.photo.url)
+                        if teacher.photo
+                        else None
+                    ),
+                    "class_teacher_classes": classes_by_teacher.get(teacher.pk, []),
+                    "is_class_teacher": bool(classes_by_teacher.get(teacher.pk)),
+                }
+                for teacher in teachers
+            ]
+        )
+
+
+class TeacherDetailView(APIView):
+    """An administrator-facing teacher profile."""
+
+    def get(self, request, pk):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can view teacher profiles."},
+                status=403,
+            )
+
+        try:
+            teacher = User.objects.get(
+                pk=pk,
+                role="TEACHER",
+                is_active=True,
+            )
+        except User.DoesNotExist:
+            return Response({"detail": "Teacher not found."}, status=404)
+
+        class_teacher_classes = list(
+            teacher.classes_taught.order_by("name").values_list("name", flat=True)
+        )
+        teaching_assignments = list(
+            Lesson.objects.filter(teacher=teacher)
+            .values_list("school_class__name", "subject__name")
+            .distinct()
+            .order_by("school_class__name", "subject__name")
+        )
+
+        return Response(
+            {
+                "id": teacher.pk,
+                "name": teacher.get_full_name() or teacher.username,
+                "username": teacher.username,
+                "email": teacher.email,
+                "phone_number": teacher.phone_number,
+                "gender": teacher.get_gender_display() if teacher.gender else None,
+                "residence": teacher.residence,
+                "date_of_birth": teacher.date_of_birth,
+                "photo": (
+                    request.build_absolute_uri(teacher.photo.url)
+                    if teacher.photo
+                    else None
+                ),
+                "class_teacher_classes": class_teacher_classes,
+                "is_class_teacher": bool(class_teacher_classes),
+                "teaching_assignments": [
+                    {"class_name": class_name, "subject_name": subject_name}
+                    for class_name, subject_name in teaching_assignments
+                ],
+            }
         )
 
 
