@@ -12,6 +12,7 @@ from .views import (AcademicYearViewSet,
                     StudentDirectoryView,
                     PeriodViewSet, LessonViewSet,
                     TeacherListView, 
+                    TeacherDetailView,
                     MyTimetableView,
 )
 from .examination_views import (
@@ -75,5 +76,6 @@ urlpatterns = router.urls + [
     path("teacher/dashboard/", TeacherDashboardView.as_view(), name="teacher-dashboard"),
     path("admin/dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
     path("teachers/", TeacherListView.as_view(), name="teacher-list"),
+    path("teachers/<int:pk>/", TeacherDetailView.as_view(), name="teacher-detail"),
     path("timetable/me/", MyTimetableView.as_view(), name="my-timetable"),
 ]
