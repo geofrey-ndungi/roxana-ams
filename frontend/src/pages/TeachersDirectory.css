@@ -1,0 +1,163 @@
+/*
+  Redesign of the Teachers LIST page.
+  Everything here is scoped to .teachers-list-page (or to classes only the list
+  page uses), so the teacher profile page, which shares Teachers.css, is not
+  changed. Import this file AFTER Teachers.css.
+*/
+
+.teachers-list-page .teachers-heading h1 {
+  font-size: 26px;
+  line-height: 34px;
+}
+
+/* Colour tones, used by the stat icons and the initials circles */
+.teachers-list-page .teachers-tone-0 { background: #e9efff; color: #2f66e8; }
+.teachers-list-page .teachers-tone-1 { background: #def5e7; color: #16843d; }
+.teachers-list-page .teachers-tone-2 { background: #fff0da; color: #c9630a; }
+.teachers-list-page .teachers-tone-3 { background: #efe4ff; color: #7553d9; }
+.app-shell[data-theme="dark"] .teachers-list-page .teachers-tone-0 { background: #263458; color: #91b4ff; }
+.app-shell[data-theme="dark"] .teachers-list-page .teachers-tone-1 { background: #22382b; color: #73ca96; }
+.app-shell[data-theme="dark"] .teachers-list-page .teachers-tone-2 { background: #402f1d; color: #efad63; }
+.app-shell[data-theme="dark"] .teachers-list-page .teachers-tone-3 { background: #372b48; color: #baa1ee; }
+
+/* Summary cards: four separate cards, round icons */
+.teachers-list-page .teachers-summary {
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.teachers-list-page .teachers-stat {
+  min-height: 86px;
+  padding: 16px 20px;
+  border-radius: 10px;
+}
+.teachers-list-page .teachers-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.teachers-list-page .teachers-stat-copy strong { font-size: 28px; line-height: 34px; }
+
+/* Directory header: title, count, search, view buttons in one row */
+.teachers-list-page .teachers-directory { border-radius: 10px; }
+.teachers-list-page .teachers-directory-heading {
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  min-height: 64px;
+  padding: 12px 16px;
+}
+
+.teachers-find {
+  position: relative;
+  display: block;
+  width: 300px;
+}
+.teachers-find > svg {
+  position: absolute;
+  top: 11px;
+  left: 12px;
+  color: #526277;
+  pointer-events: none;
+}
+.teachers-find input {
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 36px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 9px;
+  background: #f5f7f9;
+  color: #202c3c;
+  font: inherit;
+  font-size: 14px;
+}
+.teachers-find input::placeholder { color: #526277; opacity: 1; }
+.teachers-find input::-webkit-search-cancel-button { display: none; }
+.teachers-find input:focus-visible { outline: 2px solid rgb(26 115 232 / 35%); outline-offset: 1px; }
+.teachers-find-clear {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #526277;
+  cursor: pointer;
+}
+.teachers-find-clear:hover { background: #e3e8ee; color: #202c3c; }
+.teachers-find-clear:focus-visible { outline: 2px solid #1a73e8; }
+
+.app-shell[data-theme="dark"] .teachers-find > svg,
+.app-shell[data-theme="dark"] .teachers-find input::placeholder,
+.app-shell[data-theme="dark"] .teachers-find-clear { color: #aaa; }
+.app-shell[data-theme="dark"] .teachers-find input { background: #2b2b2b; color: #eee; }
+.app-shell[data-theme="dark"] .teachers-find-clear:hover { background: #383838; color: #eee; }
+
+/* List rows */
+.teachers-list-page .teachers-table-row { min-height: 64px; }
+.teachers-list-page .teachers-table-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.teachers-avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.teachers-avatar.is-large { width: 40px; height: 40px; font-size: 13.5px; }
+
+/* "No contact added" */
+.teachers-list-page .teachers-faint { color: #80868b; }
+.app-shell[data-theme="dark"] .teachers-list-page .teachers-faint { color: #8e8e8e; }
+
+/* Class tags: pill shape, a little bigger */
+.teachers-list-page .teacher-class-tag {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 13px;
+  font-size: 12px;
+}
+.teachers-list-page .teacher-unassigned { color: #80868b; }
+
+/* Cards */
+.teachers-list-page .teacher-card-top { min-height: 40px; }
+.teacher-card-who {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+.teachers-list-page .teacher-card-name { min-width: 0; }
+
+@media (max-width: 900px) {
+  .teachers-list-page .teachers-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .teachers-list-page .teachers-heading h1 { font-size: 24px; line-height: 32px; }
+  .teachers-list-page .teachers-summary { gap: 10px; }
+  .teachers-list-page .teachers-stat { min-height: 103px; padding: 12px; border-radius: 12px; }
+  .teachers-list-page .teachers-stat-icon { width: 34px; height: 34px; }
+
+  /* On phones the list is hidden and cards are shown, so only the search and the count stay in the header */
+  .teachers-list-page .teachers-directory-heading {
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 0;
+    padding: 0 0 10px;
+  }
+  .teachers-list-page .teachers-directory-heading > span { margin-left: 0; }
+  .teachers-find { order: -1; flex: 1 0 100%; width: 100%; }
+}
