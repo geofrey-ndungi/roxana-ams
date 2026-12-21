@@ -783,6 +783,7 @@ class TeacherListView(APIView):
                     "id": teacher.pk,
                     "name": teacher.get_full_name() or teacher.username,
                     "email": teacher.email,
+                    "gender": teacher.get_gender_display() if teacher.gender else None,
                     "phone_number": teacher.phone_number,
                     "photo": (
                         request.build_absolute_uri(teacher.photo.url)
