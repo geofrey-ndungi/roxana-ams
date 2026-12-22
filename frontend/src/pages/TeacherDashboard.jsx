@@ -634,7 +634,6 @@ function TeacherDashboard() {
   const fullyMarked = total > 0 && recorded === total;
   const unmarkedStudents = students.filter((s) => !s.status);
   const absentStudents = students.filter((s) => s.status === "ABSENT");
-  const percentRecorded = total ? (recorded / total) * 100 : 0;
   const hasScheduledLessons = Boolean(timetable?.term && timetable.lessons.length);
   const timetableDay = timetable?.today
     ? new Date(`${timetable.today}T00:00:00Z`).getUTCDay()
@@ -693,7 +692,7 @@ function TeacherDashboard() {
   };
 
   // The four cards in the attendance row.
-  // (Not marked is shown in "Needs attention" and "Register completion".)
+  // (Not marked is shown in "Needs attention" and the attendance status.)
   const stats = [
     {
       key: "PRESENT",
@@ -768,32 +767,9 @@ function TeacherDashboard() {
         </div>
       </section>
 
-      {/* Weekly comparison and register summary */}
+      {/* Weekly comparison and class summary */}
       <div className="td-row2">
         <div className="td-summary-column">
-          <div className="td-card td-completion-card">
-            <h2 className="td-card-title">Register completion</h2>
-            <div className="td-fraction">
-              <span className="td-fraction-num">
-                {recorded} / {total}
-              </span>
-              <span className="td-muted">recorded</span>
-            </div>
-            <div
-              className="td-bar"
-              role="progressbar"
-              aria-label="Register completion"
-              aria-valuenow={recorded}
-              aria-valuemin={0}
-              aria-valuemax={total}
-            >
-              <span
-                className="td-bar-fill"
-                style={{ width: `${percentRecorded}%` }}
-              ></span>
-            </div>
-          </div>
-
           <div className="td-card td-attention-card">
             <h2 className="td-card-title">Needs attention</h2>
             {unmarkedStudents.length === 0 && absentStudents.length === 0 ? (

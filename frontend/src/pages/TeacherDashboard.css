@@ -321,16 +321,12 @@
 .td-summary-column {
   grid-area: summary;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 0.55rem;
 }
 
 .td-summary-column > .td-card {
   min-width: 0;
-}
-
-.td-completion-card {
-  padding: 0.65rem 0.8rem;
 }
 
 .td-attention-card {
@@ -362,53 +358,6 @@
 .td-attention-card .td-muted {
   font-size: 0.63rem;
   line-height: 1.35;
-}
-
-/* Register completion */
-.td-fraction {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  margin: 0.3rem 0 0.55rem;
-}
-
-.td-fraction-num {
-  font-size: 1.75rem;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-}
-
-.td-progress {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 1rem;
-}
-
-.td-seg {
-  flex: 1;
-  height: 6px;
-  border-radius: 2px;
-  background: #e4e7ec;
-}
-
-.td-seg-on {
-  background: var(--td-dark);
-}
-
-.td-bar {
-  display: block;
-  width: 100%;
-  height: 5px;
-  border-radius: 3px;
-  background: #ceead6;
-  overflow: hidden;
-}
-
-.td-bar-fill {
-  display: block;
-  height: 100%;
-  background: #188038;
-  transition: width 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .td-notice {
@@ -1103,15 +1052,10 @@
     grid-template-rows: auto;
   }
 
-  .td-classes-card {
-    grid-column: 1 / -1;
-  }
-
   .td-bg .td-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .td-completion-card,
   .td-attention-card {
     min-height: 100px;
   }
@@ -1204,7 +1148,6 @@
 @media (prefers-reduced-motion: reduce) {
   .td-chart-transition,
   .td-btn,
-  .td-bar-fill,
   .td-toggle-btn {
     transition-duration: 0.01ms;
   }
