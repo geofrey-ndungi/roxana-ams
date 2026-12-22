@@ -17,6 +17,7 @@ import NavigationProgress from "./components/NavigationProgress";
 import Students from "./pages/Students";
 import Teachers from "./pages/Teachers";
 import TeacherProfile from "./pages/TeacherProfile";
+import Classes from "./pages/Classes";
 
 
 
@@ -62,6 +63,7 @@ function App() {
           <Route path="/students" element={<Students />} />
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/teachers/:teacherId" element={<TeacherProfile />} />
+          <Route path="/classes" element={<Classes />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/attendance" element={<Attendance />} />
           <Route path="/profile" element={<StudentProfile />} />

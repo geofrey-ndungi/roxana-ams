@@ -72,7 +72,7 @@ export const adminNav = {
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", section: "Workspace" },
     { label: "Students", icon: UserGroup, to: "/students", section: "School management" },
     { label: "Teachers", icon: Users, to: "/teachers", section: "School management" },
-    { label: "Classes", icon: DoorOpen, soon: true, section: "School management" },
+    { label: "Classes", icon: DoorOpen, to: "/classes", section: "School management" },
     { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
     { label: "Academic years", icon: CalendarRange, soon: true, section: "School management" },
     { label: "Attendance", icon: ClipboardCheck, soon: true, section: "Daily operations" },
