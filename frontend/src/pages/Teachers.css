@@ -34,8 +34,8 @@
 
 .teachers-summary {
   display: grid;
-  width: min(704px, 100%);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -86,6 +86,46 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 18px;
+}
+
+.teachers-avatar {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border: 1px solid #d5e2f8;
+  border-radius: 50%;
+  background: #e8f0fe;
+  color: #174ea6;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.teachers-avatar.is-large {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  font-size: 12px;
+}
+
+.teachers-avatar.teachers-tone-1 {
+  border-color: #cde8d5;
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.teachers-avatar.teachers-tone-2 {
+  border-color: #f3d4c7;
+  background: #fce8e6;
+  color: #b3261e;
+}
+
+.teachers-avatar.teachers-tone-3 {
+  border-color: #e4d7f5;
+  background: #f3e8fd;
+  color: #7627bb;
 }
 
 .teachers-search-area {
@@ -202,6 +242,69 @@
   white-space: nowrap;
 }
 
+.teachers-find {
+  display: flex;
+  min-width: 150px;
+  height: 36px;
+  flex: 0 1 280px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid #d2d9e2;
+  border-radius: 8px;
+  background: #fff;
+  color: #526277;
+}
+
+.teachers-find:focus-within {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 3px rgb(26 115 232 / 14%);
+}
+
+.teachers-find > svg {
+  flex: 0 0 auto;
+}
+
+.teachers-find input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #202c3c;
+  font: inherit;
+  font-size: 12px;
+}
+
+.teachers-find input::placeholder {
+  color: #68778a;
+  opacity: 1;
+}
+
+.teachers-find input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.teachers-find-clear {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #526277;
+  cursor: pointer;
+}
+
+.teachers-find-clear:hover {
+  background: #f0f3f7;
+}
+
 .teachers-view-toggle {
   display: inline-flex;
   gap: 2px;
@@ -274,9 +377,20 @@
 }
 
 .teachers-table-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
   color: #182c49;
   font-size: 13px;
   font-weight: 600;
+}
+
+.teachers-table-name > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .teachers-table-contact {
@@ -363,6 +477,13 @@
   min-height: 36px;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+}
+
+.teacher-card-who {
+  display: flex;
+  min-width: 0;
+  align-items: center;
   gap: 10px;
 }
 
@@ -842,6 +963,28 @@
   color: #eee;
 }
 
+.app-shell[data-theme="dark"] .teachers-find {
+  border-color: #494949;
+  background: #202020;
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .teachers-find input {
+  color: #eee;
+}
+
+.app-shell[data-theme="dark"] .teachers-find input::placeholder {
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .teachers-find-clear {
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .teachers-find-clear:hover {
+  background: #303030;
+}
+
 .app-shell[data-theme="dark"] .teachers-search-control input::placeholder,
 .app-shell[data-theme="dark"] .teachers-table-contact span + span,
 .app-shell[data-theme="dark"] .teacher-card-contact span + span {
@@ -876,6 +1019,30 @@
   color: #aecbfa;
 }
 
+.app-shell[data-theme="dark"] .teachers-avatar {
+  border-color: #344967;
+  background: #23395d;
+  color: #aecbfa;
+}
+
+.app-shell[data-theme="dark"] .teachers-avatar.teachers-tone-1 {
+  border-color: #31523c;
+  background: #1d2d26;
+  color: #6fdca5;
+}
+
+.app-shell[data-theme="dark"] .teachers-avatar.teachers-tone-2 {
+  border-color: #603b37;
+  background: #40211e;
+  color: #f08a84;
+}
+
+.app-shell[data-theme="dark"] .teachers-avatar.teachers-tone-3 {
+  border-color: #49365f;
+  background: #30243f;
+  color: #d0a6ff;
+}
+
 .app-shell[data-theme="dark"] .teacher-card-open {
   background: #2b2b2b;
 }
@@ -900,6 +1067,18 @@
     padding: 24px 24px 32px;
   }
 
+  .teachers-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .teachers-table-header,
+  .teachers-table-row {
+    grid-template-columns: minmax(140px, 1.1fr) minmax(0, 1.2fr) minmax(130px, 1fr) 22px;
+    gap: 10px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
   .teacher-profile-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
@@ -919,6 +1098,7 @@
   }
 
   .teachers-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -966,6 +1146,7 @@
 
   .teachers-directory-heading {
     min-height: 18px;
+    flex-wrap: wrap;
     justify-content: flex-end;
     padding: 0 0 10px;
     border-bottom: 0;
@@ -979,6 +1160,13 @@
   .teachers-directory-heading > span {
     margin-left: auto;
     font-size: 12px;
+  }
+
+  .teachers-find {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+    order: 2;
   }
 
   .teachers-table {

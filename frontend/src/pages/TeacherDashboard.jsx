@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   Download,
@@ -68,12 +68,41 @@ const getInitials = (name) => {
 const plural = (n, word, pluralWord) =>
   `${n} ${n === 1 ? word : pluralWord || word + "s"}`;
 
-// "Ann, Ben, Cara +2 more"
+// "Ann, Ben, Cara and 2 more"
 const listNames = (students) => {
   const names = students.map((s) => s.name);
   if (names.length <= 3) return names.join(", ");
-  return `${names.slice(0, 3).join(", ")} +${names.length - 3} more`;
+  return `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
 };
+
+// "08:30" becomes 510 (minutes since midnight), so times can be compared.
+const toMinutes = (time) => {
+  const [hours, minutes] = String(time).split(":").map(Number);
+  return hours * 60 + (minutes || 0);
+};
+
+// For each lesson: "done", "now", "next" or "later", using the clock on this device.
+const lessonStatuses = (lessons) => {
+  const now = new Date();
+  const minutesNow = now.getHours() * 60 + now.getMinutes();
+  let nextFound = false;
+
+  return lessons.map((lesson) => {
+    if (minutesNow >= toMinutes(lesson.end)) return "done";
+    if (minutesNow >= toMinutes(lesson.start)) return "now";
+    if (!nextFound) {
+      nextFound = true;
+      return "next";
+    }
+    return "later";
+  });
+};
+
+const statusLabels = { done: "Done", now: "Now", next: "Next", later: "Later" };
+
+// The same subject always gets the same colour bar.
+const toneOf = (text) =>
+  [...String(text)].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4;
 
 function DashboardShell({ children }) {
   return (
@@ -118,6 +147,19 @@ function ComparisonChart({ data, view }) {
   // Which day the mouse is on (0 = the first day). null = none.
   // Hooks go first, before any "return", so React runs them in the same order every time.
   const [hovered, setHovered] = useState(null);
+  const chartRef = useRef(null);
+  const [chartWidth, setChartWidth] = useState(700);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return undefined;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setChartWidth(Math.max(1, Math.round(entry.contentRect.width)));
+    });
+    observer.observe(chart);
+    return () => observer.disconnect();
+  }, []);
 
   const { previous, counts, marked, student_count, marked_count, history } = data;
   const todayPartial = marked && marked_count < student_count;
@@ -178,9 +220,9 @@ function ComparisonChart({ data, view }) {
   }
 
   // Chart size and the empty space around the plotted area
-  const W = 800;
-  const H = 236;
-  const pad = { left: 44, right: 40, top: 22, bottom: 48 };
+  const W = chartWidth;
+  const H = 240;
+  const pad = { left: 44, right: 18, top: 16, bottom: 36 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -191,53 +233,89 @@ function ComparisonChart({ data, view }) {
   const ticks = [];
   for (let v = 0; v <= top; v += step) ticks.push(v);
 
-  // Spread the points evenly from 12% to 88% across the width
+  // Use the full plot width, matching the responsive trend chart.
   const xFor = (i) =>
     points.length === 1
       ? pad.left + plotW / 2
-      : pad.left + plotW * (0.12 + 0.76 * (i / (points.length - 1)));
+      : pad.left + plotW * (i / (points.length - 1));
   const yFor = (value) => pad.top + plotH * (1 - value / top);
 
-  // "M x y L x y" is how SVG describes a line through points
-  const linePath = (key) =>
+  // A smooth curve through the points. Each piece leaves and enters flat,
+  // so the line never overshoots the real numbers.
+  const curvePath = (key) =>
     points
-      .map((p, i) => `${i === 0 ? "M" : "L"} ${xFor(i)} ${yFor(p[key])}`)
+      .map((p, i) => {
+        const x = xFor(i);
+        const y = yFor(p[key]);
+        if (i === 0) return `M ${x} ${y}`;
+        const prevX = xFor(i - 1);
+        const prevY = yFor(points[i - 1][key]);
+        const midX = (prevX + x) / 2;
+        return `C ${midX} ${prevY} ${midX} ${y} ${x} ${y}`;
+      })
       .join(" ");
 
-  // The day the mouse is on, and where to put the box.
-  // The box is placed with percentages, so it follows the chart when it shrinks.
-  const active = hovered !== null ? points[hovered] : null;
-  let tooltipStyle = {};
+  // The soft fill under the Present line
+  const areaPath = `${curvePath("present")} L ${xFor(points.length - 1)} ${yFor(0)} L ${xFor(0)} ${yFor(0)} Z`;
 
+  // Show the guide and tooltip only while a point is hovered or focused.
+  const activeIndex = hovered;
+  const active = activeIndex !== null ? points[activeIndex] : null;
+
+  let tooltipStyle;
   if (active) {
-    const leftPct = (xFor(hovered) / W) * 100;
-    const highY = Math.min(yFor(active.present), yFor(active.absent));
+    const activeX = xFor(activeIndex);
+    const leftPct = (activeX / W) * 100;
     const lowY = Math.max(yFor(active.present), yFor(active.absent));
 
-    // Dots near the top of the chart: put the box underneath them instead
-    const below = highY / H < 0.4;
+    const tooltipHeight = 110;
+    const below = lowY + tooltipHeight <= H - pad.bottom;
+    const tooltipY = below
+      ? lowY + 10
+      : Math.max(pad.top, lowY - tooltipHeight - 10);
 
     // Near the left or right edge, slide the box sideways so it isn't cut off
     const shift = leftPct < 20 ? "-15%" : leftPct > 80 ? "-85%" : "-50%";
 
     tooltipStyle = {
       left: `${leftPct}%`,
-      top: `${((below ? lowY : highY) / H) * 100}%`,
-      transform: below
-        ? `translate(${shift}, 16px)`
-        : `translate(${shift}, calc(-100% - 16px))`,
+      top: `${(tooltipY / H) * 100}%`,
+      transform: `translate(${shift}, 0)`,
     };
   }
 
+  const handlePointerMove = (event) => {
+    if (points.length === 0) return;
+    if (points.length === 1) {
+      setHovered(0);
+      return;
+    }
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const chartX = ((event.clientX - bounds.left) / bounds.width) * W;
+    const index = Math.round((chartX - pad.left) / (plotW / (points.length - 1)));
+    setHovered(Math.min(Math.max(index, 0), points.length - 1));
+  };
+
   return (
     <div>
-      <div className="td-chart-wrap">
+      <div className="td-chart-wrap" ref={chartRef}>
         <svg
+          width={W}
+          height={H}
           viewBox={`0 0 ${W} ${H}`}
           className="td-chart"
           role="img"
           aria-label="Present and absent counts over time"
+          onPointerMove={handlePointerMove}
+          onPointerLeave={() => setHovered(null)}
         >
+          <defs>
+            <linearGradient id="tdFill" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" style={{ stopColor: "var(--td-dark)", stopOpacity: 0.18 }} />
+              <stop offset="100%" style={{ stopColor: "var(--td-dark)", stopOpacity: 0 }} />
+            </linearGradient>
+          </defs>
+
           {ticks.map((v) => (
             <g key={v}>
               <line
@@ -260,79 +338,31 @@ function ComparisonChart({ data, view }) {
 
           {points.length > 1 && (
             <>
-              <path className="td-line-absent" d={linePath("absent")} />
-              <path className="td-line-present" d={linePath("present")} />
+              <path d={areaPath} fill="url(#tdFill)" />
+              <path className="td-line-absent" d={curvePath("absent")} />
+              <path className="td-line-present" d={curvePath("present")} />
             </>
           )}
 
           {points.map((p, i) => {
             const x = xFor(i);
-            const same = p.present === p.absent;
-            const presentOnTop = p.present >= p.absent;
-            const isActive = hovered === i;
-
-            // Mouse handlers, shared by both invisible hover targets below
-            const hoverProps = {
-              onMouseEnter: () => setHovered(i),
-              onMouseLeave: () => setHovered(null),
-            };
+            const isActive = activeIndex === i;
 
             return (
               <g key={p.key}>
                 {isActive && (
-                  <line
-                    className="td-guide"
-                    x1={x}
-                    x2={x}
-                    y1={pad.top}
-                    y2={pad.top + plotH}
-                  />
-                )}
-
-                <circle
-                  className={`td-pt-absent ${isActive ? "td-pt-active" : ""}`}
-                  cx={x}
-                  cy={yFor(p.absent)}
-                  r="4"
-                />
-                <circle
-                  className={`td-pt-present ${isActive ? "td-pt-active" : ""}`}
-                  cx={x}
-                  cy={yFor(p.present)}
-                  r="4"
-                />
-
-                {i === points.length - 1 && same ? (
-                  <text
-                    className="td-chart-value"
-                    x={x}
-                    y={yFor(p.present) - 10}
-                    textAnchor="middle"
-                  >
-                    {p.present} each
-                  </text>
-                ) : i === points.length - 1 ? (
                   <>
-                    {/* The higher value goes above its point, the lower below,
-                        so the two numbers never sit on top of each other. */}
-                    <text
-                      className="td-chart-value"
-                      x={x}
-                      y={yFor(p.present) + (presentOnTop ? -10 : 16)}
-                      textAnchor="middle"
-                    >
-                      {p.present}
-                    </text>
-                    <text
-                      className="td-chart-value"
-                      x={x}
-                      y={yFor(p.absent) + (presentOnTop ? 16 : -10)}
-                      textAnchor="middle"
-                    >
-                      {p.absent}
-                    </text>
+                    <line
+                      className="td-guide"
+                      x1={xFor(activeIndex)}
+                      x2={xFor(activeIndex)}
+                      y1={pad.top}
+                      y2={pad.top + plotH}
+                    />
+                    <circle className="td-pt-absent" cx={x} cy={yFor(p.absent)} r="5" />
+                    <circle className="td-pt-present" cx={x} cy={yFor(p.present)} r="5" />
                   </>
-                ) : null}
+                )}
 
                 <text
                   className="td-chart-xlabel"
@@ -360,7 +390,6 @@ function ComparisonChart({ data, view }) {
                   cx={x}
                   cy={yFor(p.absent)}
                   r="14"
-                  {...hoverProps}
                 />
                 <circle
                   className="td-hit"
@@ -371,7 +400,6 @@ function ComparisonChart({ data, view }) {
                   aria-label={`${formatDayLong(p.key)}: ${p.counts.PRESENT} present, ${p.counts.ABSENT} absent, ${p.counts.EXCUSED} excused`}
                   onFocus={() => setHovered(i)}
                   onBlur={() => setHovered(null)}
-                  {...hoverProps}
                 />
               </g>
             );
@@ -406,14 +434,83 @@ function ComparisonChart({ data, view }) {
           <span className="td-legend-swatch td-swatch-absent"></span> Absent
         </span>
       </div>
-
     </div>
   );
 }
 
+function TodaysClasses({ lessons, loading, error }) {
+  const statuses = lessons ? lessonStatuses(lessons) : [];
+
+  return (
+    <div className="td-card td-classes-card">
+      <div className="td-card-head td-classes-head">
+        <h2 className="td-card-title">Today's classes</h2>
+        {lessons && lessons.length > 0 && (
+          <span className="td-count">{plural(lessons.length, "lesson")}</span>
+        )}
+      </div>
+
+      {loading ? (
+        <p className="td-classes-empty">Loading today’s timetable…</p>
+      ) : error ? (
+        <p className="td-classes-empty" role="alert">{error}</p>
+      ) : !lessons ? (
+        <p className="td-classes-empty">The timetable isn’t available yet.</p>
+      ) : lessons.length === 0 ? (
+        <p className="td-classes-empty">No lessons scheduled today.</p>
+      ) : (
+        <ul className="td-lessons">
+          {lessons.map((lesson, index) => (
+            <li
+              key={`${lesson.start}-${lesson.subject}`}
+              className={`td-lesson td-tone-${toneOf(lesson.subject)} td-lesson-${statuses[index]}`}
+            >
+              <time className="td-lesson-time">
+                <b>{lesson.start}</b>
+                {lesson.end}
+              </time>
+              <span className="td-lesson-bar"></span>
+              <div className="td-lesson-text">
+                <b className="td-lesson-subject">{lesson.subject}</b>
+                <span className="td-lesson-meta">
+                  {[lesson.class_name, lesson.room].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+              <span className="td-lesson-status">{statusLabels[statuses[index]]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function AttentionItem({ students, title }) {
+  return (
+    <div className="td-attention-item">
+      <div className="td-attention-title">{title}</div>
+      <div className="td-attention-avatars" aria-hidden="true">
+        {students.slice(0, 3).map((student) => (
+          <span className="td-attention-avatar" key={student.enrollment_id}>
+            {getInitials(student.name)}
+          </span>
+        ))}
+        {students.length > 3 && (
+          <span className="td-attention-avatar td-attention-more">
+            +{students.length - 3}
+          </span>
+        )}
+      </div>
+      <div className="td-attention-names">{listNames(students)}</div>
+    </div>
+  );
+}
 
 function TeacherDashboard() {
   const [data, setData] = useState(null);
+  const [timetable, setTimetable] = useState(null);
+  const [timetableLoading, setTimetableLoading] = useState(true);
+  const [timetableError, setTimetableError] = useState("");
   const [error, setError] = useState("");
   const [view, setView] = useState("week"); // "day" or "week"
   const [registerFilter, setRegisterFilter] = useState("ALL");
@@ -437,7 +534,50 @@ function TeacherDashboard() {
   };
 
   useEffect(() => {
-    loadDashboard();
+    let active = true;
+
+    const loadInitialDashboard = async () => {
+      try {
+        const response = await api.get("/teacher/dashboard/");
+        if (active) setData(response.data);
+      } catch (err) {
+        if (!active) return;
+        if (err.response?.status === 403) {
+          setError("This dashboard is for teachers only.");
+        } else {
+          setError("Failed to load the dashboard.");
+        }
+        console.error(err);
+      }
+    };
+
+    loadInitialDashboard();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadTimetable = async () => {
+      try {
+        const response = await api.get("/timetable/me/");
+        if (active) setTimetable(response.data);
+      } catch (err) {
+        if (active) {
+          setTimetableError("Couldn't load today's timetable.");
+          console.error(err);
+        }
+      } finally {
+        if (active) setTimetableLoading(false);
+      }
+    };
+
+    loadTimetable();
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (error) {
@@ -447,8 +587,6 @@ function TeacherDashboard() {
       </DashboardShell>
     );
   }
-
-
 
   if (!data) {
     return (
@@ -493,11 +631,28 @@ function TeacherDashboard() {
   const shownTo = Math.min(pageStart + pageSize, filteredStudents.length);
   const total = data.student_count;
   const recorded = data.marked_count;
-  const notMarkedCount = total - recorded;
   const fullyMarked = total > 0 && recorded === total;
   const unmarkedStudents = students.filter((s) => !s.status);
   const absentStudents = students.filter((s) => s.status === "ABSENT");
-  const percentRecorded = total ? (recorded / total) * 100 : 0;
+  const hasScheduledLessons = Boolean(timetable?.term && timetable.lessons.length);
+  const timetableDay = timetable?.today
+    ? new Date(`${timetable.today}T00:00:00Z`).getUTCDay()
+    : null;
+  const periodsById = new Map((timetable?.periods || []).map((period) => [period.id, period]));
+  const todaysLessons = hasScheduledLessons
+    ? timetable.lessons
+        .filter((lesson) => lesson.day === timetableDay)
+        .map((lesson) => {
+          const period = periodsById.get(lesson.period);
+          return {
+            start: period.start_time.slice(0, 5),
+            end: period.end_time.slice(0, 5),
+            subject: lesson.subject_name,
+            class_name: lesson.class_name,
+            room: lesson.room,
+          };
+        })
+    : null;
 
   // The small tag in the top right of the attendance card
   let registerTag;
@@ -509,8 +664,6 @@ function TeacherDashboard() {
     registerTag = { text: "Fully recorded", cls: "td-tag-ok" };
   }
 
-  // With a few students the bar is one segment each. With a big class
-  // that would be a row of tiny slivers, so we use one smooth bar.
   // Downloads today's register as a CSV file that Excel can open.
   const exportReport = () => {
     const rows = [["Student", "Status"]];
@@ -538,6 +691,8 @@ function TeacherDashboard() {
     URL.revokeObjectURL(url);
   };
 
+  // The four cards in the attendance row.
+  // (Not marked is shown in "Needs attention" and the attendance status.)
   const stats = [
     {
       key: "PRESENT",
@@ -549,11 +704,6 @@ function TeacherDashboard() {
       label: "Absent",
       value: data.counts.ABSENT,
       alert: data.counts.ABSENT > 0,
-    },
-    {
-      key: "NOT_MARKED",
-      label: "Not marked",
-      value: notMarkedCount,
     },
     {
       key: "LATE",
@@ -595,8 +745,8 @@ function TeacherDashboard() {
         </div>
       </div>
 
-      {/* Today's attendance: the five numbers */}
-      <div className="td-card">
+      {/* Today's attendance: four separate cards in one row */}
+      <section className="td-today" aria-label="Today's attendance">
         <div className="td-card-head">
           <h2 className="td-card-title">Today's attendance</h2>
           <span className={`td-tag ${registerTag.cls}`}>
@@ -607,44 +757,19 @@ function TeacherDashboard() {
 
         <div className="td-stats">
           {stats.map((stat) => (
-            <div className="td-stat" key={stat.key}>
-              <div className="td-stat-label">
-                {stat.label}
-              </div>
+            <div className="td-card td-stat" key={stat.key}>
+              <div className="td-stat-label">{stat.label}</div>
               <div className={`td-stat-value ${stat.alert ? "td-stat-alert" : ""}`}>
                 {stat.value}
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Weekly comparison and register summary */}
+      {/* Weekly comparison and class summary */}
       <div className="td-row2">
         <div className="td-summary-column">
-          <div className="td-card td-completion-card">
-            <h2 className="td-card-title">Register completion</h2>
-            <div className="td-fraction">
-              <span className="td-fraction-num">
-                {recorded} / {total}
-              </span>
-              <span className="td-muted">recorded</span>
-            </div>
-            <div
-              className="td-bar"
-              role="progressbar"
-              aria-label="Register completion"
-              aria-valuenow={recorded}
-              aria-valuemin={0}
-              aria-valuemax={total}
-            >
-              <span
-                className="td-bar-fill"
-                style={{ width: `${percentRecorded}%` }}
-              ></span>
-            </div>
-          </div>
-
           <div className="td-card td-attention-card">
             <h2 className="td-card-title">Needs attention</h2>
             {unmarkedStudents.length === 0 && absentStudents.length === 0 ? (
@@ -655,27 +780,29 @@ function TeacherDashboard() {
             ) : (
               <div className="td-attention">
                 {unmarkedStudents.length > 0 && (
-                  <div className="td-attention-item">
-                    <div className="td-attention-title">
-                      {plural(unmarkedStudents.length, "status")} not marked
-                    </div>
-                    <div className="td-muted">{listNames(unmarkedStudents)}</div>
-                  </div>
+                  <AttentionItem
+                    students={unmarkedStudents}
+                    title={`${plural(unmarkedStudents.length, "student")} not marked`}
+                  />
                 )}
                 {absentStudents.length > 0 && (
-                  <div className="td-attention-item">
-                    <div className="td-attention-title">
-                      {plural(absentStudents.length, "absence")}
-                    </div>
-                    <div className="td-muted">{listNames(absentStudents)} · Absent</div>
-                  </div>
+                  <AttentionItem
+                    students={absentStudents}
+                    title={plural(absentStudents.length, "absence")}
+                  />
                 )}
               </div>
             )}
           </div>
+
+          <TodaysClasses
+            lessons={todaysLessons}
+            loading={timetableLoading}
+            error={timetableError}
+          />
         </div>
 
-        <div className="td-card">
+        <div className="td-card td-chart-card">
           <div className="td-chart-head">
             <h2 className="td-card-title">
               {view === "week" ? "Weekly comparison" : "Day comparison"}
@@ -702,7 +829,9 @@ function TeacherDashboard() {
             </div>
           </div>
 
-          <ComparisonChart key={view} data={data} view={view} />
+          <div className="td-chart-transition" key={view}>
+            <ComparisonChart data={data} view={view} />
+          </div>
         </div>
       </div>
 
