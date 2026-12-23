@@ -118,9 +118,18 @@ function WorkspaceBar({ user }) {
               id="workspace-search-results"
               role="status"
               aria-live="polite"
+              aria-busy={isSearching}
             >
               {isSearching ? (
-                <p>Searching…</p>
+                <div className="workspace-search-skeleton" aria-label="Searching workspace">
+                  <span className="workspace-sr-only">Searching workspace…</span>
+                  {Array.from({ length: 3 }, (_, index) => (
+                    <div className="workspace-search-skeleton-row" key={index} aria-hidden="true">
+                      <span className="workspace-search-skeleton-main" />
+                      <span className="workspace-search-skeleton-detail" />
+                    </div>
+                  ))}
+                </div>
               ) : searchError ? (
                 <p className="workspace-search-error">{searchError}</p>
               ) : !hasResults ? (
