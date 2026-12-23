@@ -12,6 +12,7 @@ from django.db.models import Count, F, Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.utils import timezone
+from django.shortcuts import get_object_or_404
 import datetime
 from django.db import IntegrityError, transaction
 from rest_framework.decorators import action
@@ -36,6 +37,31 @@ class TermViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminOrReadOnly]
 
 
+def current_academic_year(today):
+    """The year that today falls inside, else the active one, else the newest."""
+    return (
+        AcademicYear.objects.filter(start_date__lte=today, end_date__gte=today).first()
+        or AcademicYear.objects.filter(is_active=True).first()
+        or AcademicYear.objects.first()
+    )
+
+
+def current_term(today):
+    """The term that today falls inside, else the active one, else the newest."""
+    terms = Term.objects.select_related("academic_year")
+    return (
+        terms.filter(start_date__lte=today, end_date__gte=today).first()
+        or terms.filter(is_active=True).first()
+        or terms.order_by("-academic_year__year", "-start_date").first()
+    )
+
+
+def present_rate(counts):
+    """(present + late) divided by the students recorded, as a percent."""
+    recorded = sum(counts.values())
+    attended = counts["PRESENT"] + counts["LATE"]
+    return round(attended / recorded * 100, 1) if recorded else None
+
 
 class SchoolClassViewSet(viewsets.ModelViewSet):
     queryset = SchoolClass.objects.all() # default: returns for all Classes
@@ -47,6 +73,223 @@ class SchoolClassViewSet(viewsets.ModelViewSet):
     # DRF needs to decide what to return for a request. It lets us
     # change the result based on things like the URL's query params.
     def get_queryset(self):
+        queryset = SchoolClass.objects.all()
+        mine = self.request.query_params.get("mine")
+
+        if mine == "true":
+            queryset = queryset.filter(class_teacher=self.request.user)
+
+        return queryset
+
+    @action(detail=True, methods=["get"], url_path="profile")
+    def profile(self, request, pk=None):
+        """Extra numbers for the class profile page (administrators only)."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can view class profiles."},
+                status=403,
+            )
+
+        school_class = self.get_object()
+        today = timezone.localdate()
+        year = current_academic_year(today)
+        term = current_term(today)
+
+        enrollments = (
+            Enrollment.objects.filter(school_class=school_class, academic_year=year)
+            if year
+            else Enrollment.objects.none()
+        )
+
+        # Attendance for the last 7 days that have records, oldest first
+        recent_dates = list(
+            Attendance.objects.filter(enrollment__in=enrollments, date__lte=today)
+            .order_by("-date")
+            .values_list("date", flat=True)
+            .distinct()[:7]
+        )
+        per_day = {d: empty_counts() for d in recent_dates}
+        day_rows = (
+            Attendance.objects.filter(enrollment__in=enrollments, date__in=recent_dates)
+            .values("date", "status")
+            .annotate(total=Count("id"))
+        )
+        for row in day_rows:
+            per_day[row["date"]][row["status"]] = row["total"]
+
+        attendance_week = [
+            {"date": day, "rate": present_rate(per_day[day])}
+            for day in sorted(recent_dates)
+        ]
+
+        # Each student's attendance this term, and today's status
+        term_counts = {}
+        if term:
+            term_rows = (
+                Attendance.objects.filter(
+                    enrollment__in=enrollments,
+                    date__gte=term.start_date,
+                    date__lte=today,
+                )
+                .values("enrollment_id", "status")
+                .annotate(total=Count("id"))
+            )
+            for row in term_rows:
+                term_counts.setdefault(row["enrollment_id"], empty_counts())[
+                    row["status"]
+                ] = row["total"]
+
+        today_status = dict(
+            Attendance.objects.filter(enrollment__in=enrollments, date=today)
+            .values_list("enrollment_id", "status")
+        )
+        status_labels = dict(Attendance.Status.choices)
+
+        student_stats = [
+            {
+                "id": student_id,
+                "attendance_rate": (
+                    present_rate(term_counts[enrollment_id])
+                    if enrollment_id in term_counts
+                    else None
+                ),
+                "today_status": status_labels.get(today_status.get(enrollment_id)),
+            }
+            for enrollment_id, student_id in enrollments.values_list("id", "student_id")
+        ]
+
+        # Subjects taught to this class this term, with their teachers
+        subjects = []
+        if term:
+            lessons = (
+                Lesson.objects.filter(school_class=school_class, term=term)
+                .select_related("subject", "teacher")
+                .order_by("subject__name")
+            )
+            teachers_by_subject = {}
+            for lesson in lessons:
+                teacher_name = lesson.teacher.get_full_name() or lesson.teacher.username
+                names = teachers_by_subject.setdefault(lesson.subject.name, [])
+                if teacher_name not in names:
+                    names.append(teacher_name)
+            subjects = [
+                {"name": name, "teacher": ", ".join(names)}
+                for name, names in teachers_by_subject.items()
+            ]
+
+        return Response(
+            {
+                "attendance_week": attendance_week,
+                "student_stats": student_stats,
+                "subjects": subjects,
+            }
+        )
+
+    @action(detail=True, methods=["get"], url_path="profile")
+    def profile(self, request, pk=None):
+        """Extra numbers for the class profile page (administrators only)."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can view class profiles."},
+                status=403,
+            )
+
+        school_class = self.get_object()
+        today = timezone.localdate()
+        year = current_academic_year(today)
+        term = current_term(today)
+
+        enrollments = (
+            Enrollment.objects.filter(school_class=school_class, academic_year=year)
+            if year
+            else Enrollment.objects.none()
+        )
+
+        # Attendance for the last 7 days that have records, oldest first
+        recent_dates = list(
+            Attendance.objects.filter(enrollment__in=enrollments, date__lte=today)
+            .order_by("-date")
+            .values_list("date", flat=True)
+            .distinct()[:7]
+        )
+        per_day = {d: empty_counts() for d in recent_dates}
+        day_rows = (
+            Attendance.objects.filter(enrollment__in=enrollments, date__in=recent_dates)
+            .values("date", "status")
+            .annotate(total=Count("id"))
+        )
+        for row in day_rows:
+            per_day[row["date"]][row["status"]] = row["total"]
+
+        attendance_week = [
+            {"date": day, "rate": present_rate(per_day[day])}
+            for day in sorted(recent_dates)
+        ]
+
+        # Each student's attendance this term, and today's status
+        term_counts = {}
+        if term:
+            term_rows = (
+                Attendance.objects.filter(
+                    enrollment__in=enrollments,
+                    date__gte=term.start_date,
+                    date__lte=today,
+                )
+                .values("enrollment_id", "status")
+                .annotate(total=Count("id"))
+            )
+            for row in term_rows:
+                term_counts.setdefault(row["enrollment_id"], empty_counts())[
+                    row["status"]
+                ] = row["total"]
+
+        today_status = dict(
+            Attendance.objects.filter(enrollment__in=enrollments, date=today)
+            .values_list("enrollment_id", "status")
+        )
+        status_labels = dict(Attendance.Status.choices)
+
+        student_stats = [
+            {
+                "id": student_id,
+                "attendance_rate": (
+                    present_rate(term_counts[enrollment_id])
+                    if enrollment_id in term_counts
+                    else None
+                ),
+                "today_status": status_labels.get(today_status.get(enrollment_id)),
+            }
+            for enrollment_id, student_id in enrollments.values_list("id", "student_id")
+        ]
+
+        # Subjects taught to this class this term, with their teachers
+        subjects = []
+        if term:
+            lessons = (
+                Lesson.objects.filter(school_class=school_class, term=term)
+                .select_related("subject", "teacher")
+                .order_by("subject__name")
+            )
+            teachers_by_subject = {}
+            for lesson in lessons:
+                teacher_name = lesson.teacher.get_full_name() or lesson.teacher.username
+                names = teachers_by_subject.setdefault(lesson.subject.name, [])
+                if teacher_name not in names:
+                    names.append(teacher_name)
+            subjects = [
+                {"name": name, "teacher": ", ".join(names)}
+                for name, names in teachers_by_subject.items()
+            ]
+
+        return Response(
+            {
+                "attendance_week": attendance_week,
+                "student_stats": student_stats,
+                "subjects": subjects,
+            }
+        )
+        
+    
         queryset = SchoolClass.objects.all()
         mine = self.request.query_params.get("mine")
 
@@ -192,58 +435,71 @@ class AttendanceViewSet(viewsets.ModelViewSet):
 
 
 
+def student_profile_data(request, student):
+    """Build the data shared by self and administrator student profiles."""
+    enrollment = (
+        Enrollment.objects.select_related("school_class", "academic_year")
+        .filter(student=student)
+        .order_by("-academic_year__year")
+        .first()
+    )
+
+    attendance = {"PRESENT": 0, "ABSENT": 0, "LATE": 0, "EXCUSED": 0}
+    if enrollment:
+        rows = enrollment.attendance_records.values("status").annotate(total=Count("id"))
+        for row in rows:
+            attendance[row["status"]] = row["total"]
+
+    guardians = [
+        {
+            "name": guardian.name,
+            "relationship": guardian.relationship,
+            "phone_number": guardian.phone_number,
+            "email": guardian.email,
+        }
+        for guardian in student.guardians.all()
+    ]
+
+    photo_url = (
+        request.build_absolute_uri(student.photo.url) if student.photo else None
+    )
+
+    return {
+        "id": student.id,
+        "username": student.username,
+        "role": student.role,
+        "full_name": student.get_full_name() or student.username,
+        "photo": photo_url,
+        "school_class": enrollment.school_class.name if enrollment else None,
+        "academic_year": enrollment.academic_year.year if enrollment else None,
+        "admission_number": student.admission_number,
+        "gender": student.get_gender_display() if student.gender else None,
+        "residence": student.residence,
+        "date_of_birth": student.date_of_birth,
+        "attendance": attendance,
+        "guardians": guardians,
+    }
+
+
 class MyProfileView(APIView):
-    """Everything the student profile page needs, for the logged-in user."""
+    """Everything the profile page needs for the logged-in user."""
 
     def get(self, request):
-        user = request.user
+        return Response(student_profile_data(request, request.user))
 
-        # The student's most recent enrollment (latest academic year first)
-        enrollment = (
-            Enrollment.objects.select_related("school_class", "academic_year")
-            .filter(student=user)
-            .order_by("-academic_year__year")
-            .first()
-        )
 
-        # Start every status at 0, then fill in the real counts
-        attendance = {"PRESENT": 0, "ABSENT": 0, "LATE": 0, "EXCUSED": 0}
-        if enrollment:
-            rows = (
-                enrollment.attendance_records.values("status")
-                .annotate(total=Count("id"))
+class AdminStudentProfileView(APIView):
+    """Student profile details, available only to administrators."""
+
+    def get(self, request, pk):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can view student profiles."},
+                status=403,
             )
-            for row in rows:
-                attendance[row["status"]] = row["total"]
 
-        guardians = [
-            {
-                "name": g.name,
-                "relationship": g.relationship,
-                "phone_number": g.phone_number,
-                "email": g.email,
-            }
-            for g in user.guardians.all()
-        ]
-
-        photo_url = request.build_absolute_uri(user.photo.url) if user.photo else None
-
-        return Response({
-            "id": user.id,
-            "username": user.username,
-            "role": user.role,
-            "full_name": user.get_full_name() or user.username,
-            "photo": photo_url,
-            "school_class": enrollment.school_class.name if enrollment else None,
-            "academic_year": enrollment.academic_year.year if enrollment else None,
-            "admission_number": user.admission_number,
-            "gender": user.get_gender_display() if user.gender else None,
-            "residence": user.residence,
-            "date_of_birth": user.date_of_birth,
-            "attendance": attendance,
-            "guardians": guardians,
-            
-        })
+        student = get_object_or_404(User, pk=pk, role="STUDENT", is_active=True)
+        return Response(student_profile_data(request, student))
 
 
 class StudentDirectoryView(APIView):

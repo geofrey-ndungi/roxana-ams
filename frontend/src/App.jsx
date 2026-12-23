@@ -18,6 +18,7 @@ import Students from "./pages/Students";
 import Teachers from "./pages/Teachers";
 import TeacherProfile from "./pages/TeacherProfile";
 import Classes from "./pages/Classes";
+import ClassProfile from "./pages/ClassProfile";
 
 
 
@@ -61,9 +62,11 @@ function App() {
           <Route path="/" element={<RoleHome />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students" element={<Students />} />
+          <Route path="/students/:studentId" element={<StudentProfile />} />
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/teachers/:teacherId" element={<TeacherProfile />} />
           <Route path="/classes" element={<Classes />} />
+          <Route path="classes/:id" element={<ClassProfile />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/attendance" element={<Attendance />} />
           <Route path="/profile" element={<StudentProfile />} />
