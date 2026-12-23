@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
+  ChevronRight,
   CircleAlert,
   DoorOpen,
   Grid2X2,
@@ -8,7 +9,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import { Navigate, useOutletContext } from "react-router-dom";
+import { Link, Navigate, useOutletContext } from "react-router-dom";
 import api from "../api/axios";
 import Breadcrumbs from "../components/Breadcrumbs";
 import classroomIcon from "../assets/teachers/class.svg";
@@ -29,6 +30,12 @@ const gradeOf = (className) => {
 const emptyCounts = () => ({ students: 0, boys: 0, girls: 0 });
 const hasClassTeacher = (schoolClass) =>
   schoolClass.class_teacher !== null && schoolClass.class_teacher !== undefined;
+
+// Where a class opens when you click it. The route in your router is:
+//   <Route path="classes/:id" element={<ClassProfile />} />   - this is a route App.jsx
+
+
+const classPath = (schoolClass) => `/classes/${schoolClass.id}`;
 
 function SummaryCard({ icon: Icon, image, tone = "blue", label, value }) {
   return (
@@ -65,12 +72,13 @@ function ClassCard({ schoolClass }) {
     typeof schoolClass.room === "string" ? schoolClass.room.trim() : "";
 
   return (
-    <article className="classes-card">
+    <Link className="classes-card" to={classPath(schoolClass)}>
       <div className="classes-card-heading">
         <span className="classes-class-icon">
           <img src={classroomIcon} alt="" aria-hidden="true" />
         </span>
         <h3>{schoolClass.name}</h3>
+        <ChevronRight size={16} className="classes-open" aria-hidden="true" />
       </div>
 
       <div className="classes-card-teacher">
@@ -88,7 +96,7 @@ function ClassCard({ schoolClass }) {
           {room ? `Room ${room}` : "Room unavailable"}
         </span>
       </div>
-    </article>
+    </Link>
   );
 }
 
@@ -403,6 +411,9 @@ function Classes() {
                   <th scope="col">Students</th>
                   <th scope="col">Boys</th>
                   <th scope="col">Girls</th>
+                  <th scope="col">
+                    <span className="classes-sr-only">Open class</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -412,7 +423,13 @@ function Classes() {
                       <span className="classes-class-icon">
                         <img src={classroomIcon} alt="" aria-hidden="true" />
                       </span>
-                      <strong>{schoolClass.name}</strong>
+                      {/* The link covers the whole row (see .classes-table-link::after) */}
+                      <Link
+                        className="classes-table-link"
+                        to={classPath(schoolClass)}
+                      >
+                        <strong>{schoolClass.name}</strong>
+                      </Link>
                     </td>
                     <td>
                       <TeacherAssignment teacherName={schoolClass.teacherName} />
@@ -420,6 +437,9 @@ function Classes() {
                     <td>{schoolClass.counts.students}</td>
                     <td>{schoolClass.counts.boys}</td>
                     <td>{schoolClass.counts.girls}</td>
+                    <td className="classes-table-open" aria-hidden="true">
+                      <ChevronRight size={16} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

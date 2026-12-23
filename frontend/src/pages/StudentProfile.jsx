@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Phone, Mail, ChevronDown } from "lucide-react";
+import { Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../api/axios";
 // import Header from "../components/Header";
 import "./StudentProfile.css";
@@ -66,23 +67,56 @@ function ProfileSkeleton() {
 }
 
 function StudentProfile() {
-  const [profile, setProfile] = useState(null);
-  const [error, setError] = useState("");
+  const { studentId } = useParams();
+  const { user } = useOutletContext();
+  const [profileResult, setProfileResult] = useState({
+    key: null,
+    profile: null,
+    error: "",
+  });
   const [infoOpen, setInfoOpen] = useState(true);
+  const profileKey = studentId || "self";
+  const profile =
+    profileResult.key === profileKey ? profileResult.profile : null;
+  const error = profileResult.key === profileKey ? profileResult.error : "";
 
   useEffect(() => {
+    if (studentId && user?.role !== "ADMIN") return undefined;
+
+    let active = true;
+
     const loadProfile = async () => {
       try {
-        const response = await api.get("/profile/me/");
-        setProfile(response.data);
+        const endpoint = studentId
+          ? `/students/${studentId}/profile/`
+          : "/profile/me/";
+        const response = await api.get(endpoint);
+        if (active) {
+          setProfileResult({
+            key: profileKey,
+            profile: response.data,
+            error: "",
+          });
+        }
       } catch (err) {
-        setError("Failed to load your profile.");
-        console.error(err);
+        if (active) {
+          setProfileResult({
+            key: profileKey,
+            profile: null,
+            error: studentId
+              ? "Failed to load this student's profile."
+              : "Failed to load your profile.",
+          });
+          console.error(err);
+        }
       }
     };
 
     loadProfile();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [studentId, user?.role, profileKey]);
 
   // Turns "Ian Mwangi" into "IM", used when there is no photo.
   const getInitials = (name) => {
@@ -131,6 +165,10 @@ function StudentProfile() {
         { label: "Date of birth", value: formatDate(profile.date_of_birth) },
       ]
     : [];
+
+  if (studentId && user?.role !== "ADMIN") {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <>
