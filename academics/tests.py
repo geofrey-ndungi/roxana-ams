@@ -3,10 +3,11 @@ from datetime import date, time
 from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 
-from accounts.models import User
+from accounts.models import Guardian, User
 from .examination_views import grade_for_percentage
 from .models import (
     AcademicYear,
+    Attendance,
     Enrollment,
     Lesson,
     Period,
@@ -156,7 +157,7 @@ class StudentDirectoryTests(TestCase):
         self.school_class = SchoolClass.objects.create(
             name="Grade 5 East", class_teacher=self.teacher
         )
-        Enrollment.objects.create(
+        self.enrollment = Enrollment.objects.create(
             student=self.student,
             school_class=self.school_class,
             academic_year=self.year,
@@ -184,6 +185,61 @@ class StudentDirectoryTests(TestCase):
         response = self.client.get("/api/students/")
 
         self.assertEqual(response.status_code, 403)
+
+    def test_admin_can_view_a_student_profile(self):
+        Attendance.objects.create(
+            enrollment=self.enrollment,
+            date=date(2026, 2, 1),
+            status=Attendance.Status.PRESENT,
+        )
+        Guardian.objects.create(
+            student=self.student,
+            name="Alex Guardian",
+            relationship="Parent",
+            phone_number="0711111111",
+        )
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.get(
+            f"/api/students/{self.student.id}/profile/"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["id"], self.student.id)
+        self.assertEqual(response.data["full_name"], "Alex Student")
+        self.assertEqual(response.data["school_class"], "Grade 5 East")
+        self.assertEqual(response.data["attendance"]["PRESENT"], 1)
+        self.assertEqual(response.data["attendance"]["ABSENT"], 0)
+        self.assertEqual(response.data["guardians"][0]["name"], "Alex Guardian")
+
+    def test_student_can_still_view_their_own_profile(self):
+        self.client.force_authenticate(self.student)
+
+        response = self.client.get("/api/profile/me/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["id"], self.student.id)
+        self.assertEqual(response.data["full_name"], "Alex Student")
+
+    def test_non_admin_cannot_view_a_student_profile(self):
+        for user in (self.teacher, self.student):
+            with self.subTest(role=user.role):
+                self.client.force_authenticate(user)
+
+                response = self.client.get(
+                    f"/api/students/{self.student.id}/profile/"
+                )
+
+                self.assertEqual(response.status_code, 403)
+
+    def test_admin_profile_endpoint_does_not_expose_non_students(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.get(
+            f"/api/students/{self.teacher.id}/profile/"
+        )
+
+        self.assertEqual(response.status_code, 404)
 
 
 class TeacherDirectoryTests(TestCase):
