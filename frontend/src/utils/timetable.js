@@ -7,13 +7,13 @@ export const DAYS = [
   { value: 5, label: "Friday" },
 ];
 
-// How tall one minute is. A 40-minute lesson is 70px tall.
+// How tall one minute is. A 35-minute lesson is 70px tall.
 // Make this smaller if the calendar feels too tall.
-export const PX_PER_MINUTE = 1.75;
+export const PX_PER_MINUTE = 2;
 export const LESSON_DURATION_MINUTES = 35;
 
-// Solid colours like Google Calendar. A subject always gets the same one,
-// because we pick by its id. White text is readable on every one of them.
+// The old solid colours. The calendar no longer uses them, but they are
+// kept here in case another file (for example the print dialog) still does.
 export const COLORS = [
   "#3f51b5",
   "#0b8043",
@@ -23,6 +23,20 @@ export const COLORS = [
   "#c62828",
   "#2e7d6b",
   "#546e7a",
+];
+
+// Soft colours for the calendar: a light fill (bg) with dark text (fg).
+// A subject always gets the same pair, because we pick by its id.
+// The order matches COLORS above, so each subject keeps a similar hue.
+export const SUBJECT_TINTS = [
+  { bg: "#e0e4f9", fg: "#26347f" }, // indigo
+  { bg: "#dcf1e2", fg: "#14502a" }, // green
+  { bg: "#fbe6d6", fg: "#7a3510" }, // orange
+  { bg: "#ede0f6", fg: "#53217a" }, // purple
+  { bg: "#d9eaf8", fg: "#0f4570" }, // blue
+  { bg: "#fbe4e1", fg: "#7a1b14" }, // red
+  { bg: "#d6ece8", fg: "#11504a" }, // teal
+  { bg: "#e4e8ec", fg: "#36424f" }, // slate
 ];
 
 // "08:40:00" becomes 520 (minutes since midnight)

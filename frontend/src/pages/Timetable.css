@@ -1,26 +1,30 @@
 .tt-bg {
   /* Change colours here and they change everywhere on this page */
-  --tt-page: #f6f7f9;
-  --tt-border: #e4e7ec;
-  --tt-text: #1b2740;
-  --tt-muted: #667085;
-  --tt-dark: #1e2d4d;
+  --tt-page: #f1f2f4;
+  --tt-border: #e4e7eb;
+  --tt-line: #eef0f3;
+  --tt-text: #15191e;
+  --tt-muted: #566070;
+  --tt-accent: #1a63d0;
+  --tt-accent-hover: #124c9e;
   --tt-bad: #b42318;
   --tt-bad-bg: #fdecea;
   --tt-bad-border: #f9d2ce;
-  --tt-warn: #8a5a00;
+  --tt-warn: #7a4d00;
   --tt-warn-bg: #fdf3dc;
-  --tt-warn-border: #fbe5b4;
+  --tt-warn-border: #f5e2b0;
 
   background-color: var(--tt-page);
   min-height: 100vh;
   color: var(--tt-text);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .tt-page {
   max-width: 1650px;
   margin: 0 auto;
-  padding: 2rem 2rem 3rem;
+  padding: 1.75rem 2rem 3rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -41,22 +45,26 @@
   font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .tt-subtitle {
-  margin: 0.2rem 0 0;
+  margin: 0.25rem 0 0;
   font-size: 0.875rem;
   color: var(--tt-muted);
 }
 
 .tt-muted {
   margin: 0.15rem 0 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 500;
   color: var(--tt-muted);
 }
 
 .tt-strong {
+  font-size: 1.1rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .tt-error {
@@ -75,73 +83,81 @@
 .tt-control {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.35rem;
 }
 
 .tt-control label,
 .tt-field label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tt-muted);
 }
 
 .tt-control select,
 .tt-field select,
-.tt-field input {
-  height: 36px;
+.tt-field input[type="text"] {
+  height: 44px;
   box-sizing: border-box;
-  padding: 0 0.75rem;
+  padding: 0 0.85rem;
   background: #ffffff;
-  border: 1px solid var(--tt-border);
-  border-radius: 6px;
-  font-size: 0.85rem;
+  border: 1px solid #d3d8df;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--tt-text);
 }
 
 .tt-control select {
-  min-width: 150px;
+  min-width: 140px;
   cursor: pointer;
 }
 
-.tt-control select:focus,
-.tt-field select:focus,
-.tt-field input:focus {
-  outline: none;
-  border-color: var(--tt-dark);
-  box-shadow: 0 0 0 3px rgba(30, 45, 77, 0.12);
+.tt-control select:focus-visible,
+.tt-field select:focus-visible,
+.tt-field input:focus-visible,
+.tt-btn:focus-visible,
+.tt-icon-btn:focus-visible {
+  outline: 2px solid var(--tt-accent);
+  outline-offset: 2px;
 }
 
 /* Missing setup */
 .tt-banner {
-  padding: 0.7rem 1rem;
+  padding: 0.8rem 1rem;
   background: var(--tt-warn-bg);
   border: 1px solid var(--tt-warn-border);
-  border-radius: 6px;
-  font-size: 0.82rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
   color: var(--tt-warn);
 }
 
 .tt-banner a {
-  color: var(--tt-dark);
+  color: var(--tt-accent);
   font-weight: 600;
 }
 
-/* Card and summary line */
+/* Card and summary line: flat, hairline border, no shadow */
 .tt-card {
   background: #ffffff;
   border: 1px solid var(--tt-border);
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 .tt-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
+  gap: 0.25rem 0.75rem;
+  padding: 1.1rem 1.5rem;
   border-bottom: 1px solid var(--tt-border);
+}
+
+.tt-summary .tt-muted {
+  margin: 0;
 }
 
 .tt-loading .cal-wrap {
@@ -159,7 +175,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(27, 39, 64, 0.4);
+  background: rgba(21, 25, 30, 0.45);
 }
 
 .tt-dialog {
@@ -168,12 +184,11 @@
   max-height: 90vh;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 1.25rem;
+  padding: 1.5rem;
   background: #ffffff;
-  border: 1px solid #d0d5dd;
-  border-radius: 10px;
-  box-shadow: 0 20px 24px -4px rgba(16, 24, 40, 0.1),
-    0 8px 8px -4px rgba(16, 24, 40, 0.04);
+  border: 1px solid var(--tt-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -12px rgba(21, 25, 30, 0.25);
 }
 
 .tt-dialog-head {
@@ -181,46 +196,49 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .tt-dialog-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .tt-icon-btn {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
+  margin: -0.4rem -0.4rem 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--tt-muted);
   cursor: pointer;
 }
 
 .tt-icon-btn:hover {
-  background: #f2f4f7;
+  background: #eef0f3;
   color: var(--tt-text);
 }
 
 .tt-field {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 0.9rem;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
 }
 
 .tt-field .tt-checkbox {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  min-height: 32px;
   color: var(--tt-text);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
@@ -228,7 +246,10 @@
 }
 
 .tt-checkbox input {
-  accent-color: var(--tt-dark);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--tt-accent);
 }
 
 .tt-checkbox input:disabled {
@@ -237,7 +258,8 @@
 
 .tt-hint {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
   color: var(--tt-muted);
 }
 
@@ -246,7 +268,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-top: 1.1rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--tt-line);
 }
 
 .tt-dialog-right {
@@ -259,51 +283,52 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  height: 36px;
-  padding: 0 1rem;
-  border-radius: 6px;
+  gap: 0.45rem;
+  height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 12px;
   font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
   box-sizing: border-box;
   transition: background 0.15s ease;
 }
 
 .tt-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
+/* "dark" now means the main action, in the same blue as the dashboard */
 .tt-btn-dark {
-  background: var(--tt-dark);
+  background: var(--tt-accent);
   color: #ffffff;
-  border: 1px solid var(--tt-dark);
+  border: 1px solid var(--tt-accent);
 }
 
 .tt-btn-dark:hover:not(:disabled) {
-  background: #2a3d66;
+  background: var(--tt-accent-hover);
 }
 
 .tt-btn-light {
   background: #ffffff;
   color: var(--tt-text);
-  border: 1px solid #d0d5dd;
+  border: 1px solid #d3d8df;
 }
 
 .tt-btn-light:hover:not(:disabled) {
-  background: #f8f9fb;
+  background: #f3f5f8;
 }
 
 .tt-btn-danger {
   background: #ffffff;
   color: var(--tt-bad);
-  border: 1px solid #fecdca;
+  border: 1px solid var(--tt-bad-border);
 }
 
 .tt-btn-danger:hover:not(:disabled) {
-  background: #fdf0ed;
+  background: var(--tt-bad-bg);
 }
 
 /* Loading */
@@ -313,13 +338,23 @@
 }
 
 .tt-skel {
-  background: #f2f4f7;
-  border-radius: 6px;
+  background: #eef0f3;
+  border-radius: 12px;
 }
 
 @keyframes tt-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-skeleton {
+    animation: none;
+  }
+  .tt-loading .cal-wrap,
+  .tt-btn {
+    transition: none;
+  }
 }
 
 @media (max-width: 720px) {
@@ -329,6 +364,7 @@
 
   .tt-controls {
     width: 100%;
+    flex-wrap: wrap;
   }
 
   .tt-control {

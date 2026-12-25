@@ -1,20 +1,22 @@
 .ttv-bg {
   /* Change colours here and they change everywhere on this page */
-  --ttv-page: #f6f7f9;
-  --ttv-border: #e4e7ec;
-  --ttv-text: #1b2740;
-  --ttv-muted: #667085;
+  --ttv-page: #f1f2f4;
+  --ttv-border: #e4e7eb;
+  --ttv-text: #15191e;
+  --ttv-muted: #566070;
   --ttv-bad: #b42318;
 
   background-color: var(--ttv-page);
   min-height: 100vh;
   color: var(--ttv-text);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .ttv-page {
   max-width: 1650px;
   margin: 0 auto;
-  padding: 2rem 2rem 3rem;
+  padding: 1.75rem 2rem 3rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -22,50 +24,67 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ttv-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 .ttv-title {
   margin: 0;
   font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .ttv-subtitle {
-  margin: 0.2rem 0 0;
+  margin: 0.35rem 0 0;
   font-size: 0.875rem;
+  font-weight: 500;
   color: var(--ttv-muted);
 }
 
 .ttv-error {
   margin: 0;
+  font-size: 0.85rem;
   color: var(--ttv-bad);
 }
 
+/* Flat card with a hairline border, no shadow */
 .ttv-card {
   background: #ffffff;
   border: 1px solid var(--ttv-border);
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 .ttv-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
+  gap: 0.25rem 0.75rem;
+  padding: 1.1rem 1.5rem;
   border-bottom: 1px solid var(--ttv-border);
 }
 
 .ttv-strong {
+  font-size: 1.1rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .ttv-muted {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 500;
   color: var(--ttv-muted);
 }
 
+/* Nothing to show yet */
 .ttv-empty {
-  padding: 3rem 1.5rem;
+  padding: 3.5rem 1.5rem;
   text-align: center;
 }
 
@@ -75,52 +94,59 @@
 }
 
 .ttv-empty p {
-  margin: 0.4rem auto 0;
+  margin: 0.5rem auto 0;
   max-width: 380px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
   color: var(--ttv-muted);
 }
 
+/* Loading */
 .ttv-skeleton {
   padding: 1.25rem;
   animation: ttv-pulse 1.4s ease-in-out infinite;
 }
 
 .ttv-skel {
-  background: #f2f4f7;
-  border-radius: 6px;
-}
-
-.ttv-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.ttv-print-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 36px;
-  padding: 0 1rem;
-  background: #ffffff;
-  color: var(--ttv-text);
-  border: 1px solid #d0d5dd;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.ttv-print-btn:hover {
-  background: #f8f9fb;
+  background: #eef0f3;
+  border-radius: 12px;
 }
 
 @keyframes ttv-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.55; }
+}
+
+/* Print button: 44px so it is easy to tap */
+.ttv-print-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 44px;
+  padding: 0 1.1rem;
+  background: #ffffff;
+  color: var(--ttv-text);
+  border: 1px solid #d3d8df;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ttv-print-btn:hover {
+  background: #f3f5f8;
+}
+
+.ttv-print-btn:focus-visible {
+  outline: 2px solid #1a63d0;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ttv-skeleton {
+    animation: none;
+  }
 }
 
 @media (max-width: 720px) {

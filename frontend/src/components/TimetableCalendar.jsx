@@ -4,11 +4,13 @@ import {
   DAYS,
   PX_PER_MINUTE,
   LESSON_DURATION_MINUTES,
-  COLORS,
+  SUBJECT_TINTS,
   toMinutes,
   timeLabel,
 } from "../utils/timetable";
 import "./TimetableCalendar.css";
+
+const EVENT_VERTICAL_INSET = 5;
 
 // The week view. It is used twice:
 //  - the admin editor passes onSlotClick, so boxes can be clicked
@@ -26,7 +28,9 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
   if (periods.length === 0) return null;
 
   const clickable = typeof onSlotClick === "function";
-  const lessonPeriods = periods.filter((p) => p.is_lesson);
+  const lessonPeriods = periods
+    .filter((p) => p.is_lesson)
+    .sort((a, b) => toMinutes(a.start_time) - toMinutes(b.start_time));
   const lessonAt = (day, periodId) =>
     lessons.find((l) => l.day === day && l.period === periodId);
 
@@ -34,27 +38,46 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
   const firstMinute = Math.min(...periods.map((p) => toMinutes(p.start_time)));
   const lastMinute = Math.max(...periods.map((p) => toMinutes(p.end_time)));
 
-  const hourHeight = 60 * PX_PER_MINUTE;
   const gridHeight = (lastMinute - firstMinute) * PX_PER_MINUTE;
 
-  const hours = [firstMinute];
-  for (
-    let minute = (Math.floor(firstMinute / 60) + 1) * 60;
-    minute <= lastMinute;
-    minute += 60
-  ) {
-    hours.push(minute);
-  }
-  const hourOffset =
-    ((60 - (firstMinute % 60)) % 60) * PX_PER_MINUTE;
+  const timeTicks = [
+    ...new Set(
+      periods.flatMap((period) => [
+        toMinutes(period.start_time),
+        toMinutes(period.end_time),
+      ])
+    ),
+  ].sort((a, b) => a - b);
+  const skippedLessonTicks = new Set(
+    lessonPeriods
+      .filter((_, index) => index % 2 === 1)
+      .map((period) => toMinutes(period.start_time))
+  );
+  const labeledTimeTicks = timeTicks.filter(
+    (minute) => !skippedLessonTicks.has(minute)
+  );
 
   // How far down the grid a time sits, in pixels
   const topOf = (minute) => (minute - firstMinute) * PX_PER_MINUTE;
+  const formatAxisTime = (minute) => {
+    const hour = Math.floor(minute / 60);
+    const period = hour < 12 ? "AM" : "PM";
+    return `${hour % 12 || 12}:${String(minute % 60).padStart(2, "0")} ${period}`;
+  };
 
   // Today's column, and where the red line goes.
   // getDay() gives 1 for Monday up to 5 for Friday, like our own day numbers.
   const todayDay = now.getDay();
   const nowMinute = now.getHours() * 60 + now.getMinutes();
+
+  // The date of each weekday in the week on screen. On a Sunday we show
+  // the week that just ended, so the dates never jump ahead.
+  const weekBase = todayDay === 0 ? 7 : todayDay;
+  const dateOf = (dayValue) => {
+    const date = new Date(now);
+    date.setDate(now.getDate() + (dayValue - weekBase));
+    return date;
+  };
   const showNowLine = nowMinute >= firstMinute && nowMinute <= lastMinute;
 
   return (
@@ -67,11 +90,10 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
             <div
               className={`cal-dayhead ${day.value === todayDay ? "cal-today" : ""}`}
               key={day.value}
+              aria-current={day.value === todayDay ? "date" : undefined}
             >
               <span className="cal-dayname">{day.label.slice(0, 3)}</span>
-              {day.value === todayDay && (
-                <span className="cal-today-badge">Today</span>
-              )}
+              <span className="cal-daynum">{dateOf(day.value).getDate()}</span>
             </div>
           ))}
         </div>
@@ -80,23 +102,40 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
         <div
           className="cal-body"
           style={{
-            "--hour": `${hourHeight}px`,
-            "--hour-offset": `${hourOffset}px`,
             height: gridHeight,
           }}
         >
           <div className="cal-axis">
-            {hours.map((minute) => (
-              <span className="cal-hour" key={minute} style={{ top: topOf(minute) }}>
-                {`${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(
-                  minute % 60
-                ).padStart(2, "0")}`}
+            {labeledTimeTicks.map((minute) => (
+              <span
+                className={`cal-hour ${
+                  showNowLine && Math.abs(minute - nowMinute) < 12
+                    ? "cal-hour-hidden"
+                    : ""
+                } ${minute === firstMinute ? "cal-hour-start" : ""} ${
+                  minute === lastMinute ? "cal-hour-end" : ""
+                }`}
+                key={minute}
+                style={{ top: topOf(minute) }}
+              >
+                {formatAxisTime(minute)}
               </span>
             ))}
+
+            {/* The current time, next to the red line */}
+
           </div>
 
           {DAYS.map((day) => (
             <div className="cal-col" key={day.value}>
+              {timeTicks.map((minute) => (
+                <span
+                  className="cal-period-rule"
+                  key={minute}
+                  style={{ top: topOf(minute) }}
+                />
+              ))}
+
               {/* Break and lunch, as shaded bands */}
               {periods
                 .filter((p) => !p.is_lesson)
@@ -140,16 +179,21 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
 
                 if (!lesson && previousDoublePeriod) return null;
 
-                // The 1px and 2px leave a thin gap between blocks
+                const lessonHeight =
+                  ((coversNextPeriod
+                    ? toMinutes(nextPeriod.end_time)
+                    : start + LESSON_DURATION_MINUTES) -
+                    start) *
+                  PX_PER_MINUTE;
+
+                // Give every lesson card breathing room inside its period.
                 const position = {
                   top: topOf(start) + 1,
-                  height:
-                    ((coversNextPeriod
-                      ? toMinutes(nextPeriod.end_time)
-                      : start + LESSON_DURATION_MINUTES) -
-                      start) *
-                      PX_PER_MINUTE -
-                    2,
+                  height: lessonHeight - 2,
+                };
+                const eventPosition = {
+                  top: topOf(start) + EVENT_VERTICAL_INSET,
+                  height: lessonHeight - EVENT_VERTICAL_INSET * 2,
                 };
 
                 // Buttons in the editor, plain boxes when read-only
@@ -185,8 +229,13 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
                     key={period.id}
                     className={`cal-event ${coversNextPeriod ? "cal-event-double" : ""}`}
                     style={{
-                      ...position,
-                      background: COLORS[lesson.subject % COLORS.length],
+                      ...eventPosition,
+                      // Soft fill with dark text. A subject always gets the
+                      // same pair, because we pick by its id.
+                      background:
+                        SUBJECT_TINTS[lesson.subject % SUBJECT_TINTS.length].bg,
+                      color:
+                        SUBJECT_TINTS[lesson.subject % SUBJECT_TINTS.length].fg,
                       zIndex: coversNextPeriod ? 2 : undefined,
                     }}
                     {...buttonProps}

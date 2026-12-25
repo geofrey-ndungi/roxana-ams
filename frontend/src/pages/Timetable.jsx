@@ -202,10 +202,6 @@ function LessonEditor({
               );
             })}
           </select>
-          <p className="tt-hint">
-            Teachers who are already teaching another class in this period are
-            greyed out.
-          </p>
         </div>
 
         <div className="tt-field">
@@ -520,9 +516,6 @@ function Timetable() {
           <div className={`tt-card ${lessonsLoading ? "tt-loading" : ""}`}>
             <div className="tt-summary">
               <span className="tt-strong">{classById[classId]?.name}</span>
-              <span className="tt-muted">
-                {classLessons.length} of {totalSlots} lessons filled
-              </span>
             </div>
 
             <TimetableCalendar
