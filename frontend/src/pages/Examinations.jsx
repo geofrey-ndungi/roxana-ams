@@ -1307,13 +1307,6 @@ function Examinations() {
                         Submission progress will appear here when classes are
                         available.
                       </p>
-                      <button
-                        type="button"
-                        className="ex-admin-pill-button"
-                        onClick={() => setAdminScreen("list")}
-                      >
-                        Back to exam list
-                      </button>
                     </section>
                   ) : (
                     <>
@@ -1538,15 +1531,6 @@ function Examinations() {
                           </p>
                         </section>
                       </div>
-                      <div className="ex-admin-navigation-actions">
-                        <button
-                          type="button"
-                          className="ex-admin-pill-button"
-                          onClick={() => setAdminScreen("list")}
-                        >
-                          Back to exam list
-                        </button>
-                      </div>
                     </>
                   )}
                 </>
@@ -1554,13 +1538,6 @@ function Examinations() {
                 <section className="ex-admin-empty ex-admin-list-card">
                   <h2>Examination not found</h2>
                   <p>This examination is no longer available.</p>
-                  <button
-                    type="button"
-                    className="ex-admin-pill-button"
-                    onClick={() => setAdminScreen("list")}
-                  >
-                    Back to exam list
-                  </button>
                 </section>
               )}
             </>
@@ -1847,13 +1824,6 @@ function Examinations() {
             <section className="ex-admin-empty ex-admin-list-card">
               <h2>Class not found</h2>
               <p>This class examination is no longer available.</p>
-              <button
-                type="button"
-                className="ex-admin-pill-button"
-                onClick={() => setAdminScreen("list")}
-              >
-                Back to exam list
-              </button>
             </section>
           )}
         </main>
