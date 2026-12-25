@@ -1,95 +1,117 @@
+/* ------------------------------------------------------------------
+   Student profile
+   Flat white cards with thin borders on a light grey page.
+   One set of colours lives in the variables below, so you can
+   change the whole look from this one block.
+------------------------------------------------------------------- */
+
 /* Outer layer: full width, holds the grey background */
 .profile-bg {
-  background-color: #f5f5f7;
+  --ink: #15191e;
+  --muted: #566070;
+  --line: #e4e7eb;
+  --line-soft: #eaecf0;
+  --tile: #f5f6f8;
+  --chip: #eef0f3;
+  --accent: #1a63d0;
+
+  --present: #1b2a6b;
+  --absent: #d93a2b;
+  --late: #c2650a;
+  --excused: #5b5bd6;
+
+  background-color: #f1f2f4;
   min-height: 100vh;
+  color: var(--ink);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Inner layer: holds the content width */
 .profile-page {
-  max-width: 1400px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 2.5rem 1.5rem;
+  padding: 2rem 1.25rem 3.5rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-}
-.profile-error {
-  color: #ff3b30;
+  gap: 1rem;
 }
 
-/* Shared card look */
+.profile-error {
+  color: #c62828;
+}
+
+/* Shared card look: no shadow, just a hairline border */
 .profile-card {
   background: #ffffff;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 1.75rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  padding: 1.5rem 1.75rem;
 }
 
 .profile-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   margin-bottom: 1.25rem;
 }
 
 .profile-card-title {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 600;
-  letter-spacing: -0.015em;
-  color: #1d1d1f;
+  letter-spacing: -0.01em;
+  color: var(--ink);
   margin: 0;
 }
 
 .profile-caption {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #86868b;
-  margin-top: 0.2rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
 }
 
 .profile-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.75rem;
+  padding: 0.2rem 0.7rem;
   border-radius: 9999px;
-  background: #f0edef;
-  color: #1d1d1f;
-  font-size: 0.72rem;
-  font-weight: 500;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 /* Hero */
 .profile-hero {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .profile-avatar {
-  width: 96px;
-  height: 96px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  border: 4px solid #ffffff;
+  border: 1px solid var(--line);
   box-sizing: border-box;
 }
 
 .profile-avatar-fallback {
-  background: rgba(197, 197, 209, 0.4);
-  color: #0a1f5c;
+  background: #e4e7ec;
+  color: var(--muted);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 1.4rem;
+  font-weight: 600;
 }
-
 
 .profile-name-row {
   display: flex;
@@ -99,23 +121,32 @@
 }
 
 .profile-name {
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   font-weight: 600;
-  letter-spacing: -0.025em;
-  color: #1d1d1f;
+  letter-spacing: -0.02em;
+  color: var(--ink);
   margin: 0;
 }
 
 .profile-username {
-  margin-top: 0.4rem;
-  font-size: 0.85rem;
-  color: #86868b;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  color: var(--muted);
 }
 
-/* Personal Information dropdown */
-.profile-card-title{
-  color: #0a1f5c;
+/* Personal Information dropdown.
+   In the JSX this card sits INSIDE the hero card, so here we
+   turn it into a plain section with a divider instead of a
+   second card inside a card. */
+.profile-card .profile-card {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0;
+  padding: 1rem 0 0;
+  margin-top: 1.5rem;
 }
+
 .info-toggle {
   width: 100%;
   display: flex;
@@ -127,10 +158,11 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
+  min-height: 44px;
 }
 
 .info-chevron {
-  color: #86868b;
+  color: var(--muted);
   transition: transform 0.2s ease;
 }
 
@@ -142,50 +174,53 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 1.25rem 1.5rem;
-  margin-top: 1.5rem;
+  margin-top: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line-soft);
 }
 
 .info-label {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #86868b;
+  color: var(--muted);
   margin-bottom: 0.25rem;
 }
 
 .info-value {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 500;
-  color: #1d1d1f;
+  color: var(--ink);
 }
 
 .info-empty {
-  color: #a1a1a6;
+  color: #7b8494;
   font-weight: 400;
 }
 
 /* Attendance */
 .attendance-layout {
   display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: 1.5rem;
-  align-items: center;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0.75rem;
+  align-items: stretch;
 }
 
 .ring-panel {
-  background: #f6f3f5;
+  background: var(--tile);
   border-radius: 12px;
-  padding: 1.25rem;
+  padding: 1.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
 }
 
 .ring-wrap {
   position: relative;
-  width: 144px;
-  height: 144px;
+  width: 152px;
+  height: 152px;
 }
 
 .ring-wrap svg {
@@ -195,17 +230,25 @@
 }
 
 .ring-track {
-  stroke: rgba(197, 197, 209, 0.4);
+  stroke: #e2e5ea;
 }
 
-.ring-fill {
-  stroke: #0a1f5c;
-  stroke-dashoffset: 251.32;
-  animation: fillRing 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+/* One arc per status, each one coloured like its tile dot */
+.ring-seg-present { stroke: var(--present); }
+.ring-seg-absent  { stroke: var(--absent); }
+.ring-seg-late    { stroke: var(--late); }
+.ring-seg-excused { stroke: var(--excused); }
+
+/* The reveal: a circle that starts hidden (offset = full length)
+   and slides to 0, which uncovers the arcs clockwise from the top.
+   251.33 is the circumference, 2 * pi * 40. */
+.ring-reveal {
+  stroke-dashoffset: 251.33;
+  animation: ringSweep 1s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
 }
 
-.ring-fill.ring-low {
-  stroke: #c1622a;
+@keyframes ringSweep {
+  to { stroke-dashoffset: 0; }
 }
 
 .ring-center {
@@ -218,79 +261,74 @@
 }
 
 .ring-value {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 1.75rem;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  color: #0a1f5c;
+  line-height: 1;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
+.ring-value.ring-value-low {
+  color: var(--late);
+}
+
 .ring-label {
-  font-size: 0.65rem;
+  margin-top: 0.4rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #86868b;
+  color: var(--muted);
 }
-
-@keyframes fillRing {
-  to {
-    stroke-dashoffset: var(--stroke-offset);
-  }
-}
-
-
 
 .stat-tiles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 .stat-tile {
-  background: #f6f3f5;
+  background: var(--tile);
   border-radius: 12px;
-  padding: 1rem;
-  transition: background 0.15s ease;
-}
-
-.stat-tile:hover {
-  background: #f0edef;
+  padding: 1rem 1.1rem;
 }
 
 .stat-tile-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.5rem;
-  font-size: 0.8rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  color: #454650;
+  color: var(--muted);
 }
 
 .stat-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 
-.dot-present { background: #0a1f5c; }
-.dot-absent { background: #ff3b30; }
-.dot-late { background: #c1622a; }
-.dot-excused { background: #5856d6; }
+.dot-present { background: var(--present); }
+.dot-absent  { background: var(--absent); }
+.dot-late    { background: var(--late); }
+.dot-excused { background: var(--excused); }
 
 .stat-number {
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: #1d1d1f;
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .stat-unit {
   margin-left: 0.3rem;
-  font-size: 0.7rem;
-  color: #86868b;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 /* Guardians */
@@ -299,11 +337,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1rem 0;
+  padding: 1.1rem 0 0.25rem;
 }
 
 .guardian-row + .guardian-row {
-  border-top: 1px solid rgba(197, 197, 209, 0.3);
+  border-top: 1px solid var(--line-soft);
+  margin-top: 0.9rem;
+}
+
+.profile-card-head + .guardian-row {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 1.25rem;
 }
 
 .guardian-info {
@@ -313,63 +357,71 @@
 
 .guardian-name-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.25rem;
 }
 
 .guardian-name {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
-  color: #1d1d1f;
+  letter-spacing: -0.005em;
+  color: var(--ink);
 }
 
 .guardian-contact {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem 1rem;
-  font-size: 0.82rem;
-  color: #86868b;
-  padding-top: 10px;
+  gap: 0.15rem 1.1rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-top: 0.4rem;
 }
 
 .guardian-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.6rem;
   flex-shrink: 0;
 }
 
+/* 44px so it is easy to tap on a phone */
 .icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: #f6f3f5;
-  color: #0a1f5c;
+  background: #ffffff;
+  border: 1px solid #dde1e7;
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  font-size: 0.85rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  transition: transform 0.12s ease, background 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .icon-btn:hover {
-  background: #eae7ea;
-}
-
-.icon-btn:active {
-  transform: scale(0.95);
+  background: #f1f3f6;
 }
 
 .guardian-empty {
-  background: #f6f3f5;
+  background: var(--tile);
   border-radius: 12px;
   padding: 2rem 1rem;
   text-align: center;
-  color: #86868b;
+  color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* Keyboard focus */
+.info-toggle:focus-visible,
+.icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.icon-btn:focus-visible {
+  border-radius: 50%;
 }
 
 /* Loading skeleton */
@@ -378,21 +430,21 @@
 }
 
 .skeleton-bar {
-  background: rgba(197, 197, 209, 0.4);
+  background: #e4e7ec;
   border-radius: 9999px;
   height: 14px;
 }
 
 .skeleton-circle {
-  background: rgba(197, 197, 209, 0.4);
+  background: #e4e7ec;
   border-radius: 50%;
-  width: 96px;
-  height: 96px;
+  width: 84px;
+  height: 84px;
   flex-shrink: 0;
 }
 
 .skeleton-block {
-  background: rgba(197, 197, 209, 0.3);
+  background: var(--tile);
   border-radius: 12px;
   height: 90px;
 }
@@ -402,14 +454,31 @@
   50% { opacity: 0.55; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-card {
+    animation: none;
+  }
+  .ring-reveal {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .info-chevron {
+    transition: none;
+  }
+}
+
 /* Phones */
 @media (max-width: 640px) {
+  .profile-page {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+
+  .profile-card {
+    padding: 1.25rem;
+  }
 
   .info-grid {
     grid-template-columns: 1fr;
-  }
-  .profile-page {
-    padding: 1.5rem 1rem;
   }
 
   .profile-hero {
@@ -423,5 +492,9 @@
 
   .attendance-layout {
     grid-template-columns: 1fr;
+  }
+
+  .guardian-name-line {
+    justify-content: flex-start;
   }
 }
