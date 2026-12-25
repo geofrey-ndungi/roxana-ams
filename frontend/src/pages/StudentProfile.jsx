@@ -280,20 +280,25 @@ function StudentProfile() {
                     />
                   </button>
 
-                  {infoOpen && (
-                    <div className="info-grid">
-                      {infoRows.map((row) => (
-                        <div key={row.label}>
-                          <div className="info-label">{row.label}</div>
-                          <div
-                            className={`info-value ${row.value ? "" : "info-empty"}`}
-                          >
-                            {row.value || "Not provided"}
+                  <div
+                    className={`info-collapse ${infoOpen ? "" : "is-collapsed"}`}
+                    aria-hidden={!infoOpen}
+                  >
+                    <div className="info-collapse-inner">
+                      <div className="info-grid">
+                        {infoRows.map((row) => (
+                          <div key={row.label}>
+                            <div className="info-label">{row.label}</div>
+                            <div
+                              className={`info-value ${row.value ? "" : "info-empty"}`}
+                            >
+                              {row.value || "Not provided"}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
 

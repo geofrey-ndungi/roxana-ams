@@ -163,7 +163,7 @@
 
 .info-chevron {
   color: var(--muted);
-  transition: transform 0.2s ease;
+  transition: transform 0.35s ease;
 }
 
 .info-chevron.open {
@@ -177,6 +177,23 @@
   margin-top: 1rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--line-soft);
+}
+
+.info-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.35s ease, opacity 0.25s ease;
+}
+
+.info-collapse.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.info-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .info-label {
@@ -465,6 +482,9 @@
   .info-chevron {
     transition: none;
   }
+  .info-collapse {
+    transition: none;
+  }
 }
 
 /* Phones */
@@ -497,4 +517,66 @@
   .guardian-name-line {
     justify-content: flex-start;
   }
+}
+
+/* Dark mode */
+.app-shell[data-theme="dark"] .profile-bg {
+  --ink: #eeeeee;
+  --muted: #aaaaaa;
+  --line: #383838;
+  --line-soft: #383838;
+  --tile: #2b2b2b;
+  --chip: #303e50;
+  --accent: #9fc2ff;
+
+  --present: #7b98ff;
+  --absent: #ff7b72;
+  --late: #f6b46b;
+  --excused: #a6a1ff;
+
+  background-color: #141414;
+  color: var(--ink);
+}
+
+.app-shell[data-theme="dark"] .profile-card {
+  background: #202020;
+  border-color: var(--line);
+}
+
+.app-shell[data-theme="dark"] .profile-error {
+  color: #ffb4ab;
+}
+
+.app-shell[data-theme="dark"] .profile-avatar-fallback {
+  background: #2b2b2b;
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+.app-shell[data-theme="dark"] .profile-pill {
+  background: var(--chip);
+  color: #c7dcff;
+}
+
+.app-shell[data-theme="dark"] .info-empty {
+  color: #888888;
+}
+
+.app-shell[data-theme="dark"] .ring-track {
+  stroke: #3a3a3a;
+}
+
+.app-shell[data-theme="dark"] .icon-btn {
+  background: #202020;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.app-shell[data-theme="dark"] .icon-btn:hover {
+  background: #2b2b2b;
+}
+
+.app-shell[data-theme="dark"] .skeleton-bar,
+.app-shell[data-theme="dark"] .skeleton-circle {
+  background: #383838;
 }
