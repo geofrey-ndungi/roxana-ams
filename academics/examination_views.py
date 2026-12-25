@@ -567,7 +567,7 @@ def _subject_for_user(request, pk):
     return queryset.filter(pk=pk).first()
 
 
-def _roster(exam_subject):
+def _roster(exam_subject, request):
     enrollments = (
         Enrollment.objects.filter(
             school_class=exam_subject.examination.school_class,
@@ -585,6 +585,11 @@ def _roster(exam_subject):
             "enrollment": enrollment.id,
             "student_id": enrollment.student_id,
             "student_name": _name(enrollment.student),
+            "photo": (
+                request.build_absolute_uri(enrollment.student.photo.url)
+                if enrollment.student.photo
+                else None
+            ),
             "score": (
                 str(saved_marks[enrollment.id].score)
                 if enrollment.id in saved_marks
@@ -608,7 +613,7 @@ class ExaminationSubjectMarksView(APIView):
                 "max_score": str(exam_subject.max_score),
                 "submitted": exam_subject.submitted_at is not None,
                 "released": exam_subject.examination.released_at is not None,
-                "students": _roster(exam_subject),
+                "students": _roster(exam_subject, request),
             }
         )
 

@@ -403,6 +403,28 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertTrue(examination["created_at"])
         self.assertEqual(examination["subjects"][0]["max_score"], "100.00")
 
+    def test_marks_roster_includes_student_photo_url_or_none(self):
+        self.student_one.photo = "photos/student-one.jpg"
+        self.student_one.save(update_fields=["photo"])
+        assignment = ExaminationSubject.objects.filter(
+            examination_id=self.examination_id
+        ).first()
+
+        response = self.client.get(
+            f"/api/examination-subjects/{assignment.id}/marks/"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        students_by_id = {
+            student["student_id"]: student for student in response.data["students"]
+        }
+        self.assertTrue(
+            students_by_id[self.student_one.id]["photo"].endswith(
+                self.student_one.photo.url
+            )
+        )
+        self.assertIsNone(students_by_id[self.student_two.id]["photo"])
+
     def test_admin_can_create_one_exam_for_multiple_classes(self):
         other_class = SchoolClass.objects.create(name="Grade 5")
         for period, subject, teacher in (

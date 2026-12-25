@@ -2422,17 +2422,21 @@
 
 .ex-admin-subject-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
-  padding: 8px 16px 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 32px;
+  row-gap: 0;
+  padding: 0 16px 8px;
 }
 
 .ex-admin-subject-grid article {
   display: flex;
   min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  min-height: 39px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e3e7ed;
 }
 
 .ex-admin-subject-grid strong {
@@ -2440,18 +2444,89 @@
   max-width: 100%;
   color: #202124;
   font-size: var(--ex-font-body);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .ex-admin-subject-grid article > span:nth-child(2) {
   overflow: hidden;
-  max-width: 100%;
+  max-width: 46%;
   color: #5f6368;
   font-size: var(--ex-font-caption);
+  text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ex-admin-submission-group-heading {
+  margin: 0 16px 4px;
+  color: #526179;
+  font-size: var(--ex-font-caption);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.ex-admin-submitted-group {
+  padding: 0 0 14px;
+}
+
+.ex-admin-submission-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #146c43;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ex-admin-submission-toggle svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  transform: rotate(-90deg);
+  transition: transform 140ms ease;
+}
+
+.ex-admin-submission-toggle svg.is-expanded {
+  transform: rotate(0deg);
+}
+
+.ex-admin-submission-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.ex-admin-submission-toggle:disabled {
+  color: #98a2b3;
+  cursor: default;
+}
+
+.ex-admin-submission-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ex-admin-submission-panel.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ex-admin-submission-panel-inner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .ex-admin-no-subjects {
@@ -2511,9 +2586,34 @@
   text-align: right !important;
 }
 
+.ex-admin-student-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.ex-admin-student-identity .student-avatar-small {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+  font-size: 10px;
+}
+
+.ex-admin-student-identity .student-avatar-fallback {
+  border: 1px solid #e3e7ed;
+  background: #f4f6f8;
+  color: #56645e;
+}
+
 .ex-admin-student-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
   color: #1c1f23;
   font-size: var(--ex-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ex-admin-marks-note {
@@ -2792,13 +2892,13 @@
   }
 
   .ex-admin-subject-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 4px 12px 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    padding: 0 12px 8px;
   }
 
   .ex-admin-subject-grid article {
-    gap: 4px;
+    gap: 8px;
   }
 
   .ex-admin-subject-grid strong {
@@ -2886,6 +2986,10 @@
     font-size: 16px;
   }
 
+  .ex-admin-subject-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .ex-release-confirm-dialog {
     padding: 20px;
   }
@@ -2895,8 +2999,449 @@
   .ex-admin-skeleton-list span,
   .ex-dropdown-menu,
   .ex-dropdown-trigger,
-  .ex-dropdown-trigger > svg {
+  .ex-dropdown-trigger > svg,
+  .ex-admin-submission-panel,
+  .ex-admin-submission-toggle svg {
     animation: none;
     transition: none;
   }
+}
+
+.ex-admin-class-view .ex-admin-class-heading h1 {
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.ex-admin-class-view .ex-admin-class-heading p {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ex-admin-class-view .ex-admin-release-card {
+  min-height: 78px;
+  align-items: center;
+  padding: 14px 16px;
+}
+
+.ex-admin-class-view .ex-admin-release-card > div {
+  gap: 4px;
+}
+
+.ex-admin-class-view .ex-admin-release-card h2 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.ex-admin-class-view .ex-admin-release-card p {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ex-admin-class-view .ex-admin-release-card .ex-release-button {
+  height: 36px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ex-admin-class-view .ex-admin-card-heading h2,
+.ex-admin-class-view .ex-admin-marks-heading h2 {
+  font-size: 14px;
+}
+
+.ex-admin-class-view .ex-admin-card-heading > span {
+  font-size: 13px;
+}
+
+.ex-admin-class-view .ex-admin-subject-grid article {
+  gap: 4px;
+}
+
+.ex-admin-class-view .ex-admin-subject-grid strong {
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.ex-admin-class-view .ex-admin-subject-grid article > span:nth-child(2) {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ex-admin-class-view .ex-admin-marks-heading {
+  min-height: 60px;
+}
+
+.ex-admin-class-view .ex-admin-student-search {
+  width: 216px;
+  flex: 0 1 216px;
+}
+
+.ex-admin-class-view .ex-admin-student-search img {
+  display: none;
+}
+
+.ex-admin-class-view .ex-admin-student-search input {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e3e7ed;
+  border-radius: 8px;
+  background: #fff;
+  color: #34445b;
+  font-size: 14px;
+}
+
+.ex-admin-class-view .ex-admin-marks-table th {
+  background: #f1f3f2;
+  font-size: 13px;
+}
+
+.ex-admin-class-view .ex-admin-marks-table td,
+.ex-admin-class-view .ex-admin-student-name {
+  font-size: 14px;
+}
+
+.ex-admin-class-view .ex-admin-marks-note {
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .ex-admin-class-view .ex-admin-student-search {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+}
+
+.app-shell[data-theme="dark"] .ex-page {
+  color: #eee;
+  background: #141414;
+}
+
+.app-shell[data-theme="dark"] .ex-page.ex-admin-page {
+  background: #141414;
+}
+
+.app-shell[data-theme="dark"] .ex-header h1,
+.app-shell[data-theme="dark"] .ex-card h2,
+.app-shell[data-theme="dark"] .ex-empty h2,
+.app-shell[data-theme="dark"] .ex-card-heading h2,
+.app-shell[data-theme="dark"] .ex-admin-heading h1,
+.app-shell[data-theme="dark"] .ex-admin-detail-heading h1,
+.app-shell[data-theme="dark"] .ex-admin-group-title h1,
+.app-shell[data-theme="dark"] .ex-admin-card-heading h2,
+.app-shell[data-theme="dark"] .ex-admin-marks-heading h2,
+.app-shell[data-theme="dark"] .ex-admin-metrics strong,
+.app-shell[data-theme="dark"] .ex-admin-subject-grid strong,
+.app-shell[data-theme="dark"] .ex-admin-student-name,
+.app-shell[data-theme="dark"] .ex-admin-link,
+.app-shell[data-theme="dark"] .ex-submission-item strong,
+.app-shell[data-theme="dark"] .ex-rankings h3 {
+  color: #eee;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-content,
+.app-shell[data-theme="dark"] .ex-admin-table,
+.app-shell[data-theme="dark"] .ex-admin-results-table,
+.app-shell[data-theme="dark"] .ex-admin-release-card h2,
+.app-shell[data-theme="dark"] .ex-admin-group-actions .ex-admin-pill-button,
+.app-shell[data-theme="dark"] .ex-admin-icon-action {
+  color: #ddd;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-heading p,
+.app-shell[data-theme="dark"] .ex-admin-detail-heading p,
+.app-shell[data-theme="dark"] .ex-admin-results-count,
+.app-shell[data-theme="dark"] .ex-admin-table th,
+.app-shell[data-theme="dark"] .ex-admin-card-heading > span,
+.app-shell[data-theme="dark"] .ex-admin-metrics span,
+.app-shell[data-theme="dark"] .ex-admin-list-footer,
+.app-shell[data-theme="dark"] .ex-admin-empty p,
+.app-shell[data-theme="dark"] .ex-admin-loading p,
+.app-shell[data-theme="dark"] .ex-admin-row-action,
+.app-shell[data-theme="dark"] .ex-admin-release-card p,
+.app-shell[data-theme="dark"] .ex-admin-subject-grid article > span:nth-child(2),
+.app-shell[data-theme="dark"] .ex-admin-no-subjects,
+.app-shell[data-theme="dark"] .ex-admin-marks-note,
+.app-shell[data-theme="dark"] .ex-admin-class-card > p,
+.app-shell[data-theme="dark"] .ex-submission-item > span:nth-child(2),
+.app-shell[data-theme="dark"] .ex-submission-row span:nth-child(2),
+.app-shell[data-theme="dark"] .ex-release-complete,
+.app-shell[data-theme="dark"] .ex-exam-meta,
+.app-shell[data-theme="dark"] .ex-select-label,
+.app-shell[data-theme="dark"] .ex-check,
+.app-shell[data-theme="dark"] .ex-release-actions small,
+.app-shell[data-theme="dark"] .ex-locked-note,
+.app-shell[data-theme="dark"] .ex-empty p {
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-list-card,
+.app-shell[data-theme="dark"] .ex-admin-classes-card,
+.app-shell[data-theme="dark"] .ex-admin-release-card,
+.app-shell[data-theme="dark"] .ex-admin-submissions-card,
+.app-shell[data-theme="dark"] .ex-admin-marks-card,
+.app-shell[data-theme="dark"] .ex-admin-empty,
+.app-shell[data-theme="dark"] .ex-admin-metrics article,
+.app-shell[data-theme="dark"] .ex-admin-class-card,
+.app-shell[data-theme="dark"] .ex-card,
+.app-shell[data-theme="dark"] .ex-empty,
+.app-shell[data-theme="dark"] .ex-submission-card,
+.app-shell[data-theme="dark"] .ex-results-card {
+  border-color: #383838;
+  background: #202020;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-table th,
+.app-shell[data-theme="dark"] .ex-table th {
+  background: #262626;
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-table th,
+.app-shell[data-theme="dark"] .ex-admin-table td,
+.app-shell[data-theme="dark"] .ex-table-wrap,
+.app-shell[data-theme="dark"] .ex-table th,
+.app-shell[data-theme="dark"] .ex-table td,
+.app-shell[data-theme="dark"] .ex-admin-list-footer,
+.app-shell[data-theme="dark"] .ex-admin-subject-status,
+.app-shell[data-theme="dark"] .ex-submission-list,
+.app-shell[data-theme="dark"] .ex-submission-row,
+.app-shell[data-theme="dark"] .ex-release-footer {
+  border-color: #383838;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-search input,
+.app-shell[data-theme="dark"] .ex-search input,
+.app-shell[data-theme="dark"] .ex-dropdown-trigger,
+.app-shell[data-theme="dark"] .ex-dialog-form input,
+.app-shell[data-theme="dark"] .ex-dialog-form .ex-dropdown-trigger,
+.app-shell[data-theme="dark"] .ex-select-control .ex-dropdown-trigger,
+.app-shell[data-theme="dark"] .ex-score-input {
+  border-color: #484848;
+  background: #202020;
+  color: #eee;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-search input::placeholder,
+.app-shell[data-theme="dark"] .ex-search input::placeholder {
+  color: #999;
+}
+
+.app-shell[data-theme="dark"] .ex-dropdown-trigger > svg,
+.app-shell[data-theme="dark"] .ex-select-control .ex-dropdown-trigger > svg,
+.app-shell[data-theme="dark"] .ex-dialog-close {
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .ex-dropdown-trigger:disabled {
+  background: #262626;
+  color: #888;
+}
+
+.app-shell[data-theme="dark"] .ex-dropdown-menu {
+  border-color: #383838;
+  background: #202020;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.app-shell[data-theme="dark"] .ex-dropdown-option {
+  color: #ddd;
+}
+
+.app-shell[data-theme="dark"] .ex-dropdown-option:hover,
+.app-shell[data-theme="dark"] .ex-dropdown-option.is-active {
+  background: #303030;
+}
+
+.app-shell[data-theme="dark"] .ex-dropdown-option.is-selected {
+  color: #aecbfa;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-filter-chip,
+.app-shell[data-theme="dark"] .ex-admin-filter-count,
+.app-shell[data-theme="dark"] .ex-admin-icon-action,
+.app-shell[data-theme="dark"] .ex-admin-pill-button,
+.app-shell[data-theme="dark"] .ex-button-light,
+.app-shell[data-theme="dark"] .ex-cancel-button,
+.app-shell[data-theme="dark"] .ex-submission-count,
+.app-shell[data-theme="dark"] .ex-submission-status,
+.app-shell[data-theme="dark"] .ex-grade {
+  border-color: #484848;
+  background: #262626;
+  color: #ddd;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-filter-chip:hover,
+.app-shell[data-theme="dark"] .ex-admin-icon-action:hover,
+.app-shell[data-theme="dark"] .ex-admin-pill-button:hover,
+.app-shell[data-theme="dark"] .ex-button-light:hover:not(:disabled),
+.app-shell[data-theme="dark"] .ex-cancel-button:hover:not(:disabled),
+.app-shell[data-theme="dark"] .ex-dialog-close:hover,
+.app-shell[data-theme="dark"] .ex-dialog-form .ex-class-option:hover {
+  background: #303030;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-filter-chip.is-active,
+.app-shell[data-theme="dark"] .ex-admin-filter-chip.is-active .ex-admin-filter-count {
+  border-color: #484848;
+  background: #303030;
+  color: #eee;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-status,
+.app-shell[data-theme="dark"] .ex-admin-status.is-neutral,
+.app-shell[data-theme="dark"] .ex-status,
+.app-shell[data-theme="dark"] .ex-submission-status {
+  background: #303030;
+  color: #bbb;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-status.is-released,
+.app-shell[data-theme="dark"] .ex-submission-status.is-submitted,
+.app-shell[data-theme="dark"] .ex-grade-high {
+  background: #1d2d26;
+  color: #6fdca5;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-status.is-pending,
+.app-shell[data-theme="dark"] .ex-pending {
+  color: #f0c36a;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-status.is-pending {
+  background: #332b16;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-icon-action.ex-admin-icon-danger,
+.app-shell[data-theme="dark"] .ex-admin-group-actions .ex-admin-danger-button {
+  color: #f08a84;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-icon-action.ex-admin-icon-danger:hover {
+  border-color: #633b38;
+  background: #40211e;
+  color: #f08a84;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-group-actions .ex-admin-danger-button,
+.app-shell[data-theme="dark"] .ex-admin-danger-button {
+  border-color: #633b38;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-danger-button:hover:not(:disabled) {
+  background: #40211e;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-release-group-button:disabled {
+  border-color: #383838;
+  background: #383838;
+  color: #999 !important;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-classes-table tbody tr:hover,
+.app-shell[data-theme="dark"] .ex-admin-classes-table tbody tr:focus-within {
+  background: #262626;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-progress-track,
+.app-shell[data-theme="dark"] .ex-admin-skeleton-list span {
+  background: #383838;
+}
+
+.app-shell[data-theme="dark"] .ex-dialog {
+  border-color: #383838;
+  background: #202020;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.app-shell[data-theme="dark"] .ex-dialog-header h2,
+.app-shell[data-theme="dark"] .ex-release-confirm-name,
+.app-shell[data-theme="dark"] .ex-release-confirm-summary strong {
+  color: #eee !important;
+}
+
+.app-shell[data-theme="dark"] .ex-dialog-header p,
+.app-shell[data-theme="dark"] .ex-dialog-form label,
+.app-shell[data-theme="dark"] .ex-dialog-hint,
+.app-shell[data-theme="dark"] .ex-class-picker legend,
+.app-shell[data-theme="dark"] .ex-class-empty,
+.app-shell[data-theme="dark"] .ex-release-confirm-description,
+.app-shell[data-theme="dark"] .ex-release-confirm-rankings,
+.app-shell[data-theme="dark"] .ex-release-confirm-summary {
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .ex-class-picker {
+  border-color: #484848;
+}
+
+.app-shell[data-theme="dark"] .ex-confirmation-warning {
+  border-color: #633b38;
+  background: #40211e;
+  color: #f08a84;
+}
+
+.app-shell[data-theme="dark"] .ex-release-confirm-summary {
+  background: #262626;
+}
+
+.app-shell[data-theme="dark"] .ex-alert-error {
+  background: #40211e;
+  color: #f08a84;
+}
+
+.app-shell[data-theme="dark"] .ex-alert-success {
+  border-color: #315d43;
+  background: #1d2d26;
+  color: #6fdca5;
+}
+
+.app-shell[data-theme="dark"] .ex-submission-count,
+.app-shell[data-theme="dark"] .ex-grade {
+  border-color: transparent;
+}
+
+.app-shell[data-theme="dark"] .ex-submitted,
+.app-shell[data-theme="dark"] .ex-status-released,
+.app-shell[data-theme="dark"] .ex-released-label {
+  color: #6fdca5;
+}
+
+.app-shell[data-theme="dark"] .ex-status-released {
+  background: #1d2d26;
+}
+
+.app-shell[data-theme="dark"]
+  .ex-admin-class-view
+  .ex-admin-release-card
+  .ex-release-button:disabled {
+  border-color: #383838;
+  background: #383838;
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-submission-group-heading {
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-submission-toggle {
+  color: #6fdca5;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-submission-toggle:disabled {
+  color: #888;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-subject-grid article {
+  border-color: #383838;
+}
+
+.app-shell[data-theme="dark"]
+  .ex-admin-student-identity
+  .student-avatar-fallback {
+  border-color: #484848;
+  background: #303030;
+  color: #ddd;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { StudentAvatar } from "../components/StudentCard";
 import {
   Check,
   ChevronDown,
@@ -275,6 +276,7 @@ function Examinations() {
   const [adminRosterExamId, setAdminRosterExamId] = useState("");
   const [adminRosterLoading, setAdminRosterLoading] = useState(false);
   const [mobileSubjectId, setMobileSubjectId] = useState("");
+  const [showSubmittedSubjects, setShowSubmittedSubjects] = useState(false);
   const [results, setResults] = useState(null);
   const [resultsExamId, setResultsExamId] = useState("");
   const [subjectId, setSubjectId] = useState("");
@@ -919,6 +921,7 @@ function Examinations() {
     setAdminRosterLoading(Boolean(exam.subjects.length));
     setStudentSearch("");
     setMobileSubjectId("");
+    setShowSubmittedSubjects(false);
     setIncludeRankings(false);
     setError("");
   };
@@ -971,6 +974,23 @@ function Examinations() {
   );
 
   const selectedClassMarks = selectedExam?.subjects || [];
+  const pendingClassSubjects = selectedClassMarks.filter(
+    (subject) => !subject.submitted
+  );
+  const submittedClassSubjects = selectedClassMarks.filter(
+    (subject) => subject.submitted
+  );
+  const submittedSubjectsPanelId = useId();
+  const renderSubmissionSubjectGrid = (subjects) => (
+    <div className="ex-admin-subject-grid">
+      {subjects.map((subject) => (
+        <article key={subject.id}>
+          <strong title={subject.subject_name}>{subject.subject_name}</strong>
+          <span title={subject.teacher_name}>{subject.teacher_name}</span>
+        </article>
+      ))}
+    </div>
+  );
   const activeMobileSubjectId =
     mobileSubjectId || String(selectedClassMarks[0]?.subject || "");
   const activeMobileSubject = selectedClassMarks.find(
@@ -985,7 +1005,11 @@ function Examinations() {
   return (
     <div className={`ex-page ${isAdmin ? "ex-admin-page" : ""}`}>
       {isAdmin ? (
-        <main className="ex-admin-content">
+        <main
+          className={`ex-admin-content ${
+            adminScreen === "class" ? "ex-admin-class-view" : ""
+          }`}
+        >
           {error &&
             !releaseConfirmationOpen &&
             !groupReleaseConfirmationOpen &&
@@ -1550,7 +1574,7 @@ function Examinations() {
                 selectedExam={selectedExam}
                 onNavigate={setAdminScreen}
               />
-              <header className="ex-admin-detail-heading">
+              <header className="ex-admin-detail-heading ex-admin-class-heading">
                 <h1>{selectedExam.class_name}</h1>
                 <p>
                   {selectedExam.title} · {selectedExam.term_label}{" "}
@@ -1574,68 +1598,81 @@ function Examinations() {
                           selectedExam.released_at
                         )}.`
                       : isSelectedExamComplete
-                        ? "Every subject teacher has submitted marks. Review the table before releasing."
+                        ? "All subject marks are in and ready to release."
                         : pendingSubjects.length
-                          ? `Waiting for ${pendingSubjects
-                              .map((subject) => subject.subject_name)
-                              .join(" and ")}. Results cannot be released yet.`
+                          ? `Results can be released once the other ${
+                              pendingSubjects.length
+                            } ${pendingSubjects.length === 1 ? "is" : "are"} in.`
                           : "No subject submissions are available for this class yet."}
                   </p>
-                  {!selectedExam.released_at && (
-                    <button
-                      type="button"
-                      className="ex-button ex-release-button"
-                      disabled={!isSelectedExamComplete || busy}
-                      onClick={() => {
-                        setIncludeRankings(false);
-                        setReleaseConfirmationOpen(true);
-                      }}
-                    >
-                      Release results to this class
-                    </button>
-                  )}
                 </div>
-                <span
-                  className={`ex-admin-status ${
-                    selectedExam.released_at
-                      ? "is-released"
-                      : isSelectedExamComplete
-                        ? "is-released"
-                        : "is-pending"
-                  }`}
+                <button
+                  type="button"
+                  className="ex-button ex-release-button"
+                  disabled={
+                    Boolean(selectedExam.released_at) ||
+                    !isSelectedExamComplete ||
+                    busy
+                  }
+                  onClick={() => {
+                    setIncludeRankings(false);
+                    setReleaseConfirmationOpen(true);
+                  }}
                 >
                   {selectedExam.released_at
-                    ? "Released"
-                    : isSelectedExamComplete
-                      ? "Ready to release"
-                      : "Incomplete"}
-                </span>
+                    ? "Results released"
+                    : "Release results"}
+                </button>
               </section>
 
               <section className="ex-admin-submissions-card">
                 <div className="ex-admin-card-heading">
                   <h2>Subject submissions</h2>
-                  <span>
-                    Each subject is marked out of{" "}
-                    {selectedClassMarks[0]?.max_score || "100"}
-                  </span>
                 </div>
                 {selectedClassMarks.length ? (
-                  <div className="ex-admin-subject-grid">
-                    {selectedClassMarks.map((subject) => (
-                      <article key={subject.id}>
-                        <strong>{subject.subject_name}</strong>
-                        <span>{subject.teacher_name}</span>
-                        <span
-                          className={`ex-admin-status ${
-                            subject.submitted ? "is-released" : "is-pending"
-                          }`}
+                  <>
+                    <section className="ex-admin-submission-group">
+                      <h3 className="ex-admin-submission-group-heading">
+                        Pending ({pendingClassSubjects.length})
+                      </h3>
+                      {renderSubmissionSubjectGrid(pendingClassSubjects)}
+                    </section>
+                    <section className="ex-admin-submission-group ex-admin-submitted-group">
+                      <h3 className="ex-admin-submission-group-heading">
+                        <button
+                          type="button"
+                          className="ex-admin-submission-toggle"
+                          aria-expanded={showSubmittedSubjects}
+                          aria-controls={submittedSubjectsPanelId}
+                          disabled={!submittedClassSubjects.length}
+                          onClick={() =>
+                            setShowSubmittedSubjects((visible) => !visible)
+                          }
                         >
-                          {subject.submitted ? "Submitted" : "Pending"}
-                        </span>
-                      </article>
-                    ))}
-                  </div>
+                          <ChevronDown
+                            aria-hidden="true"
+                            className={
+                              showSubmittedSubjects ? "is-expanded" : ""
+                            }
+                          />
+                          <span>
+                            Submitted ({submittedClassSubjects.length})
+                          </span>
+                        </button>
+                      </h3>
+                      <div
+                        id={submittedSubjectsPanelId}
+                        className={`ex-admin-submission-panel ${
+                          showSubmittedSubjects ? "is-open" : ""
+                        }`}
+                        aria-hidden={!showSubmittedSubjects}
+                      >
+                        <div className="ex-admin-submission-panel-inner">
+                          {renderSubmissionSubjectGrid(submittedClassSubjects)}
+                        </div>
+                      </div>
+                    </section>
+                  </>
                 ) : (
                   <p className="ex-admin-no-subjects">
                     No subject assignments are available for this class.
@@ -1711,9 +1748,16 @@ function Examinations() {
                         return (
                           <tr key={student.enrollment}>
                             <td>
-                              <span className="ex-admin-student-name">
-                                {student.student_name}
-                              </span>
+                              <div className="ex-admin-student-identity">
+                                <StudentAvatar
+                                  name={student.student_name}
+                                  photo={student.photo}
+                                  size="small"
+                                />
+                                <span className="ex-admin-student-name">
+                                  {student.student_name}
+                                </span>
+                              </div>
                             </td>
                             {selectedClassMarks.map((subject) => (
                               <td
