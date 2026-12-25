@@ -23,7 +23,7 @@
   flex-direction: column;
   gap: 18px;
   margin: 0 auto;
-  padding: 28px 40px 40px;
+  padding: 28px var(--app-page-gutter) 40px;
   box-sizing: border-box;
   background: var(--cp-page);
   color: var(--cp-text);
@@ -797,8 +797,8 @@
 /* Tablets and phones */
 @media (max-width: 1100px) {
   .cp-page {
-    padding-right: 28px;
-    padding-left: 28px;
+    padding-right: var(--app-page-gutter);
+    padding-left: var(--app-page-gutter);
   }
 
   .cp-layout {
@@ -814,7 +814,7 @@
   .cp-page {
     min-height: calc(100vh - 64px);
     gap: 16px;
-    padding: 20px 16px 28px;
+    padding: 20px var(--app-page-gutter) 28px;
   }
 
   .cp-heading h1 {

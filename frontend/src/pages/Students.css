@@ -7,7 +7,7 @@
   flex-direction: column;
   gap: 20px;
   margin: 0 auto;
-  padding: 32px 40px 36px;
+  padding: 32px var(--app-page-gutter) 36px;
   background: #f8fafc;
   color: #202124;
 }
@@ -486,7 +486,7 @@
 @media (max-width: 1023px) {
   .students-page {
     min-height: calc(100vh - 126px);
-    padding: 28px 24px;
+    padding: 28px var(--app-page-gutter);
   }
 
   .students-card-grid {
@@ -498,7 +498,7 @@
   .students-page {
     min-height: calc(100vh - 126px);
     gap: 16px;
-    padding: 24px 16px;
+    padding: 24px var(--app-page-gutter);
   }
 
   .students-heading {

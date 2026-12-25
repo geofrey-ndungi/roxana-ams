@@ -18,6 +18,7 @@ from .views import (AcademicYearViewSet,
 )
 from .examination_views import (
     ExaminationAnalyticsView,
+    ExaminationDetailView,
     ExaminationListCreateView,
     ExaminationReleaseView,
     ExaminationResultsView,
@@ -43,6 +44,11 @@ urlpatterns = router.urls + [
     path("students/", StudentDirectoryView.as_view(), name="student-directory"),
     path("workspace-search/", WorkspaceSearchView.as_view(), name="workspace-search"),
     path("examinations/", ExaminationListCreateView.as_view(), name="examinations"),
+    path(
+        "examinations/<int:pk>/",
+        ExaminationDetailView.as_view(),
+        name="examination-detail",
+    ),
     path(
         "examinations/<int:pk>/release/",
         ExaminationReleaseView.as_view(),

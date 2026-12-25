@@ -1,9 +1,13 @@
 .cal-wrap {
-  --cal-border: #e4e7ec;
-  --cal-muted: #667085;
-  --cal-dark: #1e2d4d;
+  --cal-border: #e4e7eb;
+  --cal-line: #eef0f3;
+  --cal-muted: #566070;
+  --cal-ink: #15191e;
+  --cal-accent: #1a63d0;
+  --cal-now: #c62828;
 
   overflow-x: auto;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 .cal {
@@ -13,43 +17,54 @@
 .cal-head,
 .cal-body {
   display: grid;
-  grid-template-columns: 64px repeat(5, minmax(0, 1fr));
+  grid-template-columns: 76px repeat(5, minmax(0, 1fr));
 }
 
-/* Day names */
+/* Day names and dates */
 .cal-head {
   border-bottom: 1px solid var(--cal-border);
 }
 
 .cal-dayhead {
-  min-height: 56px;
+  min-height: 72px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
-  border-left: 1px solid var(--cal-border);
+  gap: 0.3rem;
+  border-left: 1px solid var(--cal-line);
 }
 
 .cal-dayname {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--cal-muted);
 }
 
-.cal-today .cal-dayname {
-  color: var(--cal-dark);
+.cal-daynum {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--cal-ink);
+  font-variant-numeric: tabular-nums;
 }
 
-.cal-today-badge {
-  padding: 0.2rem 0.55rem;
-  border-radius: 9999px;
-  background: var(--cal-dark);
+/* Today: blue day name, filled blue circle around the date */
+.cal-today .cal-dayname {
+  color: var(--cal-accent);
+}
+
+.cal-today .cal-daynum {
+  background: var(--cal-accent);
   color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 600;
 }
 
 /* The hours down the left */
@@ -63,31 +78,44 @@
 
 .cal-hour {
   position: absolute;
-  right: 0.6rem;
+  right: 0.7rem;
   transform: translateY(-50%);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
+  font-weight: 500;
   color: var(--cal-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-/* The first label sits just below the header line instead of on it */
-.cal-hour:first-child {
+/* Keep boundary labels inside the visible time grid. */
+.cal-hour-start {
   transform: translateY(2px);
 }
 
-.cal-hour:last-child {
+.cal-hour-end {
   transform: translateY(-100%);
 }
 
-/* A day column. The hour lines are one repeating background. */
-.cal-col {
-  position: relative;
-  border-left: 1px solid var(--cal-border);
-  background-image: linear-gradient(to bottom, #eef0f3 1px, transparent 1px);
-  background-size: 100% var(--hour);
-  background-position-y: var(--hour-offset);
+/* Hidden while the current-time tag is close to it */
+.cal-hour-hidden {
+  visibility: hidden;
 }
 
-/* Break and lunch */
+
+/* Period boundaries follow the school's configured schedule. */
+.cal-col {
+  position: relative;
+  border-left: 1px solid var(--cal-line);
+}
+
+.cal-period-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--cal-line);
+  pointer-events: none;
+}
+
+/* Break and lunch: a flat grey band, no stripes */
 .cal-band {
   position: absolute;
   left: 0;
@@ -95,18 +123,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: repeating-linear-gradient(
-    135deg,
-    #f9fafb,
-    #f9fafb 8px,
-    #f2f4f7 8px,
-    #f2f4f7 16px
-  );
-  border-top: 1px solid var(--cal-border);
-  border-bottom: 1px solid var(--cal-border);
+  background: #f4f5f8;
+  border-top: 1px solid #e6e9ed;
+  border-bottom: 1px solid #e6e9ed;
   font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--cal-muted);
   pointer-events: none;
@@ -115,21 +137,19 @@
 /* An empty period. Plain by default, interactive only when it is a button. */
 .cal-slot {
   position: absolute;
-  left: 3px;
-  right: 3px;
+  left: 0;
+  right: 0;
   box-sizing: border-box;
-  padding: 0.35rem 0.5rem;
+  padding: 0.4rem 0.6rem;
   display: flex;
   align-items: flex-start;
   background: transparent;
-  border: 1px dashed transparent;
-  border-radius: 6px;
+  border: 0;
+  border-radius: 0;
   font-family: inherit;
   text-align: left;
-  color: #b6bcc8;
+  color: #6b7686;
   cursor: default;
-  border-bottom-color: var(--cal-border);
-  border-radius: 0;
 }
 
 .cal-slot-name {
@@ -148,13 +168,12 @@
 
 button.cal-slot {
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 button.cal-slot:hover {
-  background: #f8f9fb;
-  border-color: #c4cad4;
-  color: var(--cal-dark);
+  background: #f2f6fd;
+  color: var(--cal-accent);
 }
 
 button.cal-slot:hover .cal-slot-plus {
@@ -162,68 +181,69 @@ button.cal-slot:hover .cal-slot-plus {
 }
 
 button.cal-slot:focus-visible {
-  outline: 2px solid var(--cal-dark);
+  background: #f2f6fd;
+  outline: 2px solid var(--cal-accent);
   outline-offset: -2px;
 }
 
-/* A lesson */
+button.cal-slot:focus-visible .cal-slot-plus {
+  opacity: 1;
+}
+
+/* A lesson: soft fill, dark text. The colours are set in the JSX. */
 .cal-event {
   position: absolute;
-  left: 3px;
-  right: 3px;
+  left: 4px;
+  right: 4px;
   box-sizing: border-box;
-  padding: 0.35rem 0.5rem;
+  padding: 0.4rem 0.65rem;
   display: flex;
   flex-direction: column;
-  gap: 0.05rem;
+  gap: 0.1rem;
   overflow: hidden;
   text-align: left;
   font-family: inherit;
-  color: #ffffff;
   border: none;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.15);
+  border-radius: 10px;
   cursor: default;
-}
-
-.cal-event-double {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
 }
 
 button.cal-event {
   cursor: pointer;
-  transition: box-shadow 0.15s ease, filter 0.15s ease;
+  transition: filter 0.15s ease;
 }
 
 button.cal-event:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 3px 10px rgba(16, 24, 40, 0.25);
+  filter: brightness(0.96);
   z-index: 2;
 }
 
 button.cal-event:focus-visible {
-  outline: 2px solid var(--cal-dark);
+  outline: 2px solid var(--cal-accent);
   outline-offset: 2px;
 }
 
 .cal-event-subject {
-  font-size: 1.0rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .cal-event-time {
-  font-size: 0.7rem;
-  opacity: 0.9;
+  font-size: 0.74rem;
+  font-weight: 500;
+  opacity: 0.88;
+  font-variant-numeric: tabular-nums;
 }
 
 .cal-event-meta {
-  font-size: 0.7rem;
-  opacity: 0.85;
+  font-size: 0.74rem;
+  font-weight: 500;
+  opacity: 0.88;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -235,7 +255,7 @@ button.cal-event:focus-visible {
   left: 0;
   right: 0;
   height: 2px;
-  background: #ea4335;
+  background: var(--cal-now);
   z-index: 3;
   pointer-events: none;
 }
@@ -248,5 +268,13 @@ button.cal-event:focus-visible {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #ea4335;
+  background: var(--cal-now);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-slot-plus,
+  button.cal-slot,
+  button.cal-event {
+    transition: none;
+  }
 }

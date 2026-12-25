@@ -101,6 +101,73 @@ def _exam_data(examination, user):
     return data
 
 
+def _validated_exam_classes(raw_class_ids):
+    if not isinstance(raw_class_ids, list) or not raw_class_ids:
+        return None, "Select at least one class."
+    if any(
+        isinstance(class_id, bool)
+        or not (
+            isinstance(class_id, int)
+            or isinstance(class_id, str)
+            and class_id.isdecimal()
+        )
+        for class_id in raw_class_ids
+    ):
+        return None, "Choose valid classes."
+
+    class_ids = [int(class_id) for class_id in raw_class_ids]
+    if len(set(class_ids)) != len(class_ids):
+        return None, "Select each class only once."
+
+    classes_by_id = {
+        school_class.id: school_class
+        for school_class in SchoolClass.objects.filter(pk__in=class_ids)
+    }
+    if len(classes_by_id) != len(class_ids):
+        return None, "Choose valid classes."
+
+    school_classes = [classes_by_id[class_id] for class_id in class_ids]
+    if any(
+        not re.search(r"\bgrade\s*[4-9]\b", school_class.name, re.IGNORECASE)
+        for school_class in school_classes
+    ):
+        return None, "Examinations are currently available for Grades 4 to 9."
+    return school_classes, None
+
+
+def _subject_teachers_for_class(term, school_class):
+    assignments = Lesson.objects.filter(term=term, school_class=school_class).values_list(
+        "subject_id", "teacher_id"
+    ).distinct()
+    teachers_by_subject = defaultdict(set)
+    for subject_id, teacher_id in assignments:
+        teachers_by_subject[subject_id].add(teacher_id)
+    if not teachers_by_subject:
+        return None, (
+            f"Add {school_class.name}'s subject and teacher assignments to the "
+            "timetable before creating an examination."
+        )
+    if any(len(teachers) != 1 for teachers in teachers_by_subject.values()):
+        return None, (
+            f"Each subject in {school_class.name} must have exactly one assigned "
+            "teacher in the timetable before an examination can be created."
+        )
+    return teachers_by_subject, None
+
+
+def _create_exam_subjects(examination, teachers_by_subject):
+    return ExaminationSubject.objects.bulk_create(
+        [
+            ExaminationSubject(
+                examination=examination,
+                subject_id=subject_id,
+                teacher_id=next(iter(teachers)),
+            )
+            for subject_id, teachers in teachers_by_subject.items()
+        ]
+    )
+
+
 class ExaminationListCreateView(APIView):
     def get(self, request):
         user = request.user
@@ -159,74 +226,233 @@ class ExaminationListCreateView(APIView):
             term = Term.objects.select_related("academic_year").get(
                 pk=request.data.get("term")
             )
-            school_class = SchoolClass.objects.get(pk=request.data.get("school_class"))
-        except (Term.DoesNotExist, SchoolClass.DoesNotExist, ValueError, TypeError):
+        except (Term.DoesNotExist, ValueError, TypeError):
             return Response(
-                {"detail": "Choose a valid term and class."}, status=400
+                {"detail": "Choose a valid term."}, status=400
             )
 
-        if not re.search(r"\bgrade\s*[4-9]\b", school_class.name, re.IGNORECASE):
-            return Response(
-                {"detail": "Examinations are currently available for Grades 4 to 9."},
-                status=400,
-            )
-
-        assignments = list(
-            Lesson.objects.filter(term=term, school_class=school_class)
-            .values_list("subject_id", "teacher_id")
-            .distinct()
+        multiple_class_request = "school_classes" in request.data
+        raw_class_ids = (
+            request.data.get("school_classes")
+            if multiple_class_request
+            else [request.data.get("school_class")]
         )
-        teachers_by_subject = defaultdict(set)
-        for subject_id, teacher_id in assignments:
-            teachers_by_subject[subject_id].add(teacher_id)
-        if not teachers_by_subject:
+        school_classes, class_error = _validated_exam_classes(raw_class_ids)
+        if class_error:
+            return Response({"detail": class_error}, status=400)
+
+        assignments_by_class = []
+        for school_class in school_classes:
+            teachers_by_subject, assignment_error = _subject_teachers_for_class(
+                term, school_class
+            )
+            if assignment_error:
+                return Response({"detail": assignment_error}, status=400)
+            assignments_by_class.append(teachers_by_subject)
+
+        duplicate_classes = list(
+            Examination.objects.filter(
+                title=title, term=term, school_class__in=school_classes
+            ).values_list("school_class__name", flat=True)
+        )
+        if duplicate_classes:
             return Response(
                 {
                     "detail": (
-                        "Add this class's subject and teacher assignments to the "
-                        "timetable before creating an examination."
+                        f"An examination with that title already exists for "
+                        f"{', '.join(duplicate_classes)} in this term."
                     )
                 },
                 status=400,
             )
-        if any(len(teachers) != 1 for teachers in teachers_by_subject.values()):
+
+        created_examinations = []
+        try:
+            with transaction.atomic():
+                for school_class, teachers_by_subject in zip(
+                    school_classes, assignments_by_class
+                ):
+                    examination = Examination.objects.create(
+                        title=title,
+                        term=term,
+                        school_class=school_class,
+                        created_by=request.user,
+                    )
+                    _create_exam_subjects(examination, teachers_by_subject)
+                    created_examinations.append(examination)
+        except IntegrityError:
             return Response(
                 {
                     "detail": (
-                        "Each subject must have exactly one assigned teacher in "
-                        "the timetable before an examination can be created."
+                        "An examination with that title already exists for one or "
+                        "more selected classes in this term."
+                        if multiple_class_request
+                        else "An examination with that title already exists for this class and term."
                     )
                 },
+                status=400,
+            )
+
+        examination_data = [
+            _exam_data(examination, request.user)
+            for examination in created_examinations
+        ]
+        return Response(
+            examination_data if multiple_class_request else examination_data[0],
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ExaminationDetailView(APIView):
+    def patch(self, request, pk):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can edit examinations."},
+                status=403,
+            )
+
+        exam = get_object_or_404(Examination.objects.select_related("term"), pk=pk)
+        current_exams = list(
+            Examination.objects.filter(title=exam.title, term_id=exam.term_id)
+            .select_related("term", "school_class")
+            .order_by("school_class__name")
+        )
+        current_exam_ids = [current_exam.id for current_exam in current_exams]
+
+        raw_title = request.data.get("title", "")
+        if not isinstance(raw_title, str):
+            return Response(
+                {"detail": "Enter an examination title (up to 100 characters)."},
+                status=400,
+            )
+        title = raw_title.strip()
+        if not title or len(title) > 100:
+            return Response(
+                {"detail": "Enter an examination title (up to 100 characters)."},
                 status=400,
             )
 
         try:
+            term = Term.objects.select_related("academic_year").get(
+                pk=request.data.get("term")
+            )
+        except (Term.DoesNotExist, ValueError, TypeError):
+            return Response({"detail": "Choose a valid term."}, status=400)
+
+        school_classes, class_error = _validated_exam_classes(
+            request.data.get("school_classes")
+        )
+        if class_error:
+            return Response({"detail": class_error}, status=400)
+
+        term_changed = term.id != exam.term_id
+        if term_changed and ExaminationMark.objects.filter(
+            examination_subject__examination_id__in=current_exam_ids
+        ).exists():
+            return Response(
+                {
+                    "detail": (
+                        "The term can't be changed after marks have been entered. "
+                        "Create a new examination instead."
+                    )
+                },
+                status=400,
+            )
+
+        existing_by_class = {
+            current_exam.school_class_id: current_exam
+            for current_exam in current_exams
+        }
+        added_classes = [
+            school_class
+            for school_class in school_classes
+            if term_changed or school_class.id not in existing_by_class
+        ]
+        assignments_by_class = {}
+        for school_class in added_classes:
+            assignments, assignment_error = _subject_teachers_for_class(
+                term, school_class
+            )
+            if assignment_error:
+                return Response({"detail": assignment_error}, status=400)
+            assignments_by_class[school_class.id] = assignments
+
+        duplicate_exists = Examination.objects.filter(
+            title=title, term=term, school_class__in=school_classes
+        ).exclude(pk__in=current_exam_ids).exists()
+        if duplicate_exists:
+            return Response(
+                {
+                    "detail": (
+                        "An examination with that title already exists for one or "
+                        "more selected classes in this term."
+                    )
+                },
+                status=400,
+            )
+
+        selected_class_ids = {school_class.id for school_class in school_classes}
+        updated_examinations = []
+        try:
             with transaction.atomic():
-                examination = Examination.objects.create(
-                    title=title,
-                    term=term,
-                    school_class=school_class,
-                    created_by=request.user,
-                )
-                ExaminationSubject.objects.bulk_create(
-                    [
-                        ExaminationSubject(
-                            examination=examination,
-                            subject_id=subject_id,
-                            teacher_id=next(iter(teachers)),
+                for current_exam in current_exams:
+                    if current_exam.school_class_id not in selected_class_ids:
+                        current_exam.delete()
+
+                for school_class in school_classes:
+                    current_exam = existing_by_class.get(school_class.id)
+                    if current_exam is None:
+                        current_exam = Examination.objects.create(
+                            title=title,
+                            term=term,
+                            school_class=school_class,
+                            created_by=request.user,
                         )
-                        for subject_id, teachers in teachers_by_subject.items()
-                    ]
-                )
+                        _create_exam_subjects(
+                            current_exam, assignments_by_class[school_class.id]
+                        )
+                    else:
+                        current_exam.title = title
+                        current_exam.term = term
+                        if term_changed:
+                            current_exam.exam_subjects.all().delete()
+                            _create_exam_subjects(
+                                current_exam, assignments_by_class[school_class.id]
+                            )
+                            current_exam.released_at = None
+                        current_exam.save(
+                            update_fields=["title", "term", "released_at"]
+                        )
+                    updated_examinations.append(current_exam)
         except IntegrityError:
             return Response(
-                {"detail": "An examination with that title already exists for this class and term."},
+                {
+                    "detail": (
+                        "An examination with that title already exists for one or "
+                        "more selected classes in this term."
+                    )
+                },
                 status=400,
             )
 
         return Response(
-            _exam_data(examination, request.user), status=status.HTTP_201_CREATED
+            [
+                _exam_data(updated_exam, request.user)
+                for updated_exam in updated_examinations
+            ],
+            status=status.HTTP_200_OK,
         )
+
+    def delete(self, request, pk):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can delete examinations."},
+                status=403,
+            )
+
+        exam = get_object_or_404(Examination.objects.only("title", "term_id"), pk=pk)
+        Examination.objects.filter(title=exam.title, term_id=exam.term_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ExaminationReleaseView(APIView):
@@ -341,7 +567,7 @@ def _subject_for_user(request, pk):
     return queryset.filter(pk=pk).first()
 
 
-def _roster(exam_subject):
+def _roster(exam_subject, request):
     enrollments = (
         Enrollment.objects.filter(
             school_class=exam_subject.examination.school_class,
@@ -359,6 +585,11 @@ def _roster(exam_subject):
             "enrollment": enrollment.id,
             "student_id": enrollment.student_id,
             "student_name": _name(enrollment.student),
+            "photo": (
+                request.build_absolute_uri(enrollment.student.photo.url)
+                if enrollment.student.photo
+                else None
+            ),
             "score": (
                 str(saved_marks[enrollment.id].score)
                 if enrollment.id in saved_marks
@@ -382,7 +613,7 @@ class ExaminationSubjectMarksView(APIView):
                 "max_score": str(exam_subject.max_score),
                 "submitted": exam_subject.submitted_at is not None,
                 "released": exam_subject.examination.released_at is not None,
-                "students": _roster(exam_subject),
+                "students": _roster(exam_subject, request),
             }
         )
 

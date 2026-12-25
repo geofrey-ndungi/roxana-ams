@@ -34,7 +34,7 @@
   width: 100%;
   max-width: 1650px;
   margin: 0 auto;
-  padding: 24px 28px 28px;
+  padding: 24px var(--app-page-gutter) 28px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -279,12 +279,12 @@
 }
 
 @media (max-width: 1000px) {
-  .ad-page { padding: 32px 24px 24px; }
+  .ad-page { padding: 32px var(--app-page-gutter) 24px; }
   .ad-mid { grid-template-columns: 1fr; }
   .ad-totals { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 680px) {
-  .ad-page { padding: 24px 16px; gap: 16px; }
+  .ad-page { padding: 24px var(--app-page-gutter); gap: 16px; }
   .ad-title { font-size: 26px; }
   .ad-top { min-height: auto; flex-direction: column; }
   .ad-totals { gap: 8px; }

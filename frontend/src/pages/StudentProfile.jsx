@@ -6,19 +6,55 @@ import api from "../api/axios";
 import "./StudentProfile.css";
 
 // The ring is an SVG circle with radius 40. Its edge length
-// (circumference) is 2 * pi * 40, about 251. We "draw" part of
-// that edge to show a percentage.
+// (circumference) is 2 * pi * 40, about 251. We split that edge
+// into one arc per status (present, absent, late, excused), and
+// each arc is as long as that status's share of the days.
 const RING_CIRCUMFERENCE = 2 * Math.PI * 40;
 
-// Below this attendance rate the ring turns rust instead of navy.
+// A tiny gap between arcs so the colours do not touch.
+const RING_GAP = 2;
+
+// Below this attendance rate the percentage turns rust.
 const LOW_RATE_THRESHOLD = 75;
 
 const statTiles = [
-  { key: "PRESENT", label: "Present", dot: "dot-present" },
-  { key: "ABSENT", label: "Absent", dot: "dot-absent" },
-  { key: "LATE", label: "Late", dot: "dot-late" },
-  { key: "EXCUSED", label: "Excused", dot: "dot-excused" },
+  { key: "PRESENT", label: "Present", dot: "dot-present", ring: "ring-seg-present" },
+  { key: "ABSENT", label: "Absent", dot: "dot-absent", ring: "ring-seg-absent" },
+  { key: "LATE", label: "Late", dot: "dot-late", ring: "ring-seg-late" },
+  { key: "EXCUSED", label: "Excused", dot: "dot-excused", ring: "ring-seg-excused" },
 ];
+
+// Counts a number up from 0 to "target" so the percentage grows
+// together with the ring. It is skipped when the person has asked
+// their device for less motion.
+function useCountUp(target, duration = 1000) {
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduceMotion) {
+      setValue(target);
+      return undefined;
+    }
+
+    let frame;
+    const startTime = performance.now();
+
+    const tick = (now) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // fast start, soft landing
+      setValue(target * eased);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+
+  return value;
+}
 
 function ProfileSkeleton() {
   return (
@@ -140,8 +176,22 @@ function StudentProfile() {
   // We count Late as "attended", since the student did come to school.
   const attended = counts.PRESENT + counts.LATE;
   const rate = totalRecorded ? (attended / totalRecorded) * 100 : 0;
-  const ringOffset = RING_CIRCUMFERENCE * (1 - rate / 100);
   const rateIsLow = totalRecorded > 0 && rate < LOW_RATE_THRESHOLD;
+  const shownRate = useCountUp(rate);
+
+  // One arc per status. "start" is how far round the circle the arc
+  // begins, which is the total length of the arcs before it.
+  let ringUsed = 0;
+  const ringSegments = totalRecorded
+    ? statTiles
+        .map((tile) => {
+          const length = (counts[tile.key] / totalRecorded) * RING_CIRCUMFERENCE;
+          const segment = { key: tile.key, className: tile.ring, length, start: ringUsed };
+          ringUsed += length;
+          return segment;
+        })
+        .filter((segment) => segment.length > 0)
+    : [];
 
   // Turns "2012-03-05" into "5 March 2012". UTC is set so the day
   // can't shift by one depending on the browser's time zone.
@@ -230,20 +280,25 @@ function StudentProfile() {
                     />
                   </button>
 
-                  {infoOpen && (
-                    <div className="info-grid">
-                      {infoRows.map((row) => (
-                        <div key={row.label}>
-                          <div className="info-label">{row.label}</div>
-                          <div
-                            className={`info-value ${row.value ? "" : "info-empty"}`}
-                          >
-                            {row.value || "Not provided"}
+                  <div
+                    className={`info-collapse ${infoOpen ? "" : "is-collapsed"}`}
+                    aria-hidden={!infoOpen}
+                  >
+                    <div className="info-collapse-inner">
+                      <div className="info-grid">
+                        {infoRows.map((row) => (
+                          <div key={row.label}>
+                            <div className="info-label">{row.label}</div>
+                            <div
+                              className={`info-value ${row.value ? "" : "info-empty"}`}
+                            >
+                              {row.value || "Not provided"}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
 
@@ -269,23 +324,55 @@ function StudentProfile() {
                           cy="50"
                           r="40"
                           fill="transparent"
-                          strokeWidth="7"
+                          strokeWidth="8"
                         />
-                        <circle
-                          className={`ring-fill ${rateIsLow ? "ring-low" : ""}`}
-                          cx="50"
-                          cy="50"
-                          r="40"
-                          fill="transparent"
-                          strokeWidth="7"
-                          strokeLinecap="round"
-                          strokeDasharray={RING_CIRCUMFERENCE}
-                          style={{ "--stroke-offset": `${ringOffset}px` }}
-                        />
+                        <defs>
+                          {/* A white circle that "draws itself" and
+                              uncovers the coloured arcs as it goes. */}
+                          <mask
+                            id="ring-reveal-mask"
+                            maskUnits="userSpaceOnUse"
+                            x="0"
+                            y="0"
+                            width="100"
+                            height="100"
+                          >
+                            <circle
+                              className="ring-reveal"
+                              cx="50"
+                              cy="50"
+                              r="40"
+                              fill="transparent"
+                              stroke="white"
+                              strokeWidth="14"
+                              strokeDasharray={RING_CIRCUMFERENCE}
+                            />
+                          </mask>
+                        </defs>
+                        <g mask="url(#ring-reveal-mask)">
+                        {ringSegments.map((segment) => (
+                          <circle
+                            key={segment.key}
+                            className={segment.className}
+                            cx="50"
+                            cy="50"
+                            r="40"
+                            fill="transparent"
+                            strokeWidth="8"
+                            strokeDasharray={`${Math.max(
+                              segment.length - RING_GAP,
+                              0.5,
+                            )} ${RING_CIRCUMFERENCE}`}
+                            strokeDashoffset={-segment.start}
+                          />
+                        ))}
+                        </g>
                       </svg>
                       <div className="ring-center">
-                        <span className="ring-value">
-                          {totalRecorded ? `${rate.toFixed(1)}%` : "--"}
+                        <span
+                          className={`ring-value ${rateIsLow ? "ring-value-low" : ""}`}
+                        >
+                          {totalRecorded ? `${shownRate.toFixed(1)}%` : "--"}
                         </span>
                         <span className="ring-label">Rate</span>
                       </div>
@@ -349,7 +436,7 @@ function StudentProfile() {
                           href={`tel:${guardian.phone_number}`}
                           aria-label={`Call ${guardian.name}`}
                         >
-                          <Phone size={16} strokeWidth={1.75} />
+                          <Phone size={18} strokeWidth={1.75} />
                         </a>
                         {guardian.email && (
                           <a
@@ -357,7 +444,7 @@ function StudentProfile() {
                             href={`mailto:${guardian.email}`}
                             aria-label={`Email ${guardian.name}`}
                           >
-                            <Mail size={16} strokeWidth={1.75} />
+                            <Mail size={18} strokeWidth={1.75} />
                           </a>
                         )}
                       </div>

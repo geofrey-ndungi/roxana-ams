@@ -1,3 +1,7 @@
+:root {
+  --app-page-gutter: clamp(16px, 2.5vw, 40px);
+}
+
 * {
   margin: 0;
   padding: 0;
