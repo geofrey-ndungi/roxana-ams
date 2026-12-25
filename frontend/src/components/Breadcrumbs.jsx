@@ -17,7 +17,14 @@ function Breadcrumbs({ items, label = "Breadcrumb" }) {
           </Link>
         </li>
         {items.map((item, index) => (
-          <li key={`${item.label}-${index}`}>
+          <li
+            key={`${item.label}-${index}`}
+            className={
+              index === items.length - 1
+                ? "app-breadcrumb-item-enter"
+                : undefined
+            }
+          >
             {item.current ? (
               <span
                 className="app-breadcrumb-segment is-current"
