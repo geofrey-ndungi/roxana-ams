@@ -9,6 +9,9 @@ from .models import (
     AcademicYear,
     Attendance,
     Enrollment,
+    Examination,
+    ExaminationMark,
+    ExaminationSubject,
     Lesson,
     Period,
     SchoolClass,
@@ -399,6 +402,147 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual(examination["student_count"], 2)
         self.assertTrue(examination["created_at"])
         self.assertEqual(examination["subjects"][0]["max_score"], "100.00")
+
+    def test_admin_can_create_one_exam_for_multiple_classes(self):
+        other_class = SchoolClass.objects.create(name="Grade 5")
+        for period, subject, teacher in (
+            (self.math_period, self.math, self.math_teacher),
+            (self.science_period, self.science, self.science_teacher),
+        ):
+            Lesson.objects.create(
+                term=self.term,
+                school_class=other_class,
+                day=Lesson.Day.TUESDAY,
+                period=period,
+                subject=subject,
+                teacher=teacher,
+            )
+
+        response = self.client.post(
+            "/api/examinations/",
+            {
+                "title": "Shared Term 1 Assessment",
+                "term": self.term.id,
+                "school_classes": [self.school_class.id, other_class.id],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            {exam["class_name"] for exam in response.data},
+            {"Grade 4", "Grade 5"},
+        )
+        self.assertTrue(all(len(exam["subjects"]) == 2 for exam in response.data))
+        self.assertEqual(
+            Examination.objects.filter(
+                title="Shared Term 1 Assessment", term=self.term
+            ).count(),
+            2,
+        )
+
+    def test_multi_class_exam_creation_fails_without_creating_partial_exams(self):
+        other_class = SchoolClass.objects.create(name="Grade 5")
+        response = self.client.post(
+            "/api/examinations/",
+            {
+                "title": "Incomplete Term 1 Assessment",
+                "term": self.term.id,
+                "school_classes": [self.school_class.id, other_class.id],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(
+            Examination.objects.filter(
+                title="Incomplete Term 1 Assessment", term=self.term
+            ).exists()
+        )
+
+    def test_admin_can_edit_exam_group_and_preserve_existing_marks(self):
+        other_class = SchoolClass.objects.create(name="Grade 5")
+        for period, subject, teacher in (
+            (self.math_period, self.math, self.math_teacher),
+            (self.science_period, self.science, self.science_teacher),
+        ):
+            Lesson.objects.create(
+                term=self.term,
+                school_class=other_class,
+                day=Lesson.Day.TUESDAY,
+                period=period,
+                subject=subject,
+                teacher=teacher,
+            )
+        math_assignment = ExaminationSubject.objects.get(
+            examination_id=self.examination_id,
+            subject=self.math,
+        )
+        mark = ExaminationMark.objects.create(
+            examination_subject=math_assignment,
+            enrollment=self.enrollment_one,
+            score=85,
+        )
+
+        response = self.client.patch(
+            f"/api/examinations/{self.examination_id}/",
+            {
+                "title": "Updated Term 1 Assessment",
+                "term": self.term.id,
+                "school_classes": [self.school_class.id, other_class.id],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 2)
+        self.assertEqual(
+            {exam["title"] for exam in response.data},
+            {"Updated Term 1 Assessment"},
+        )
+        self.assertTrue(ExaminationMark.objects.filter(pk=mark.pk).exists())
+
+    def test_admin_can_delete_exam_group_and_its_marks(self):
+        other_class = SchoolClass.objects.create(name="Grade 5")
+        for period, subject, teacher in (
+            (self.math_period, self.math, self.math_teacher),
+            (self.science_period, self.science, self.science_teacher),
+        ):
+            Lesson.objects.create(
+                term=self.term,
+                school_class=other_class,
+                day=Lesson.Day.TUESDAY,
+                period=period,
+                subject=subject,
+                teacher=teacher,
+            )
+        second_exam = self.client.post(
+            "/api/examinations/",
+            {
+                "title": "Term 1 Assessment",
+                "term": self.term.id,
+                "school_classes": [other_class.id],
+            },
+            format="json",
+        )
+        self.assertEqual(second_exam.status_code, 201)
+        math_assignment = ExaminationSubject.objects.get(
+            examination_id=self.examination_id,
+            subject=self.math,
+        )
+        ExaminationMark.objects.create(
+            examination_subject=math_assignment,
+            enrollment=self.enrollment_one,
+            score=85,
+        )
+
+        response = self.client.delete(f"/api/examinations/{self.examination_id}/")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(
+            Examination.objects.filter(title="Term 1 Assessment", term=self.term).exists()
+        )
+        self.assertFalse(ExaminationMark.objects.filter(enrollment=self.enrollment_one).exists())
 
     def _submit_subject(self, teacher, subject_name, first_score, second_score):
         self.client.force_authenticate(teacher)

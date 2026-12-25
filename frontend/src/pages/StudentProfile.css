@@ -31,7 +31,7 @@
 .profile-page {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 2rem 1.25rem 3.5rem;
+  padding: 2rem var(--app-page-gutter) 3.5rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -490,7 +490,7 @@
 /* Phones */
 @media (max-width: 640px) {
   .profile-page {
-    padding: 1.25rem 1rem 2.5rem;
+    padding: 1.25rem var(--app-page-gutter) 2.5rem;
   }
 
   .profile-card {
