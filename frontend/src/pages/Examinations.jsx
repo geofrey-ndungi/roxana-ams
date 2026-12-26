@@ -1,28 +1,28 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useOutletContext } from "react-router-dom";
-import { StudentAvatar } from "../components/StudentCard";
+import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import {
   Check,
   ChevronDown,
+  ChevronRight,
+  Download,
+  Filter,
   LockKeyhole,
+  Pencil,
+  Plus,
+  Trash2,
   X,
 } from "lucide-react";
 import api from "../api/axios";
 import Breadcrumbs from "../components/Breadcrumbs";
+import { StudentAvatar } from "../components/StudentCard";
 import addIcon from "../assets/examinations/add.svg";
-import examDeleteIcon from "../assets/examinations/exam-delete.svg";
-import examDetailDeleteIcon from "../assets/examinations/exam-detail-delete.svg";
-import examDetailEditIcon from "../assets/examinations/exam-detail-edit.svg";
-import examEditIcon from "../assets/examinations/exam-edit.svg";
-import examExportIcon from "../assets/examinations/exam-export.svg";
-import examForwardIcon from "../assets/examinations/exam-forward.svg";
-import examSubmittedCheckIcon from "../assets/examinations/exam-submitted-check.svg";
-import examSortIcon from "../assets/examinations/exam-sort.svg";
 import searchIcon from "../assets/examinations/search.svg";
 import "./Examinations.css";
 
 const errorMessage = (error, fallback) =>
   error.response?.data?.detail || fallback;
+
+const EXAM_RESULTS_PATH = "/examinations/results";
 
 const getExamGroupKey = (exam) =>
   `${exam.term ?? exam.term_label}:${exam.title.trim()}`;
@@ -43,11 +43,8 @@ const formatMark = (value) => {
   return Number.isInteger(number) ? String(number) : number.toFixed(2);
 };
 
-const csvCell = (value) => {
-  const text = String(value ?? "");
-  const safeText = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
-  return `"${safeText.replaceAll('"', '""')}"`;
-};
+const getExamYear = (termLabel) =>
+  String(termLabel || "").match(/\b\d{4}\b/)?.[0] || "";
 
 function CustomDropdown({
   value,
@@ -80,10 +77,7 @@ function CustomDropdown({
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [open]);
 
-  useEffect(
-    () => () => clearTimeout(typeaheadTimerRef.current),
-    []
-  );
+  useEffect(() => () => clearTimeout(typeaheadTimerRef.current), []);
 
   const openMenu = (index = selectedIndex >= 0 ? selectedIndex : 0) => {
     setActiveIndex(index);
@@ -102,29 +96,20 @@ function CustomDropdown({
     if (disabled || options.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (!open) {
-        openMenu();
-      } else {
-        setActiveIndex((index) => (index + 1) % options.length);
-      }
+      if (!open) openMenu();
+      else setActiveIndex((index) => (index + 1) % options.length);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (!open) {
-        openMenu(selectedIndex >= 0 ? selectedIndex : options.length - 1);
-      } else {
-        setActiveIndex((index) => (index - 1 + options.length) % options.length);
-      }
+      if (!open) openMenu(selectedIndex >= 0 ? selectedIndex : options.length - 1);
+      else setActiveIndex((index) => (index - 1 + options.length) % options.length);
     } else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
       setOpen(true);
       setActiveIndex(event.key === "Home" ? 0 : options.length - 1);
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (open) {
-        selectOption(options[activeIndex]);
-      } else {
-        openMenu();
-      }
+      if (open) selectOption(options[activeIndex]);
+      else openMenu();
     } else if (event.key === "Escape" && open) {
       event.preventDefault();
       setOpen(false);
@@ -159,10 +144,7 @@ function CustomDropdown({
   };
 
   return (
-    <div
-      className={`ex-dropdown ${className}`.trim()}
-      ref={rootRef}
-    >
+    <div className={`ex-dropdown ${className}`.trim()} ref={rootRef}>
       <button
         type="button"
         className={`ex-dropdown-trigger ${open ? "is-open" : ""} ${
@@ -173,7 +155,9 @@ function CustomDropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
-        aria-activedescendant={open ? `${listboxId}-option-${activeIndex}` : undefined}
+        aria-activedescendant={
+          open ? `${listboxId}-option-${activeIndex}` : undefined
+        }
         aria-required={required || undefined}
         aria-invalid={invalid || undefined}
         disabled={disabled || options.length === 0}
@@ -262,16 +246,23 @@ function AdminResultsBreadcrumb({
 
 function Examinations() {
   const { user } = useOutletContext();
+  const isTeacher = user?.role === "TEACHER";
+  const isAdmin = user?.role === "ADMIN";
+  const isStudent = user?.role === "STUDENT";
+  const navigate = useNavigate();
+  const { examId: routeExamId, classExamId: routeClassExamId } = useParams();
   const [examinations, setExaminations] = useState([]);
   const [examinationsLoading, setExaminationsLoading] = useState(true);
   const [terms, setTerms] = useState([]);
   const [classes, setClasses] = useState([]);
-  const [selectedId, setSelectedId] = useState("");
-  const [adminScreen, setAdminScreen] = useState("list");
-  const [selectedGroupKey, setSelectedGroupKey] = useState("");
-  const [detailClassExamId, setDetailClassExamId] = useState("");
+  const [selectedIdState, setSelectedIdState] = useState("");
+  const [adminScreenState, setAdminScreenState] = useState("list");
+  const [selectedGroupKeyState, setSelectedGroupKeyState] = useState("");
   const [examSearch, setExamSearch] = useState("");
   const [examStatusFilter, setExamStatusFilter] = useState("all");
+  const [examYearFilter, setExamYearFilter] = useState("all");
+  const [examFilterMenuOpen, setExamFilterMenuOpen] = useState(false);
+  const [examFilterSubmenu, setExamFilterSubmenu] = useState(null);
   const [adminRoster, setAdminRoster] = useState([]);
   const [adminRosterExamId, setAdminRosterExamId] = useState("");
   const [adminRosterLoading, setAdminRosterLoading] = useState(false);
@@ -291,17 +282,65 @@ function Examinations() {
   const [includeRankings, setIncludeRankings] = useState(false);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [releaseConfirmationOpen, setReleaseConfirmationOpen] = useState(false);
-  const [groupReleaseConfirmationOpen, setGroupReleaseConfirmationOpen] =
-    useState(false);
-  const [includeGroupRankings, setIncludeGroupRankings] = useState(false);
+  const [groupReleaseOpen, setGroupReleaseOpen] = useState(false);
   const [markSubjectId, setMarkSubjectId] = useState(null);
   const [studentSearch, setStudentSearch] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const noticeTimer = useRef(null);
+  const examFilterControlRef = useRef(null);
+  const examFilterButtonRef = useRef(null);
+  const examFilterMenuId = useId();
+  const examYearMenuId = useId();
+  const examStatusMenuId = useId();
+  const routeGroupExam = examinations.find(
+    (exam) => String(exam.id) === routeExamId
+  );
+  const selectedId = isAdmin
+    ? routeClassExamId || routeExamId || ""
+    : selectedIdState;
+  const adminScreen = isAdmin
+    ? routeClassExamId
+      ? "class"
+      : routeExamId
+        ? "classes"
+        : "list"
+    : adminScreenState;
+  const selectedGroupKey = isAdmin
+    ? routeGroupExam
+      ? getExamGroupKey(routeGroupExam)
+      : ""
+    : selectedGroupKeyState;
 
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
+
+  useEffect(() => {
+    if (!examFilterMenuOpen) return undefined;
+
+    const closeFilterMenu = () => {
+      setExamFilterMenuOpen(false);
+      setExamFilterSubmenu(null);
+    };
+    const handlePointerDown = (event) => {
+      if (!examFilterControlRef.current?.contains(event.target)) {
+        closeFilterMenu();
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      closeFilterMenu();
+      examFilterButtonRef.current?.focus();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [examFilterMenuOpen]);
 
   const showNotice = (message) => {
     setNotice(message);
@@ -313,7 +352,7 @@ function Examinations() {
     if (
       !createDialogOpen &&
       !releaseConfirmationOpen &&
-      !groupReleaseConfirmationOpen &&
+      !groupReleaseOpen &&
       !destructiveAction
     ) {
       return;
@@ -326,7 +365,7 @@ function Examinations() {
           setCreateDialogOpen(false);
           setEditingGroup(null);
           setReleaseConfirmationOpen(false);
-          setGroupReleaseConfirmationOpen(false);
+          setGroupReleaseOpen(false);
         }
       }
     };
@@ -335,7 +374,7 @@ function Examinations() {
   }, [
     createDialogOpen,
     releaseConfirmationOpen,
-    groupReleaseConfirmationOpen,
+    groupReleaseOpen,
     destructiveAction,
     busy,
   ]);
@@ -346,7 +385,7 @@ function Examinations() {
     try {
       const response = await api.get("/examinations/");
       setExaminations(response.data);
-      setSelectedId((current) =>
+      setSelectedIdState((current) =>
         response.data.some((exam) => String(exam.id) === String(current))
           ? current
           : String(response.data[0]?.id || "")
@@ -365,7 +404,7 @@ function Examinations() {
       .then((response) => {
         if (!active) return;
         setExaminations(response.data);
-        setSelectedId((current) =>
+        setSelectedIdState((current) =>
           response.data.some((exam) => String(exam.id) === String(current))
             ? current
             : String(response.data[0]?.id || "")
@@ -413,6 +452,7 @@ function Examinations() {
           key,
           title: exam.title,
           term: exam.term_label,
+          year: getExamYear(exam.term_label),
           exams: [],
         });
       }
@@ -434,34 +474,59 @@ function Examinations() {
         .at(-1),
     }));
   }, [examinations]);
+  const examYears = useMemo(
+    () =>
+      Array.from(new Set(examGroups.map((group) => group.year).filter(Boolean)))
+        .sort((a, b) => Number(b) - Number(a)),
+    [examGroups]
+  );
   const selectedGroup = examGroups.find(
     (group) => group.key === selectedGroupKey
   );
-  const selectedGroupExam =
-    selectedGroup?.exams.find(
-      (exam) => String(exam.id) === String(detailClassExamId)
-    ) ||
-    selectedGroup?.exams[0] ||
-    null;
-  const pendingGroupExams =
-    selectedGroup?.exams.filter((exam) => !exam.released_at) || [];
-  const groupReadyToRelease =
-    pendingGroupExams.length > 0 &&
-    pendingGroupExams.every(
-      (exam) =>
-        Number(exam.subject_count) > 0 &&
-        exam.submitted_count === exam.subject_count
-    );
+  const navigateToResultsList = () => navigate(EXAM_RESULTS_PATH);
+  const navigateToExamGroup = (group) => {
+    const groupExamId = group?.exams[0]?.id;
+    if (groupExamId) {
+      navigate(`${EXAM_RESULTS_PATH}/${groupExamId}`);
+    }
+  };
+  const navigateToClassExam = (exam, group = selectedGroup) => {
+    const groupExamId = group?.exams[0]?.id;
+    if (groupExamId && exam?.id) {
+      navigate(`${EXAM_RESULTS_PATH}/${groupExamId}/classes/${exam.id}`);
+    }
+  };
+  const navigateAdminScreen = (screen) => {
+    if (screen === "list") {
+      navigateToResultsList();
+    } else if (screen === "classes") {
+      navigateToExamGroup(selectedGroup);
+    } else if (screen === "class") {
+      navigateToClassExam(selectedExam);
+    }
+  };
   const filteredExamGroups = examGroups.filter((group) => {
     const matchesSearch = `${group.title} ${group.term}`
       .toLocaleLowerCase()
       .includes(examSearch.trim().toLocaleLowerCase());
+    const matchesYear =
+      examYearFilter === "all" || group.year === examYearFilter;
     const matchesStatus =
       examStatusFilter === "all" ||
       (examStatusFilter === "released" && group.isReleased) ||
       (examStatusFilter === "pending" && !group.isReleased);
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesYear && matchesStatus;
   });
+  const activeExamFilterCount =
+    Number(examYearFilter !== "all") + Number(examStatusFilter !== "all");
+  const yearFilterLabel =
+    examYearFilter === "all" ? "All years" : examYearFilter;
+  const statusFilterLabel =
+    examStatusFilter === "pending"
+      ? "Pending"
+      : examStatusFilter === "released"
+        ? "Results released"
+        : "All statuses";
   const isSelectedExamComplete =
     Boolean(selectedExam?.subject_count) &&
     selectedExam?.submitted_count === selectedExam?.subject_count;
@@ -636,11 +701,14 @@ function Examinations() {
       setClassIds([]);
       setCreateDialogOpen(false);
       setEditingGroup(null);
-      setSelectedId(String(firstSavedExam.id));
+      setSelectedIdState(String(firstSavedExam.id));
       if (payload.examId) {
-        setAdminScreen("classes");
-        setSelectedGroupKey(getExamGroupKey(firstSavedExam));
-        setDetailClassExamId(String(firstSavedExam.id));
+        // Stay on the list when the edit started there
+        if (adminScreen !== "list") {
+          setAdminScreenState("classes");
+          setSelectedGroupKeyState(getExamGroupKey(firstSavedExam));
+          navigate(`${EXAM_RESULTS_PATH}/${firstSavedExam.id}`);
+        }
         showNotice("Examination updated.");
       } else {
         showNotice(
@@ -650,10 +718,9 @@ function Examinations() {
         );
       }
       await loadExaminations();
-      setSelectedId(String(firstSavedExam.id));
+      setSelectedIdState(String(firstSavedExam.id));
       if (payload.examId) {
-        setSelectedGroupKey(getExamGroupKey(firstSavedExam));
-        setDetailClassExamId(String(firstSavedExam.id));
+        setSelectedGroupKeyState(getExamGroupKey(firstSavedExam));
       }
     } catch (requestError) {
       setError(
@@ -743,9 +810,10 @@ function Examinations() {
     setNotice("");
     try {
       await api.delete(`/examinations/${group.exams[0].id}/`);
-      setSelectedGroupKey("");
-      setAdminScreen("list");
-      setSelectedId("");
+      setSelectedGroupKeyState("");
+      setAdminScreenState("list");
+      setSelectedIdState("");
+      navigateToResultsList();
       showNotice("Examination and its class results were deleted.");
       await loadExaminations();
     } catch (requestError) {
@@ -780,7 +848,8 @@ function Examinations() {
     setCreateDialogOpen(true);
   };
 
-  const requestDeleteExamGroup = (group) => {
+  // Opens the "are you sure?" dialog for deleting a whole examination.
+  const askDeleteGroup = (group) =>
     setDestructiveAction({
       type: "delete",
       group,
@@ -788,110 +857,59 @@ function Examinations() {
       message: `This permanently deletes the examination for ${group.exams.length} ${group.exams.length === 1 ? "class" : "classes"}, including all subject assignments, marks, and results.`,
       confirmLabel: "Delete examination",
     });
+
+  // A class is "complete" when every subject has submitted its marks.
+  const isExamComplete = (exam) =>
+    Number(exam.subject_count) > 0 &&
+    exam.submitted_count === exam.subject_count;
+
+  // Downloads the classes table of one examination as a CSV file.
+  const exportGroupCsv = (group) => {
+    const quote = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+      ["Class", "Students", "Subjects submitted", "Completion", "Results"],
+      ...group.exams.map((exam) => [
+        exam.class_name,
+        exam.student_count,
+        `${exam.submitted_count} of ${exam.subject_count}`,
+        isExamComplete(exam) ? "Complete" : "Incomplete",
+        exam.released_at ? "Released" : "Not released",
+      ]),
+    ];
+    const csv = lines.map((line) => line.map(quote).join(",")).join("\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" })
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${group.title} - ${group.term}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
-  const exportExamGroup = async (group) => {
-    setBusy(true);
-    setError("");
-    try {
-      const responses = await Promise.all(
-        group.exams.map((exam) =>
-          api.get("/examination-results/", {
-            params: { examination: exam.id },
-          })
-        )
-      );
-      const rows = [
-        [
-          "Examination",
-          "Term",
-          "Class",
-          "Student",
-          "Subject",
-          "Score",
-          "Maximum score",
-          "Percentage",
-          "Grade",
-          "Points",
-        ],
-        ...responses.flatMap((response, index) =>
-          response.data.marks.map((mark) => [
-            group.title,
-            group.term,
-            group.exams[index].class_name,
-            mark.student_name,
-            mark.subject_name,
-            mark.score,
-            mark.max_score,
-            mark.percentage,
-            mark.grade,
-            mark.points,
-          ])
-        ),
-      ];
-      const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
-      const url = URL.createObjectURL(
-        new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" })
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${group.title.replace(/[^a-z0-9-_]+/gi, "-")}-results.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (requestError) {
-      setError(errorMessage(requestError, "Couldn't export the examination results."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const releaseExamGroup = async (group) => {
-    const examsToRelease = group.exams.filter((exam) => !exam.released_at);
-    if (
-      examsToRelease.length === 0 ||
-      examsToRelease.some(
-        (exam) =>
-          !Number(exam.subject_count) ||
-          exam.submitted_count !== exam.subject_count
-      )
-    ) {
-      return;
-    }
-
+  // Releases every class of the selected examination that is ready.
+  const handleReleaseGroup = async () => {
+    if (!selectedGroup) return;
+    const ready = selectedGroup.exams.filter(
+      (exam) => isExamComplete(exam) && !exam.released_at
+    );
     setBusy(true);
     setError("");
     setNotice("");
-    const outcomes = await Promise.allSettled(
-      examsToRelease.map((exam) =>
-        api.post(`/examinations/${exam.id}/release/`, {
-          include_rankings: includeGroupRankings,
-        })
-      )
-    );
-    setGroupReleaseConfirmationOpen(false);
-    await loadExaminations();
-
-    const releasedCount = outcomes.filter(
-      (outcome) => outcome.status === "fulfilled"
-    ).length;
-    const failedCount = outcomes.length - releasedCount;
-    if (failedCount) {
-      setError(
-        releasedCount
-          ? `Results were released for ${releasedCount} class${releasedCount === 1 ? "" : "es"}, but ${failedCount} class${failedCount === 1 ? "" : "es"} could not be released. Refresh and review the class statuses.`
-          : errorMessage(
-              outcomes.find((outcome) => outcome.status === "rejected")?.reason,
-              "Couldn't release the examination results."
-            )
-      );
-    } else {
-      showNotice(
-        `Results released for ${releasedCount} class${releasedCount === 1 ? "" : "es"}.`
-      );
+    try {
+      for (const exam of ready) {
+        await api.post(`/examinations/${exam.id}/release/`, {
+          include_rankings: includeRankings,
+        });
+      }
+      setGroupReleaseOpen(false);
+      showNotice("Results released to students.");
+      await loadExaminations();
+    } catch (requestError) {
+      setError(errorMessage(requestError, "Couldn't release the results."));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   const handleRelease = async () => {
@@ -914,31 +932,46 @@ function Examinations() {
   };
 
   const openAdminClass = (exam) => {
-    setSelectedId(String(exam.id));
-    setAdminScreen("class");
+    setSelectedIdState(String(exam.id));
+    setAdminScreenState("class");
+    navigateToClassExam(exam);
     setAdminRoster([]);
     setAdminRosterExamId("");
     setAdminRosterLoading(Boolean(exam.subjects.length));
     setStudentSearch("");
     setMobileSubjectId("");
-    setShowSubmittedSubjects(false);
     setIncludeRankings(false);
     setError("");
   };
 
-  const handleClassRowClick = (exam, event) => {
-    if (
-      event.target instanceof Element &&
-      event.target.closest("button")
-    ) {
+  useEffect(() => {
+    if (!isAdmin || examinationsLoading || !routeExamId) return;
+    if (!routeGroupExam) {
+      navigate(EXAM_RESULTS_PATH, { replace: true });
       return;
     }
-    openAdminClass(exam);
-  };
 
-  const isTeacher = user?.role === "TEACHER";
-  const isAdmin = user?.role === "ADMIN";
-  const isStudent = user?.role === "STUDENT";
+    if (!routeClassExamId) return;
+
+    const classExam = examinations.find(
+      (exam) => String(exam.id) === routeClassExamId
+    );
+    if (
+      !classExam ||
+      getExamGroupKey(classExam) !== getExamGroupKey(routeGroupExam)
+    ) {
+      navigate(`${EXAM_RESULTS_PATH}/${routeGroupExam.id}`, { replace: true });
+    }
+  }, [
+    isAdmin,
+    examinationsLoading,
+    examinations,
+    routeExamId,
+    routeClassExamId,
+    routeGroupExam,
+    navigate,
+  ]);
+
   const visibleResults =
     resultsExamId === String(selectedId) ? results : null;
   const visibleRoster =
@@ -1003,18 +1036,18 @@ function Examinations() {
   );
 
   return (
-    <div className={`ex-page ${isAdmin ? "ex-admin-page" : ""}`}>
+    <div
+      className={`ex-page ${isAdmin ? "ex-admin-page" : ""} ${
+        isAdmin && adminScreen === "class" ? "ex-admin-class-page" : ""
+      }`}
+    >
       {isAdmin ? (
         <main
           className={`ex-admin-content ${
             adminScreen === "class" ? "ex-admin-class-view" : ""
           }`}
         >
-          {error &&
-            !releaseConfirmationOpen &&
-            !groupReleaseConfirmationOpen &&
-            !createDialogOpen &&
-            !destructiveAction && (
+          {error && !releaseConfirmationOpen && !createDialogOpen && !destructiveAction && (
             <div className="ex-alert ex-alert-error" role="alert">
               {error}
             </div>
@@ -1029,11 +1062,12 @@ function Examinations() {
             <>
               <AdminResultsBreadcrumb
                 screen={adminScreen}
-                onNavigate={setAdminScreen}
+                onNavigate={navigateAdminScreen}
               />
               <header className="ex-admin-heading">
                 <div>
                   <h1>Examination results</h1>
+
                 </div>
                 <button
                   type="button"
@@ -1041,13 +1075,12 @@ function Examinations() {
                   onClick={() => {
                     setError("");
                     setTitle("");
-                    setTermId("");
                     setEditingGroup(null);
                     setClassIds([]);
                     setCreateDialogOpen(true);
                   }}
                 >
-                  <img src={addIcon} alt="" />
+                  <Plus size={16} strokeWidth={2} aria-hidden="true" />
                   New examination
                 </button>
               </header>
@@ -1063,41 +1096,172 @@ function Examinations() {
                     onChange={(event) => setExamSearch(event.target.value)}
                   />
                 </label>
-                <div className="ex-admin-filter-chips" aria-label="Result status">
-                  {[
-                    ["all", "All statuses", examGroups.length],
-                    [
-                      "released",
-                      "Results released",
-                      examGroups.filter((group) => group.isReleased).length,
-                    ],
-                    [
-                      "pending",
-                      "Pending",
-                      examGroups.filter((group) => !group.isReleased).length,
-                    ],
-                  ].map(([value, label, count]) => (
-                    <button
-                      type="button"
-                      key={value}
-                      className={`ex-admin-filter-chip ${
-                        examStatusFilter === value ? "is-active" : ""
-                      }`}
-                      aria-pressed={examStatusFilter === value}
-                      onClick={() => setExamStatusFilter(value)}
+                <div
+                  className="ex-admin-filter-control"
+                  ref={examFilterControlRef}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) {
+                      setExamFilterMenuOpen(false);
+                      setExamFilterSubmenu(null);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    ref={examFilterButtonRef}
+                    className={`ex-admin-filter-button ${
+                      activeExamFilterCount ? "is-active" : ""
+                    }`}
+                    aria-haspopup="true"
+                    aria-expanded={examFilterMenuOpen}
+                    aria-controls={examFilterMenuId}
+                    onClick={() => {
+                      setExamFilterMenuOpen((open) => !open);
+                      setExamFilterSubmenu(null);
+                    }}
+                  >
+                    <Filter size={16} aria-hidden="true" />
+                    <span>Filter</span>
+                    {activeExamFilterCount > 0 && (
+                      <span className="ex-admin-filter-count">
+                        {activeExamFilterCount}
+                      </span>
+                    )}
+                  </button>
+                  <div
+                    id={examFilterMenuId}
+                    className={`ex-admin-filter-popover ${
+                      examFilterMenuOpen ? "is-open" : ""
+                    }`}
+                    aria-hidden={!examFilterMenuOpen}
+                  >
+                    <div
+                      className="ex-admin-filter-menu"
+                      aria-label="Examination filters"
                     >
-                      {label}
-                      <span className="ex-admin-filter-count">{count}</span>
-                    </button>
-                  ))}
+                      <button
+                        type="button"
+                        className={`ex-admin-filter-row ${
+                          examFilterSubmenu === "year" ? "is-open" : ""
+                        }`}
+                        aria-expanded={examFilterSubmenu === "year"}
+                        aria-controls={examYearMenuId}
+                        onClick={() =>
+                          setExamFilterSubmenu((active) =>
+                            active === "year" ? null : "year"
+                          )
+                        }
+                      >
+                        <span>Year</span>
+                        <span className="ex-admin-filter-value">
+                          {yearFilterLabel}
+                        </span>
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className={`ex-admin-filter-row ${
+                          examFilterSubmenu === "status" ? "is-open" : ""
+                        }`}
+                        aria-expanded={examFilterSubmenu === "status"}
+                        aria-controls={examStatusMenuId}
+                        onClick={() =>
+                          setExamFilterSubmenu((active) =>
+                            active === "status" ? null : "status"
+                          )
+                        }
+                      >
+                        <span>Status</span>
+                        <span className="ex-admin-filter-value">
+                          {statusFilterLabel}
+                        </span>
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </button>
+                      <div className="ex-admin-filter-divider" />
+                      <button
+                        type="button"
+                        className="ex-admin-filter-reset"
+                        onClick={() => {
+                          setExamYearFilter("all");
+                          setExamStatusFilter("all");
+                          setExamFilterSubmenu(null);
+                          setExamFilterMenuOpen(false);
+                        }}
+                      >
+                        None
+                      </button>
+                      <div
+                        id={examYearMenuId}
+                        className={`ex-admin-filter-submenu ${
+                          examFilterSubmenu === "year" ? "is-visible" : ""
+                        }`}
+                        aria-label="Filter by year"
+                        aria-hidden={examFilterSubmenu !== "year"}
+                      >
+                        <p className="ex-admin-filter-submenu-title">Year</p>
+                        <button
+                          type="button"
+                          className={`ex-admin-filter-option ${
+                            examYearFilter === "all" ? "is-selected" : ""
+                          }`}
+                          aria-pressed={examYearFilter === "all"}
+                          onClick={() => setExamYearFilter("all")}
+                        >
+                          <span>All years</span>
+                          {examYearFilter === "all" && (
+                            <Check size={15} aria-hidden="true" />
+                          )}
+                        </button>
+                        {examYears.map((year) => (
+                          <button
+                            type="button"
+                            key={year}
+                            className={`ex-admin-filter-option ${
+                              examYearFilter === year ? "is-selected" : ""
+                            }`}
+                            aria-pressed={examYearFilter === year}
+                            onClick={() => setExamYearFilter(year)}
+                          >
+                            <span>{year}</span>
+                            {examYearFilter === year && (
+                              <Check size={15} aria-hidden="true" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                      <div
+                        id={examStatusMenuId}
+                        className={`ex-admin-filter-submenu ${
+                          examFilterSubmenu === "status" ? "is-visible" : ""
+                        }`}
+                        aria-label="Filter by status"
+                        aria-hidden={examFilterSubmenu !== "status"}
+                      >
+                        <p className="ex-admin-filter-submenu-title">Status</p>
+                        {[
+                          ["all", "All statuses"],
+                          ["pending", "Pending"],
+                          ["released", "Results released"],
+                        ].map(([value, label]) => (
+                          <button
+                            type="button"
+                            key={value}
+                            className={`ex-admin-filter-option ${
+                              examStatusFilter === value ? "is-selected" : ""
+                            }`}
+                            aria-pressed={examStatusFilter === value}
+                            onClick={() => setExamStatusFilter(value)}
+                          >
+                            <span>{label}</span>
+                            {examStatusFilter === value && (
+                              <Check size={15} aria-hidden="true" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <span className="ex-admin-results-count">
-                  {examinationsLoading
-                    ? "Loading…"
-                    : `${filteredExamGroups.length} ${
-                        filteredExamGroups.length === 1 ? "exam" : "past exams"
-                      }`}
-                </span>
               </section>
 
               <section className="ex-admin-list-card" aria-label="Past examinations">
@@ -1132,24 +1296,21 @@ function Examinations() {
                 ) : filteredExamGroups.length === 0 ? (
                   <div className="ex-admin-empty ex-admin-filter-empty">
                     <h2>No matching examinations</h2>
-                    <p>Try a different search or status filter.</p>
+                    <p>Try a different search or filter.</p>
                   </div>
                 ) : (
                   <>
                     <div className="ex-admin-table-wrap">
-                      <table className="ex-admin-table ex-admin-results-table">
+                      <table className="ex-admin-table">
                         <thead>
                           <tr>
                             <th>Exam name</th>
                             <th>Academic year / term</th>
-                            <th>
-                              <span className="ex-admin-sort-heading">
-                                Date created
-                                <img src={examSortIcon} alt="" />
-                              </span>
-                            </th>
+                            <th>Date created</th>
                             <th>Status</th>
-                            <th><span className="sr-only">Actions</span></th>
+                            <th className="ex-admin-actions-cell">
+                              <span className="sr-only">Actions</span>
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1160,11 +1321,9 @@ function Examinations() {
                                   type="button"
                                   className="ex-admin-link"
                                   onClick={() => {
-                                    setSelectedGroupKey(group.key);
-                                    setDetailClassExamId(
-                                      String(group.exams[0]?.id || "")
-                                    );
-                                    setAdminScreen("classes");
+                                    setSelectedGroupKeyState(group.key);
+                                    setAdminScreenState("classes");
+                                    navigateToExamGroup(group);
                                     setError("");
                                   }}
                                 >
@@ -1184,27 +1343,29 @@ function Examinations() {
                                     : "Pending"}
                                 </span>
                               </td>
-                              <td>
-                                <span className="ex-admin-row-actions">
+                              <td className="ex-admin-actions-cell">
+                                <div className="ex-admin-icon-actions">
                                   <button
                                     type="button"
-                                    className="ex-admin-icon-action"
+                                    className="ex-admin-icon-button"
+                                    disabled={busy}
+                                    title="Edit exam"
                                     aria-label={`Edit ${group.title}`}
-                                    title="Edit examination"
                                     onClick={() => openEditDialog(group)}
                                   >
-                                    <img src={examEditIcon} alt="" />
+                                    <Pencil size={18} strokeWidth={1.9} aria-hidden="true" />
                                   </button>
                                   <button
                                     type="button"
-                                    className="ex-admin-icon-action ex-admin-icon-danger"
+                                    className="ex-admin-icon-button is-danger"
+                                    disabled={busy}
+                                    title="Delete exam"
                                     aria-label={`Delete ${group.title}`}
-                                    title="Delete examination"
-                                    onClick={() => requestDeleteExamGroup(group)}
+                                    onClick={() => askDeleteGroup(group)}
                                   >
-                                    <img src={examDeleteIcon} alt="" />
+                                    <Trash2 size={18} strokeWidth={1.9} aria-hidden="true" />
                                   </button>
-                                </span>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -1226,22 +1387,20 @@ function Examinations() {
               <AdminResultsBreadcrumb
                 screen={adminScreen}
                 selectedGroup={selectedGroup}
-                onNavigate={setAdminScreen}
+                onNavigate={navigateAdminScreen}
               />
               {selectedGroup ? (
                 <>
                   <header className="ex-admin-detail-heading ex-admin-group-heading">
                     <div>
-                      <div className="ex-admin-group-title">
+                      <div className="ex-admin-title-row">
                         <h1>{selectedGroup.title}</h1>
                         <span
                           className={`ex-admin-status ${
-                            selectedGroup.isReleased
-                              ? "is-released"
-                              : "is-pending"
+                            selectedGroup.isReleased ? "is-released" : "is-pending"
                           }`}
                         >
-                          {selectedGroup.isReleased ? "Released" : "Pending"}
+                          {selectedGroup.isReleased ? "Results released" : "Pending"}
                         </span>
                       </div>
                       <p>
@@ -1253,10 +1412,9 @@ function Examinations() {
                       <button
                         type="button"
                         className="ex-admin-pill-button"
-                        disabled={busy}
-                        onClick={() => exportExamGroup(selectedGroup)}
+                        onClick={() => exportGroupCsv(selectedGroup)}
                       >
-                        <img src={examExportIcon} alt="" />
+                        <Download size={18} aria-hidden="true" />
                         Export
                       </button>
                       <button
@@ -1265,25 +1423,30 @@ function Examinations() {
                         disabled={busy}
                         onClick={() => openEditDialog(selectedGroup)}
                       >
-                        <img src={examDetailEditIcon} alt="" />
+                        <Pencil size={18} aria-hidden="true" />
                         Edit exam
                       </button>
                       <button
                         type="button"
                         className="ex-admin-pill-button ex-admin-danger-button"
                         disabled={busy}
-                        onClick={() => requestDeleteExamGroup(selectedGroup)}
+                        onClick={() => askDeleteGroup(selectedGroup)}
                       >
-                        <img src={examDetailDeleteIcon} alt="" />
+                        <Trash2 size={18} aria-hidden="true" />
                         Delete exam
                       </button>
                       <button
                         type="button"
-                        className="ex-admin-pill-button ex-admin-release-group-button"
-                        disabled={busy || !groupReadyToRelease}
+                        className="ex-button ex-create-button ex-admin-release-group"
+                        disabled={
+                          busy ||
+                          !selectedGroup.exams.every(isExamComplete) ||
+                          selectedGroup.isReleased
+                        }
                         onClick={() => {
-                          setIncludeGroupRankings(false);
-                          setGroupReleaseConfirmationOpen(true);
+                          setIncludeRankings(false);
+                          setError("");
+                          setGroupReleaseOpen(true);
                         }}
                       >
                         Release results
@@ -1331,229 +1494,154 @@ function Examinations() {
                         Submission progress will appear here when classes are
                         available.
                       </p>
+                      <button
+                        type="button"
+                        className="ex-admin-pill-button"
+                        onClick={navigateToResultsList}
+                      >
+                        Back to exam list
+                      </button>
                     </section>
                   ) : (
                     <>
-                      <div className="ex-admin-group-panels">
-                        <section className="ex-admin-classes-card">
-                          <div className="ex-admin-card-heading">
-                            <h2>Classes</h2>
-                            <span>Select a class to inspect marks</span>
-                          </div>
-                          <div className="ex-admin-table-wrap ex-admin-classes-desktop">
-                            <table className="ex-admin-table ex-admin-classes-table">
-                              <thead>
-                                <tr>
-                                  <th>Class</th>
-                                  <th>Students</th>
-                                  <th>Subjects submitted</th>
-                                  <th>Completion</th>
-                                  <th>Results</th>
-                                  <th><span className="sr-only">Action</span></th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {selectedGroup.exams.map((exam) => {
-                                  const complete =
-                                    Number(exam.subject_count) > 0 &&
-                                    exam.submitted_count === exam.subject_count;
-                                  return (
-                                    <tr
-                                      key={exam.id}
-                                      onClick={(event) =>
-                                        handleClassRowClick(exam, event)
-                                      }
-                                    >
-                                      <td>
-                                        <button
-                                          type="button"
-                                          className="ex-admin-link"
-                                          onClick={() => openAdminClass(exam)}
-                                        >
-                                          {exam.class_name}
-                                        </button>
-                                      </td>
-                                      <td>{exam.student_count}</td>
-                                      <td>
-                                        <span className="ex-admin-submission-progress">
-                                          {exam.submitted_count} of {exam.subject_count}
-                                          <span
-                                            className="ex-admin-progress-track"
-                                            aria-label={`${exam.submitted_count} of ${exam.subject_count} subjects submitted`}
-                                          >
-                                            <span
-                                              style={{
-                                                width: `${
-                                                  exam.subject_count
-                                                    ? (exam.submitted_count /
-                                                        exam.subject_count) *
-                                                      100
-                                                    : 0
-                                                }%`,
-                                              }}
-                                            />
-                                          </span>
-                                        </span>
-                                      </td>
-                                      <td>
-                                        <span
-                                          className={`ex-admin-status ${
-                                            complete ? "is-released" : "is-pending"
-                                          }`}
-                                        >
-                                          {complete ? "Complete" : "Incomplete"}
-                                        </span>
-                                      </td>
-                                      <td>
-                                        <span
-                                          className={`ex-admin-status ${
-                                            exam.released_at
-                                              ? "is-released"
-                                              : "is-neutral"
-                                          }`}
-                                        >
-                                          {exam.released_at
-                                            ? "Released"
-                                            : "Not released"}
-                                        </span>
-                                      </td>
-                                      <td>
-                                        <button
-                                          type="button"
-                                          className="ex-admin-row-action ex-admin-class-open-action"
-                                          onClick={() => openAdminClass(exam)}
-                                          aria-label={`Open ${exam.class_name} results`}
-                                        >
-                                          <img src={examForwardIcon} alt="" />
-                                        </button>
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
-                          <div className="ex-admin-classes-mobile">
-                            {selectedGroup.exams.map((exam) => {
-                              const complete =
-                                Number(exam.subject_count) > 0 &&
-                                exam.submitted_count === exam.subject_count;
-                              return (
-                                <article
-                                  className="ex-admin-class-card"
-                                  key={exam.id}
-                                  onClick={(event) =>
-                                    handleClassRowClick(exam, event)
-                                  }
-                                >
-                                  <div className="ex-admin-class-card-heading">
-                                    <button
-                                      type="button"
-                                      className="ex-admin-link"
-                                      onClick={() => openAdminClass(exam)}
-                                    >
-                                      {exam.class_name}
-                                    </button>
-                                    <span
-                                      className={`ex-admin-status ${
-                                        complete ? "is-released" : "is-pending"
-                                      }`}
-                                    >
-                                      {complete ? "Complete" : "Incomplete"}
-                                    </span>
-                                  </div>
-                                  <p>
-                                    {exam.submitted_count} of {exam.subject_count}{" "}
-                                    subjects submitted · {exam.student_count} students
-                                  </p>
-                                  <div className="ex-admin-class-card-footer">
-                                    <span
-                                      className={`ex-admin-status ${
-                                        exam.released_at
-                                          ? "is-released"
-                                          : "is-neutral"
-                                      }`}
-                                    >
-                                      {exam.released_at
-                                        ? "Results released"
-                                        : "Not released"}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      className="ex-admin-row-action ex-admin-class-open-action"
-                                      onClick={() => openAdminClass(exam)}
-                                      aria-label={`Open ${exam.class_name} results`}
-                                    >
-                                      <img src={examForwardIcon} alt="" />
-                                    </button>
-                                  </div>
-                                </article>
-                              );
-                            })}
-                          </div>
-                        </section>
-
-                        <section
-                          className="ex-admin-subjects-card"
-                          aria-labelledby="ex-admin-subjects-heading"
-                        >
-                          <div className="ex-admin-subjects-heading">
-                            <h2 id="ex-admin-subjects-heading">Marks by subject</h2>
-                            {selectedGroupExam && (
-                              <CustomDropdown
-                                label="Select class for subject marks"
-                                value={String(selectedGroupExam.id)}
-                                options={selectedGroup.exams.map((exam) => ({
-                                  value: String(exam.id),
-                                  label: exam.class_name,
-                                }))}
-                                onChange={setDetailClassExamId}
-                                className="ex-admin-class-dropdown"
-                              />
-                            )}
-                          </div>
-                          {selectedGroupExam?.subjects.length ? (
-                            <div className="ex-admin-subject-status-list">
-                              {selectedGroupExam.subjects.map((subject) => (
-                                <div
-                                  className="ex-admin-subject-status"
-                                  key={subject.id}
-                                >
-                                  <span
-                                    className={`ex-admin-subject-indicator ${
-                                      subject.submitted ? "is-submitted" : ""
-                                    }`}
-                                    aria-hidden="true"
+                      <section className="ex-admin-classes-card">
+                        <div className="ex-admin-card-heading">
+                          <h2>Classes</h2>
+                        </div>
+                        <div className="ex-admin-table-wrap ex-admin-classes-desktop">
+                          <table className="ex-admin-table ex-admin-classes-table">
+                            <thead>
+                              <tr>
+                                <th>Class</th>
+                                <th>Students</th>
+                                <th>Subjects submitted</th>
+                                <th>Completion</th>
+                                <th>Results</th>
+                                <th><span className="sr-only">Action</span></th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {selectedGroup.exams.map((exam) => {
+                                const complete =
+                                  Number(exam.subject_count) > 0 &&
+                                  exam.submitted_count === exam.subject_count;
+                                return (
+                                  <tr key={exam.id}>
+                                    <td>
+                                      <button
+                                        type="button"
+                                        className="ex-admin-link"
+                                        onClick={() => openAdminClass(exam)}
+                                      >
+                                        {exam.class_name}
+                                      </button>
+                                    </td>
+                                    <td>{exam.student_count}</td>
+                                    <td>
+                                      {exam.submitted_count} of {exam.subject_count}
+                                    </td>
+                                    <td>
+                                      <span
+                                        className={`ex-admin-status ${
+                                          complete ? "is-released" : "is-pending"
+                                        }`}
+                                      >
+                                        {complete ? "Complete" : "Incomplete"}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <span
+                                        className={`ex-admin-status ${
+                                          exam.released_at
+                                            ? "is-released"
+                                            : "is-neutral"
+                                        }`}
+                                      >
+                                        {exam.released_at
+                                          ? "Released"
+                                          : "Not released"}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <button
+                                        type="button"
+                                        className="ex-admin-row-chevron"
+                                        aria-label={`View ${exam.class_name}`}
+                                        title={`View ${exam.class_name}`}
+                                        onClick={() => openAdminClass(exam)}
+                                      >
+                                        <ChevronRight size={18} aria-hidden="true" />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div className="ex-admin-classes-mobile">
+                          {selectedGroup.exams.map((exam) => {
+                            const complete =
+                              Number(exam.subject_count) > 0 &&
+                              exam.submitted_count === exam.subject_count;
+                            return (
+                              <article
+                                className="ex-admin-class-card"
+                                key={exam.id}
+                              >
+                                <div className="ex-admin-class-card-heading">
+                                  <button
+                                    type="button"
+                                    className="ex-admin-link"
+                                    onClick={() => openAdminClass(exam)}
                                   >
-                                    {subject.submitted && (
-                                      <img src={examSubmittedCheckIcon} alt="" />
-                                    )}
-                                  </span>
-                                  <span className="ex-admin-subject-name">
-                                    {subject.subject_name}
-                                  </span>
+                                    {exam.class_name}
+                                  </button>
                                   <span
-                                    className={`ex-admin-subject-state ${
-                                      subject.submitted ? "is-submitted" : ""
+                                    className={`ex-admin-status ${
+                                      complete ? "is-released" : "is-pending"
                                     }`}
                                   >
-                                    {subject.submitted
-                                      ? "Submitted"
-                                      : "Awaiting marks"}
+                                    {complete ? "Complete" : "Incomplete"}
                                   </span>
                                 </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="ex-admin-no-subjects">
-                              No subject assignments are available for this class.
-                            </p>
-                          )}
-                          <p className="ex-admin-subjects-note">
-                            Results can be released once every class has submitted
-                            marks for all subjects.
-                          </p>
-                        </section>
+                                <p>
+                                  {exam.submitted_count} of {exam.subject_count}{" "}
+                                  subjects submitted · {exam.student_count} students
+                                </p>
+                                <div className="ex-admin-class-card-footer">
+                                  <span
+                                    className={`ex-admin-status ${
+                                      exam.released_at
+                                        ? "is-released"
+                                        : "is-neutral"
+                                    }`}
+                                  >
+                                    {exam.released_at
+                                      ? "Results released"
+                                      : "Not released"}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="ex-admin-row-action"
+                                    onClick={() => openAdminClass(exam)}
+                                  >
+                                    View class
+                                  </button>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </section>
+                      <div className="ex-admin-navigation-actions">
+                        <button
+                          type="button"
+                          className="ex-admin-pill-button"
+                          onClick={navigateToResultsList}
+                        >
+                          Back to exam list
+                        </button>
                       </div>
                     </>
                   )}
@@ -1562,6 +1650,13 @@ function Examinations() {
                 <section className="ex-admin-empty ex-admin-list-card">
                   <h2>Examination not found</h2>
                   <p>This examination is no longer available.</p>
+                  <button
+                    type="button"
+                    className="ex-admin-pill-button"
+                    onClick={navigateToResultsList}
+                  >
+                    Back to exam list
+                  </button>
                 </section>
               )}
             </>
@@ -1572,7 +1667,7 @@ function Examinations() {
               <AdminResultsBreadcrumb
                 screen={adminScreen}
                 selectedExam={selectedExam}
-                onNavigate={setAdminScreen}
+                onNavigate={navigateAdminScreen}
               />
               <header className="ex-admin-detail-heading ex-admin-class-heading">
                 <h1>{selectedExam.class_name}</h1>
@@ -1628,6 +1723,7 @@ function Examinations() {
               <section className="ex-admin-submissions-card">
                 <div className="ex-admin-card-heading">
                   <h2>Subject submissions</h2>
+                  
                 </div>
                 {selectedClassMarks.length ? (
                   <>
@@ -1697,14 +1793,15 @@ function Examinations() {
                 <label className="ex-admin-mobile-subject">
                   <span className="sr-only">Choose subject</span>
                   <CustomDropdown
+                    className="ex-admin-mobile-subject-dropdown"
                     label="Choose subject"
+                    placeholder="No subjects"
                     value={activeMobileSubjectId}
                     options={selectedClassMarks.map((subject) => ({
                       value: String(subject.subject),
                       label: `Subject: ${subject.subject_name}`,
                     }))}
                     onChange={setMobileSubjectId}
-                    className="ex-admin-mobile-subject-dropdown"
                   />
                 </label>
                 <div className="ex-admin-table-wrap">
@@ -1849,14 +1946,14 @@ function Examinations() {
                 <button
                   type="button"
                   className="ex-admin-pill-button"
-                  onClick={() => setAdminScreen("classes")}
+                  onClick={() => navigateAdminScreen("classes")}
                 >
                   Back to {selectedExam.title}
                 </button>
                 <button
                   type="button"
                   className="ex-admin-pill-button ex-admin-pill-light"
-                  onClick={() => setAdminScreen("list")}
+                  onClick={navigateToResultsList}
                 >
                   All exams
                 </button>
@@ -1868,6 +1965,13 @@ function Examinations() {
             <section className="ex-admin-empty ex-admin-list-card">
               <h2>Class not found</h2>
               <p>This class examination is no longer available.</p>
+              <button
+                type="button"
+                className="ex-admin-pill-button"
+                onClick={navigateToResultsList}
+              >
+                Back to exam list
+              </button>
             </section>
           )}
         </main>
@@ -1908,7 +2012,7 @@ function Examinations() {
                 label: `${exam.title} · ${exam.class_name} · ${exam.term_label}`,
               }))}
               onChange={(value) => {
-                setSelectedId(value);
+                setSelectedIdState(value);
                 setSubjectId("");
                 setMarkSubjectId(null);
                 setStudentSearch("");
@@ -2005,15 +2109,17 @@ function Examinations() {
           <label className="ex-mark-subject-label">
             Subject
             <CustomDropdown
-              className="ex-select-control"
-              label="Subject"
-              placeholder="Choose your subject"
-              value={subjectId}
-              options={selectedExam.subjects.map((subject) => ({
-                value: String(subject.id),
-                label: `${subject.subject_name}${subject.submitted ? " · Submitted" : ""}`,
-              }))}
-              onChange={(value) => setSubjectId(value)}
+                className="ex-select-control"
+                label="Subject"
+                placeholder="Choose your subject"
+                value={subjectId}
+                options={selectedExam.subjects.map((subject) => ({
+                  value: String(subject.id),
+                  label: `${subject.subject_name}${
+                    subject.submitted ? " · Submitted" : ""
+                  }`,
+                }))}
+                onChange={setSubjectId}
             />
           </label>
           {currentAssignment &&
@@ -2105,7 +2211,7 @@ function Examinations() {
                       label: subject.subject_name,
                     })),
                   ]}
-                  onChange={(value) => setMarkSubjectId(value)}
+                  onChange={setMarkSubjectId}
                 />
               </label>
             </div>
@@ -2259,7 +2365,7 @@ function Examinations() {
                     label="Term"
                     placeholder="Select term"
                     required
-                    invalid={!termId && Boolean(error)}
+                    invalid={!termId && error === "Select a term."}
                     value={termId}
                     options={terms.map((term) => ({
                       value: String(term.id),
@@ -2267,7 +2373,7 @@ function Examinations() {
                     }))}
                     onChange={(value) => {
                       setTermId(value);
-                      if (value) setError("");
+                      if (error === "Select a term.") setError("");
                     }}
                   />
                 </label>
@@ -2382,12 +2488,12 @@ function Examinations() {
         </div>
       )}
 
-      {groupReleaseConfirmationOpen && isAdmin && selectedGroup && (
+      {groupReleaseOpen && isAdmin && selectedGroup && (
         <div
           className="ex-dialog-overlay"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !busy) {
-              setGroupReleaseConfirmationOpen(false);
+              setGroupReleaseOpen(false);
             }
           }}
         >
@@ -2395,20 +2501,19 @@ function Examinations() {
             className="ex-dialog ex-release-confirm-dialog"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="ex-group-release-dialog-title"
+            aria-labelledby="ex-group-release-title"
           >
             <header className="ex-dialog-header">
               <div>
-                <h2 id="ex-group-release-dialog-title">Release exam results?</h2>
+                <h2 id="ex-group-release-title">Release results?</h2>
                 <p className="ex-release-confirm-name">
-                  {selectedGroup.title} · {pendingGroupExams.length}{" "}
-                  {pendingGroupExams.length === 1 ? "class" : "classes"}
+                  {selectedGroup.title} · {selectedGroup.term}
                 </p>
               </div>
               <button
                 type="button"
                 className="ex-dialog-close"
-                onClick={() => setGroupReleaseConfirmationOpen(false)}
+                onClick={() => setGroupReleaseOpen(false)}
                 disabled={busy}
                 aria-label="Close dialog"
               >
@@ -2416,16 +2521,24 @@ function Examinations() {
               </button>
             </header>
             <p className="ex-release-confirm-description">
-              All subjects have been submitted for each remaining class.
-              Releasing will make these results available to their students.
+              All subjects have been submitted. Releasing will make these
+              results available to students.
             </p>
+            <div className="ex-release-confirm-summary">
+              <strong>
+                {
+                  selectedGroup.exams.filter((exam) => !exam.released_at)
+                    .length
+                }{" "}
+                of {selectedGroup.exams.length} classes will be released
+              </strong>
+              <span>{selectedGroup.term}</span>
+            </div>
             <label className="ex-release-confirm-rankings">
               <input
                 type="checkbox"
-                checked={includeGroupRankings}
-                onChange={(event) =>
-                  setIncludeGroupRankings(event.target.checked)
-                }
+                checked={includeRankings}
+                onChange={(event) => setIncludeRankings(event.target.checked)}
               />
               Include student rankings in released results
             </label>
@@ -2434,7 +2547,7 @@ function Examinations() {
               <button
                 type="button"
                 className="ex-button ex-cancel-button"
-                onClick={() => setGroupReleaseConfirmationOpen(false)}
+                onClick={() => setGroupReleaseOpen(false)}
                 disabled={busy}
               >
                 Cancel
@@ -2442,8 +2555,8 @@ function Examinations() {
               <button
                 type="button"
                 className="ex-button ex-create-button"
-                onClick={() => releaseExamGroup(selectedGroup)}
-                disabled={busy || !groupReadyToRelease}
+                onClick={handleReleaseGroup}
+                disabled={busy}
               >
                 {busy ? "Releasing…" : "Release results"}
               </button>
