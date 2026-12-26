@@ -103,7 +103,7 @@
 }
 
 .pd-field input,
-.pd-field select {
+.pd-field .custom-dropdown-trigger {
   height: 36px;
   box-sizing: border-box;
   padding: 0 0.75rem;
@@ -114,8 +114,12 @@
   font-size: 0.85rem;
 }
 
+.pd-field .custom-dropdown-trigger {
+  font-family: inherit;
+}
+
 .pd-field input:focus,
-.pd-field select:focus {
+.pd-field .custom-dropdown-trigger:focus-visible {
   outline: none;
   border-color: var(--pd-dark);
   box-shadow: 0 0 0 3px rgba(30, 45, 77, 0.12);

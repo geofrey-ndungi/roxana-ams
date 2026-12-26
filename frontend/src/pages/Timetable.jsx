@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import { Printer, X, Trash2 } from "lucide-react";
+import CustomDropdown from "../components/CustomDropdown";
 import PrintTimetableDialog from "../components/PrintTimetableDialog";
 import TimetableCalendar from "../components/TimetableCalendar";
 import { DAYS, timeLabel } from "../utils/timetable";
@@ -140,19 +141,18 @@ function LessonEditor({
 
         <div className="tt-field">
           <label htmlFor="tt-subject">Subject</label>
-          <select
+          <CustomDropdown
             id="tt-subject"
+            label="Subject"
             value={subjectId}
-            onChange={(e) => setSubjectId(e.target.value)}
+            onChange={setSubjectId}
+            placeholder="Choose a subject"
             autoFocus
-          >
-            <option value="">Choose a subject</option>
-            {subjects.map((subject) => (
-              <option key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
+            options={subjects.map((subject) => ({
+              value: String(subject.id),
+              label: subject.name,
+            }))}
+          />
         </div>
 
         {nextPeriod && (
@@ -176,32 +176,29 @@ function LessonEditor({
 
         <div className="tt-field">
           <label htmlFor="tt-teacher">Teacher</label>
-          <select
+          <CustomDropdown
             id="tt-teacher"
+            label="Teacher"
             value={teacherId}
-            onChange={(e) => setTeacherId(e.target.value)}
-          >
-            <option value="">Choose a teacher</option>
-            {teachers.map((teacher) => {
+            onChange={setTeacherId}
+            placeholder="Choose a teacher"
+            options={teachers.map((teacher) => {
               const busyIn = busy[teacher.id];
               const busyInNext = isDouble && busyForDouble[teacher.id];
 
-              return (
-                <option
-                  key={teacher.id}
-                  value={teacher.id}
-                  disabled={Boolean(busyIn || busyInNext)}
-                >
-                  {teacher.name}
-                  {busyIn
+              return {
+                value: String(teacher.id),
+                disabled: Boolean(busyIn || busyInNext),
+                label: `${teacher.name}${
+                  busyIn
                     ? ` (teaching ${busyIn})`
                     : busyInNext
                       ? ` (teaching ${busyInNext} next period)`
-                      : ""}
-                </option>
-              );
+                      : ""
+                }`,
+              };
             })}
-          </select>
+          />
         </div>
 
         <div className="tt-field">
@@ -457,35 +454,34 @@ function Timetable() {
             <div className="tt-controls">
               <div className="tt-control">
                 <label htmlFor="tt-term">Term</label>
-                <select
+                <CustomDropdown
                   id="tt-term"
+                  label="Term"
                   value={termId ?? ""}
-                  onChange={(e) => setTermId(Number(e.target.value))}
-                >
-                  {terms.map((term) => (
-                    <option key={term.id} value={term.id}>
-                      {prettyTermName(term.name)}
-                      {yearById[term.academic_year]
+                  onChange={(value) => setTermId(Number(value))}
+                  options={terms.map((term) => ({
+                    value: String(term.id),
+                    label: `${prettyTermName(term.name)}${
+                      yearById[term.academic_year]
                         ? ` ${yearById[term.academic_year]}`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
+                        : ""
+                    }`,
+                  }))}
+                />
               </div>
 
               <div className="tt-control">
                 <label htmlFor="tt-class">Class</label>
-                <select
+                <CustomDropdown
                   id="tt-class"
+                  label="Class"
                   value={classId ?? ""}
-                  onChange={(e) => setClassId(Number(e.target.value))}
-                >
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setClassId(Number(value))}
+                  options={classes.map((schoolClass) => ({
+                    value: String(schoolClass.id),
+                    label: schoolClass.name,
+                  }))}
+                />
               </div>
               <button
                 type="button"
