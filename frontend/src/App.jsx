@@ -73,6 +73,14 @@ function App() {
           <Route path="/my-attendance" element={<MyAttendance />} />
           <Route path="/timetable" element={<TimetableHome />} />
           <Route path="/examinations/results" element={<Examinations />} />
+          <Route
+            path="/examinations/results/:examId"
+            element={<Examinations />}
+          />
+          <Route
+            path="/examinations/results/:examId/classes/:classExamId"
+            element={<Examinations />}
+          />
           <Route path="/examinations/report-cards" element={<ReportCards />} />
           <Route path="/examinations/analytics" element={<ExamAnalytics />} />
         </Route>
