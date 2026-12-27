@@ -131,8 +131,6 @@ function LineChart({
     ? `${youPath} L${youPoints[count - 1].x.toFixed(1)} ${baseY.toFixed(1)} L${youPoints[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`
     : "";
 
-  const gap =
-    compare && active !== null ? you[active] - compare[active] : null;
   const tipLeft =
     active === null
       ? 50
@@ -300,12 +298,6 @@ function LineChart({
                 <b>{formatPercent(compare[active])}</b>
               </p>
             )}
-            {gap !== null && (
-              <p className="sea-tip-gap">
-                {Math.abs(gap).toFixed(1)} points {gap < 0 ? "below" : "above"} class
-                average
-              </p>
-            )}
           </div>
         )}
       </div>
@@ -332,6 +324,79 @@ function Change({ value }) {
       )}
       {signed(value)}
     </span>
+  );
+}
+
+function StudentExamLoadingSkeleton() {
+  return (
+    <div
+      className="sea-skeleton"
+      role="status"
+      aria-label="Loading examination results"
+    >
+      <div className="sea-skeleton-content" aria-hidden="true">
+        <div className="sea-skeleton-stats">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className="sea-card sea-skeleton-stat" key={index}>
+              <span className="sea-skeleton-block is-label" />
+              <span className="sea-skeleton-block is-value" />
+            </div>
+          ))}
+        </div>
+
+        <section className="sea-card sea-skeleton-table">
+          <span className="sea-skeleton-block is-section-title" />
+          <div className="sea-skeleton-table-rows">
+            {Array.from({ length: 5 }, (_, index) => (
+              <div className="sea-skeleton-table-row" key={index}>
+                <span className="sea-skeleton-block is-subject" />
+                <span className="sea-skeleton-block is-cell" />
+                <span className="sea-skeleton-block is-level" />
+                <span className="sea-skeleton-block is-cell" />
+                <span className="sea-skeleton-block is-change" />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="sea-skeleton-charts">
+          {Array.from({ length: 2 }, (_, index) => (
+            <section className="sea-card sea-skeleton-chart" key={index}>
+              <div className="sea-skeleton-chart-header">
+                <span className="sea-skeleton-block is-chart-title" />
+                <span className="sea-skeleton-block is-legend" />
+              </div>
+              <svg
+                className="sea-skeleton-plot"
+                viewBox="0 0 540 260"
+                preserveAspectRatio="none"
+              >
+                <line x1="20" y1="30" x2="520" y2="30" />
+                <line x1="20" y1="90" x2="520" y2="90" />
+                <line x1="20" y1="150" x2="520" y2="150" />
+                <line x1="20" y1="210" x2="520" y2="210" />
+                <path d="M28 178 C80 164 112 112 164 128 S246 178 292 130 S375 74 420 96 S480 74 512 48" />
+                <circle cx="28" cy="178" r="6" />
+                <circle cx="164" cy="128" r="6" />
+                <circle cx="292" cy="130" r="6" />
+                <circle cx="420" cy="96" r="6" />
+                <circle cx="512" cy="48" r="6" />
+              </svg>
+              <div className="sea-skeleton-chart-labels">
+                {Array.from({ length: 5 }, (_, labelIndex) => (
+                  <span className="sea-skeleton-block" key={labelIndex} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <div className="sea-card sea-skeleton-comment">
+          <span className="sea-skeleton-block is-comment-label" />
+          <span className="sea-skeleton-block is-comment-text" />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -554,9 +619,7 @@ function StudentExamAnalytics({
       )}
 
       {loading ? (
-        <div className="sea-loading" role="status">
-          Loading your released results…
-        </div>
+        <StudentExamLoadingSkeleton />
       ) : !marks.length ? (
         <section className="sea-empty">
           <h2>No marks are available</h2>
@@ -595,13 +658,20 @@ function StudentExamAnalytics({
             <h2 id="sea-areas-title">Learning areas</h2>
             <div className="sea-scroll">
               <table className="sea-table">
+                <colgroup>
+                  <col />
+                  <col />
+                  <col />
+                  <col />
+                  <col />
+                </colgroup>
                 <thead>
                   <tr>
                     <th scope="col">Learning area</th>
-                    <th scope="col" className="r">Score</th>
+                    <th scope="col">Score</th>
                     <th scope="col" className="level">Level</th>
-                    <th scope="col" className="r">Points</th>
-                    <th scope="col" className="r">Since last exam</th>
+                    <th scope="col">Points</th>
+                    <th scope="col">Since last exam</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -613,12 +683,12 @@ function StudentExamAnalytics({
                     return (
                       <tr key={mark.subject}>
                         <th scope="row">{mark.subject_name}</th>
-                        <td className="r num strong">{formatPercent(mark.percentage)}</td>
+                        <td className="num strong">{formatPercent(mark.percentage)}</td>
                         <td className="level">
                           <b>{mark.grade || "—"}</b>
                         </td>
-                        <td className="r num">{hasValue(mark.points) ? formatNumber(mark.points) : "—"}</td>
-                        <td className="r num">
+                        <td className="num">{hasValue(mark.points) ? formatNumber(mark.points) : "—"}</td>
+                        <td className="num">
                           <Change value={change} />
                         </td>
                       </tr>

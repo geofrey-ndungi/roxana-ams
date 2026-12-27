@@ -2038,14 +2038,15 @@ function Examinations() {
         </section>
       )}
 
-      {isStudent && selectedExam && (
+      {isStudent && (selectedExam || examinationsLoading) && (
         <StudentExamAnalytics
           examinations={examinations}
           selectedExam={selectedExam}
           selectedId={selectedId}
           result={visibleResults}
           loading={
-            resultsExamId !== String(selectedId) && !error
+            examinationsLoading ||
+            (resultsExamId !== String(selectedId) && !error)
           }
           onExamChange={(value) => {
             setSelectedIdState(value);
@@ -2324,7 +2325,7 @@ function Examinations() {
         </section>
       )}
 
-      {!selectedExam && !isAdmin && (
+      {!selectedExam && !isAdmin && !examinationsLoading && !error && (
         <section className="ex-empty">
           <h2>No examinations yet</h2>
           <p>
