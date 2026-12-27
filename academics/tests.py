@@ -654,6 +654,20 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual(student_results.status_code, 200)
         self.assertNotIn("rankings", student_results.data)
         self.assertTrue(all("subject_rank" not in row for row in student_results.data["marks"]))
+        student_history = student_results.data["student_analytics"]["history"]
+        self.assertEqual(len(student_history), 1)
+        current_history = student_history[0]
+        self.assertEqual(current_history["student_average_percentage"], "85.00")
+        self.assertEqual(current_history["class_average_percentage"], "85.00")
+        averages_by_subject = {
+            subject["subject_name"]: subject["class_average_percentage"]
+            for subject in current_history["subjects"]
+        }
+        self.assertEqual(
+            averages_by_subject,
+            {"Mathematics": "82.50", "Science": "87.50"},
+        )
+        self.assertNotIn("student_id", current_history)
 
         self.client.force_authenticate(self.math_teacher)
         teacher_results = self.client.get(
@@ -665,6 +679,7 @@ class ExaminationReleaseWorkflowTests(TestCase):
             {row["subject_name"] for row in teacher_results.data["marks"]},
             {"Mathematics"},
         )
+        self.assertNotIn("student_analytics", teacher_results.data)
         ranking_types = {row["type"] for row in teacher_results.data["rankings"]}
         self.assertEqual(ranking_types, {"SUBJECT", "CLASS"})
         self.assertTrue(

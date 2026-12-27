@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
+from django.db.models import Avg, F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -730,6 +730,119 @@ def _ranked(values):
     return ordered
 
 
+def _student_exam_history(student):
+    marks = list(
+        ExaminationMark.objects.filter(
+            enrollment__student=student,
+            examination_subject__examination__released_at__isnull=False,
+        )
+        .select_related(
+            "examination_subject__examination__term__academic_year",
+            "examination_subject__examination__school_class",
+            "examination_subject__subject",
+            "examination_subject__teacher",
+        )
+        .order_by(
+            "examination_subject__examination__term__start_date",
+            "examination_subject__examination__created_at",
+        )
+    )
+    history_by_exam = {}
+    for mark in marks:
+        exam_subject = mark.examination_subject
+        examination = exam_subject.examination
+        record = history_by_exam.setdefault(
+            examination.id,
+            {
+                "id": examination.id,
+                "title": examination.title,
+                "term_label": (
+                    f"{examination.term.get_name_display()} "
+                    f"{examination.term.academic_year.year}"
+                ),
+                "class_name": examination.school_class.name,
+                "date": examination.term.start_date.isoformat(),
+                "_sort_key": (
+                    examination.term.start_date,
+                    examination.created_at,
+                ),
+                "subjects": [],
+            },
+        )
+        percentage = (
+            mark.score / exam_subject.max_score * 100
+        ).quantize(Decimal("0.01"))
+        grade, points = grade_for_percentage(
+            examination.school_class.name, percentage
+        )
+        record["subjects"].append(
+            {
+                "subject": exam_subject.subject_id,
+                "subject_name": exam_subject.subject.name,
+                "student_percentage": str(percentage),
+                "grade": grade,
+                "points": points,
+            }
+        )
+
+    if not history_by_exam:
+        return []
+
+    class_averages = defaultdict(dict)
+    class_marks = (
+        ExaminationMark.objects.filter(
+            examination_subject__examination_id__in=history_by_exam
+        )
+        .values(
+            "examination_subject__examination_id",
+            "examination_subject__subject_id",
+            "examination_subject__max_score",
+        )
+        .annotate(average_score=Avg("score"))
+    )
+    for row in class_marks:
+        average_percentage = (
+            row["average_score"]
+            / row["examination_subject__max_score"]
+            * 100
+        ).quantize(Decimal("0.01"))
+        class_averages[row["examination_subject__examination_id"]][
+            row["examination_subject__subject_id"]
+        ] = average_percentage
+
+    history = []
+    for record in sorted(
+        history_by_exam.values(),
+        key=lambda item: item["_sort_key"],
+    ):
+        exam_id = record["id"]
+        for subject in record["subjects"]:
+            subject["class_average_percentage"] = str(
+                class_averages[exam_id][subject["subject"]]
+            )
+        student_percentages = [
+            Decimal(subject["student_percentage"])
+            for subject in record["subjects"]
+        ]
+        class_percentages = [
+            Decimal(subject["class_average_percentage"])
+            for subject in record["subjects"]
+        ]
+        record["student_average_percentage"] = str(
+            (sum(student_percentages) / len(student_percentages)).quantize(
+                Decimal("0.01")
+            )
+        )
+        record["class_average_percentage"] = str(
+            (sum(class_percentages) / len(class_percentages)).quantize(
+                Decimal("0.01")
+            )
+        )
+        record.pop("_sort_key")
+        history.append(record)
+    return history
+
+
 class ExaminationResultsView(APIView):
     def get(self, request):
         exam_id = request.query_params.get("examination")
@@ -886,6 +999,10 @@ class ExaminationResultsView(APIView):
             "examination": _exam_data(examination, user),
             "marks": results,
         }
+        if user.role == "STUDENT":
+            response["student_analytics"] = {
+                "history": _student_exam_history(user),
+            }
         if user.role != "STUDENT" and examination.include_rankings:
             visible_rankings = []
             if user.role == "ADMIN":
