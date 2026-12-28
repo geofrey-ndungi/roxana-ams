@@ -818,50 +818,70 @@
 }
 
 .td-page-size-label,
-.td-filter-wrap {
+.td-dashboard-filter-wrap {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #444746;
+  color: var(--td-muted);
   font-size: 0.62rem;
 }
 
-.td-page-size-label select {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  padding: 0 0.1rem;
-  font: inherit;
-  cursor: pointer;
+.td-dashboard-filter-wrap {
+  width: 170px;
+  min-width: 170px;
+  flex: none;
 }
 
-.td-filter-wrap {
-  position: relative;
-  min-width: 170px;
-  justify-content: space-between;
+.td-custom-dropdown {
+  min-width: 0;
+}
+
+.td-filter-dropdown .custom-dropdown-trigger {
   height: 30px;
   padding: 0 0.7rem;
-  border: 1px solid #c4c7c5;
+  border-color: var(--td-border);
   border-radius: 16px;
+  background: var(--td-card);
+  color: var(--td-text);
+  font-size: 0.62rem;
 }
 
-.td-filter {
-  appearance: none;
-  width: 100%;
+.td-page-size-dropdown {
+  width: 52px;
+}
+
+.td-page-size-dropdown .custom-dropdown-trigger {
+  height: 26px;
+  padding: 0 0.1rem;
   border: 0;
-  outline: 0;
-  padding-right: 1rem;
+  border-radius: 4px;
   background: transparent;
-  color: #444746;
-  font: inherit;
-  cursor: pointer;
+  color: var(--td-text);
+  font-size: 0.62rem;
 }
 
-.td-filter-wrap svg {
-  position: absolute;
-  right: 0.7rem;
-  pointer-events: none;
+.td-page-size-dropdown .custom-dropdown-menu {
+  right: 0;
+  left: auto;
+  min-width: 56px;
+}
+
+.td-custom-dropdown .custom-dropdown-menu {
+  border-color: var(--td-border);
+  background: var(--td-card);
+}
+
+.td-custom-dropdown .custom-dropdown-option {
+  color: var(--td-text);
+}
+
+.td-custom-dropdown .custom-dropdown-option:hover,
+.td-custom-dropdown .custom-dropdown-option.is-active {
+  background: var(--td-page);
+}
+
+.td-custom-dropdown .custom-dropdown-option.is-selected {
+  color: var(--td-dark);
 }
 
 .td-pagination {
@@ -1114,7 +1134,7 @@
     gap: 0.75rem;
   }
 
-  .td-filter-wrap {
+  .td-dashboard-filter-wrap {
     width: 100%;
   }
 

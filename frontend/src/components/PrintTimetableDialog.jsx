@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { X, Download, ExternalLink, ArrowLeft, Printer } from "lucide-react";
 import logo from "../assets/logo.png"; // the same logo file the sidebar uses
+import CustomDropdown from "./CustomDropdown";
 import "./PrintTimetableDialog.css";
 
 const STORAGE_KEY = "timetable-print-options";
@@ -202,35 +203,52 @@ function PrintTimetableDialog({
                 <div className="pd-section-title">What to print</div>
 
                 <div className="pd-field">
-                  <select value={scope} onChange={(e) => setScope(e.target.value)}>
-                    <option value="class">One class</option>
-                    <option value="allClasses">All classes (one page each)</option>
-                    <option value="teacher">One teacher</option>
-                    <option value="allTeachers">All teachers (one page each)</option>
-                  </select>
+                  <CustomDropdown
+                    label="What to print"
+                    value={scope}
+                    onChange={setScope}
+                    options={[
+                      { value: "class", label: "One class" },
+                      {
+                        value: "allClasses",
+                        label: "All classes (one page each)",
+                      },
+                      { value: "teacher", label: "One teacher" },
+                      {
+                        value: "allTeachers",
+                        label: "All teachers (one page each)",
+                      },
+                    ]}
+                  />
                 </div>
 
                 {scope === "class" && (
                   <div className="pd-field">
-                    <select value={classId} onChange={(e) => setClassId(e.target.value)}>
-                      {classes.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    <CustomDropdown
+                      label="Class to print"
+                      value={classId}
+                      onChange={setClassId}
+                      placeholder="No classes available"
+                      options={classes.map((schoolClass) => ({
+                        value: String(schoolClass.id),
+                        label: schoolClass.name,
+                      }))}
+                    />
                   </div>
                 )}
 
                 {scope === "teacher" && (
                   <div className="pd-field">
-                    <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
-                      {teachers.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
+                    <CustomDropdown
+                      label="Teacher to print"
+                      value={teacherId}
+                      onChange={setTeacherId}
+                      placeholder="No teachers available"
+                      options={teachers.map((teacher) => ({
+                        value: String(teacher.id),
+                        label: teacher.name,
+                      }))}
+                    />
                   </div>
                 )}
               </div>
@@ -309,39 +327,47 @@ function PrintTimetableDialog({
               <div className="pd-grid pd-grid-3">
                 <div className="pd-field">
                   <label htmlFor="pd-paper">Paper</label>
-                  <select
+                  <CustomDropdown
                     id="pd-paper"
+                    label="Paper"
                     value={options.paper}
-                    onChange={(e) => setOption("paper", e.target.value)}
-                  >
-                    <option value="a4">A4</option>
-                    <option value="a3">A3</option>
-                    <option value="letter">Letter</option>
-                  </select>
+                    onChange={(value) => setOption("paper", value)}
+                    options={[
+                      { value: "a4", label: "A4" },
+                      { value: "a3", label: "A3" },
+                      { value: "letter", label: "Letter" },
+                    ]}
+                  />
                 </div>
 
                 <div className="pd-field">
                   <label htmlFor="pd-orientation">Direction</label>
-                  <select
+                  <CustomDropdown
                     id="pd-orientation"
+                    label="Direction"
                     value={options.orientation}
-                    onChange={(e) => setOption("orientation", e.target.value)}
-                  >
-                    <option value="landscape">Landscape</option>
-                    <option value="portrait">Portrait</option>
-                  </select>
+                    onChange={(value) => setOption("orientation", value)}
+                    options={[
+                      { value: "landscape", label: "Landscape" },
+                      { value: "portrait", label: "Portrait" },
+                    ]}
+                  />
                 </div>
 
                 <div className="pd-field">
                   <label htmlFor="pd-colour">Colours</label>
-                  <select
+                  <CustomDropdown
                     id="pd-colour"
+                    label="Colours"
                     value={options.colour ? "colour" : "bw"}
-                    onChange={(e) => setOption("colour", e.target.value === "colour")}
-                  >
-                    <option value="colour">Colour</option>
-                    <option value="bw">Black and white</option>
-                  </select>
+                    onChange={(value) =>
+                      setOption("colour", value === "colour")
+                    }
+                    options={[
+                      { value: "colour", label: "Colour" },
+                      { value: "bw", label: "Black and white" },
+                    ]}
+                  />
                 </div>
               </div>
 

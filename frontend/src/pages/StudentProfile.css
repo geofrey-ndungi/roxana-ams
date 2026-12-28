@@ -321,11 +321,6 @@
   color: var(--muted);
 }
 
-.stat-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
 
 .dot-present { background: var(--present); }
 .dot-absent  { background: var(--absent); }
