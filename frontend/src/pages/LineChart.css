@@ -1,0 +1,28 @@
+/* Prefixed with .sea-dashboard so these win over the older chart rules. */
+.sea-dashboard .sea-chart-card { padding: 24px 28px; }
+.sea-dashboard .sea-chart-title { font-size: 17px; font-weight: 600; }
+.sea-dashboard .sea-legend {
+  justify-content: flex-end;
+  min-height: 20px;
+  margin-top: 4px;
+}
+.sea-dashboard .sea-legend i.is-student {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sea-accent);
+}
+.sea-dashboard .sea-band { fill: var(--sea-head); }
+.sea-dashboard .sea-rule { stroke: var(--sea-line); }
+.sea-dashboard .sea-level,
+.sea-dashboard .sea-end {
+  fill: var(--sea-muted);
+  font-size: 12px;
+}
+.sea-dashboard .sea-end.is-student {
+  fill: var(--sea-accent);
+  font-weight: 600;
+}
+.sea-dashboard .sea-line.is-student { stroke-width: 2.5; }
+.sea-dashboard .sea-line.is-average { stroke-dasharray: 4 4; }

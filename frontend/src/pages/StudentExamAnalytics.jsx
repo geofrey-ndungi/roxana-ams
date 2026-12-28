@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Download, Minus } from "lucide-react";
 import CustomDropdown from "../components/CustomDropdown";
 import "./StudentExamAnalytics.css";
+import LineChart from "./LineChart";
 
 const numericValue = (value) => {
   const parsed = Number(value);
@@ -29,12 +30,7 @@ const signed = (value) =>
 // Change MAX_POINTS to 8 if the school reports on the eight-level scale.
 const MAX_POINTS = 4;
 // Where each level begins. The chart shades one band per level.
-const LEVEL_ZONES = [
-  { code: "EE", from: 80, to: 100 },
-  { code: "ME", from: 60, to: 80 },
-  { code: "AE", from: 50, to: 60 },
-  { code: "BE", from: 0, to: 50 },
-];
+
 
 const levelCode = (grade) => String(grade || "").trim().toUpperCase().slice(0, 2);
 const levelFromMeanPoints = (value) => {
@@ -50,260 +46,8 @@ const EMPTY_MARKS = [];
 const EMPTY_HISTORY = [];
 const EMPTY_SUBJECTS = [];
 
-// ---------- Line chart (used for both charts on this page) ----------
-
-const CHART_W = 540;
-const CHART_H = 380;
-const CHART_TOP = 14;
-const CHART_BOTTOM = 66;
-
 const clip = (text, max) =>
   text && text.length > max ? `${text.slice(0, max - 1)}…` : text || "";
-
-// Turns points into a smooth curve that never overshoots the data.
-const smoothPath = (points) => {
-  const n = points.length;
-  if (n < 2) return "";
-  const slope = [];
-  const tangent = [];
-  for (let i = 0; i < n - 1; i += 1) {
-    slope[i] = (points[i + 1].y - points[i].y) / (points[i + 1].x - points[i].x);
-  }
-  tangent[0] = slope[0];
-  tangent[n - 1] = slope[n - 2];
-  for (let i = 1; i < n - 1; i += 1) {
-    tangent[i] =
-      slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2;
-  }
-  for (let i = 0; i < n - 1; i += 1) {
-    if (slope[i] === 0) {
-      tangent[i] = 0;
-      tangent[i + 1] = 0;
-      continue;
-    }
-    const a = tangent[i] / slope[i];
-    const b = tangent[i + 1] / slope[i];
-    const size = a * a + b * b;
-    if (size > 9) {
-      const k = 3 / Math.sqrt(size);
-      tangent[i] = k * a * slope[i];
-      tangent[i + 1] = k * b * slope[i];
-    }
-  }
-  let d = `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  for (let i = 0; i < n - 1; i += 1) {
-    const dx = (points[i + 1].x - points[i].x) / 3;
-    d += ` C${(points[i].x + dx).toFixed(1)} ${(points[i].y + tangent[i] * dx).toFixed(1)} ${(points[i + 1].x - dx).toFixed(1)} ${(points[i + 1].y - tangent[i + 1] * dx).toFixed(1)} ${points[i + 1].x.toFixed(1)} ${points[i + 1].y.toFixed(1)}`;
-  }
-  return d;
-};
-
-function LineChart({
-  id,
-  title,
-  youName,
-  you,
-  compare,
-  labels,
-  titles,
-  ariaLabel,
-}) {
-  const [picked, setPicked] = useState(null);
-  const count = you.length;
-  const active = picked !== null && picked < count ? picked : null;
-
-  const all = compare ? [...you, ...compare] : you;
-  const low = Math.max(0, Math.min(40, Math.floor((Math.min(...all) - 5) / 10) * 10));
-  const high = Math.max(...all) > 90 ? 100 : 95;
-  const yOf = (value) =>
-    CHART_TOP +
-    ((high - value) / (high - low)) * (CHART_H - CHART_TOP - CHART_BOTTOM);
-  const step = count > 1 ? (CHART_W - 72) / (count - 1) : CHART_W;
-  const xOf = (index) => (count > 1 ? 36 + index * step : CHART_W / 2);
-  const baseY = yOf(low);
-
-  const youPoints = you.map((value, index) => ({ x: xOf(index), y: yOf(value) }));
-  const comparePoints = compare
-    ? compare.map((value, index) => ({ x: xOf(index), y: yOf(value) }))
-    : null;
-  const youPath = smoothPath(youPoints);
-  const areaPath = youPath
-    ? `${youPath} L${youPoints[count - 1].x.toFixed(1)} ${baseY.toFixed(1)} L${youPoints[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`
-    : "";
-
-  const tipLeft =
-    active === null
-      ? 50
-      : Math.min(Math.max((xOf(active) / CHART_W) * 100, 20), 80);
-  const labelSize = count > 8 ? 10 : 12;
-
-  return (
-    <section className="sea-card sea-chart-card" aria-labelledby={`sea-${id}-title`}>
-      <div className="sea-chart-head">
-        <div>
-          <h2 id={`sea-${id}-title`}>{title}</h2>
-        </div>
-        <div className="sea-legend">
-          <span>
-            <i className="is-student" aria-hidden="true" />
-            {youName}
-          </span>
-          {compare && (
-            <span>
-              <i className="is-average" aria-hidden="true" />
-              Class average
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="sea-chart-wrap">
-        <svg
-          viewBox={`0 0 ${CHART_W} ${CHART_H}`}
-          role="group"
-          aria-label={ariaLabel}
-          onMouseLeave={() => setPicked(null)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setPicked(null);
-            }
-          }}
-        >
-          <defs>
-            <linearGradient id={`sea-fill-${id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" className="sea-fill-top" />
-              <stop offset="1" className="sea-fill-bottom" />
-            </linearGradient>
-          </defs>
-
-          {LEVEL_ZONES.map((zone) => {
-            const from = Math.max(zone.from, low);
-            const to = Math.min(zone.to, high);
-            if (from >= to) return null;
-            const top = yOf(to);
-            const height = yOf(from) - top;
-            return (
-              <g key={zone.code} className={`sea-zone is-${zone.code}`}>
-                <rect x="0" y={top} width={CHART_W} height={height} />
-                {height > 22 && (
-                  <text x="10" y={top + 17}>
-                    {zone.code}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-
-          {active !== null && (
-            <line
-              className="sea-guide"
-              x1={xOf(active)}
-              x2={xOf(active)}
-              y1={CHART_TOP}
-              y2={baseY}
-            />
-          )}
-          {areaPath && <path d={areaPath} fill={`url(#sea-fill-${id})`} />}
-          {comparePoints && (
-            <path className="sea-line is-average" d={smoothPath(comparePoints)} />
-          )}
-          {youPath && <path className="sea-line is-student" d={youPath} />}
-          {youPoints.map((point, index) => (
-            <circle
-              key={`d-${index}`}
-              className="sea-dot is-student"
-              cx={point.x}
-              cy={point.y}
-              r="2.75"
-            />
-          ))}
-          {comparePoints && active !== null && (
-            <circle
-              className="sea-dot-active is-average"
-              cx={comparePoints[active].x}
-              cy={comparePoints[active].y}
-              r="4"
-            />
-          )}
-          {active !== null && (
-            <circle
-              className="sea-dot-active is-student"
-              cx={youPoints[active].x}
-              cy={youPoints[active].y}
-              r="4"
-            />
-          )}
-
-          {labels.map((label, index) => (
-            <g
-              key={`l-${index}`}
-              className={`sea-xlabel ${
-                active !== null && index === active ? "is-active" : ""
-              }`}
-              style={{ fontSize: labelSize }}
-            >
-              <text x={xOf(index)} y={CHART_H - CHART_BOTTOM + 26} textAnchor="middle">
-                {label[0]}
-              </text>
-              <text
-                className="is-second"
-                x={xOf(index)}
-                y={CHART_H - CHART_BOTTOM + 44}
-                textAnchor="middle"
-              >
-                {label[1]}
-              </text>
-            </g>
-          ))}
-
-          {youPoints.map((point, index) => (
-            <rect
-              key={`h-${index}`}
-              className="sea-hit"
-              x={point.x - step / 2}
-              y="0"
-              width={step}
-              height={CHART_H}
-              role="button"
-              tabIndex={0}
-              aria-label={titles[index]}
-              onMouseEnter={() => setPicked(index)}
-              onFocus={() => setPicked(index)}
-              onClick={() => setPicked(index)}
-            />
-          ))}
-        </svg>
-
-        {active !== null && (
-          <div
-            className="sea-tip"
-            style={{ left: `${tipLeft}%` }}
-            role="tooltip"
-            aria-live="polite"
-          >
-            <p className="sea-tip-title">{titles[active]}</p>
-            <p className="sea-tip-row">
-              <span>
-                <i className="is-student" aria-hidden="true" />
-                {youName}
-              </span>
-              <b>{formatPercent(you[active])}</b>
-            </p>
-            {compare && (
-              <p className="sea-tip-row">
-                <span>
-                  <i className="is-average" aria-hidden="true" />
-                  Class average
-                </span>
-                <b>{formatPercent(compare[active])}</b>
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
 
 function Change({ value }) {
   if (value === null) return <span className="sea-change is-none">—</span>;
@@ -671,7 +415,7 @@ function StudentExamAnalytics({
                     <th scope="col">Score</th>
                     <th scope="col" className="level">Level</th>
                     <th scope="col">Points</th>
-                    <th scope="col">Since last exam</th>
+                    <th scope="col">Dev</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -703,6 +447,7 @@ function StudentExamAnalytics({
             {timeChart ? (
               <LineChart
                 id="time"
+                endLabels
                 title="Performance over time"
                 youName={firstName}
                 you={timeChart.you}
