@@ -384,7 +384,6 @@ function StudentProfile() {
                       <div className="stat-tile" key={tile.key}>
                         <div className="stat-tile-top">
                           <span>{tile.label}</span>
-                          <span className={`stat-dot ${tile.dot}`}></span>
                         </div>
                         <div>
                           <span className="stat-number">
