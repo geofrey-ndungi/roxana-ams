@@ -15,6 +15,7 @@ import {
 import api from "../api/axios";
 import Breadcrumbs from "../components/Breadcrumbs";
 import { StudentAvatar } from "../components/StudentCard";
+import StudentExamAnalytics from "./StudentExamAnalytics";
 import addIcon from "../assets/examinations/add.svg";
 import searchIcon from "../assets/examinations/search.svg";
 import "./Examinations.css";
@@ -1977,29 +1978,37 @@ function Examinations() {
         </main>
       ) : (
         <>
-      <header className="ex-header">
-        <h1>Examination results</h1>
-        {isAdmin && (
-          <button
-            type="button"
-            className="ex-button ex-new-button"
-            onClick={() => {
-              setError("");
-              setCreateDialogOpen(true);
-            }}
-          >
-            <img src={addIcon} alt="" />
-            New examination
-          </button>
-        )}
-      </header>
+      {!isStudent && (
+        <header className="ex-header">
+          <h1>Examination results</h1>
+          {isAdmin && (
+            <button
+              type="button"
+              className="ex-button ex-new-button"
+              onClick={() => {
+                setError("");
+                setCreateDialogOpen(true);
+              }}
+            >
+              <img src={addIcon} alt="" />
+              New examination
+            </button>
+          )}
+        </header>
+      )}
 
       {error && !createDialogOpen && (
         <div className="ex-alert ex-alert-error" role="alert">{error}</div>
       )}
       {notice && <div className="ex-alert ex-alert-success" role="status">{notice}</div>}
 
-      {selectedExam && (
+      {isStudent && (
+        <Breadcrumbs
+          items={[{ label: "Student Analysis", current: true }]}
+        />
+      )}
+
+      {selectedExam && !isStudent && (
         <section className="ex-exam-selection">
           <label className="ex-select-label">
             <span>Examination</span>
@@ -2027,6 +2036,26 @@ function Examinations() {
             <span>{selectedExam.term_label}</span>
           </div>
         </section>
+      )}
+
+      {isStudent && (selectedExam || examinationsLoading) && (
+        <StudentExamAnalytics
+          examinations={examinations}
+          selectedExam={selectedExam}
+          selectedId={selectedId}
+          result={visibleResults}
+          loading={
+            examinationsLoading ||
+            (resultsExamId !== String(selectedId) && !error)
+          }
+          onExamChange={(value) => {
+            setSelectedIdState(value);
+            setSubjectId("");
+            setMarkSubjectId(null);
+            setStudentSearch("");
+            setError("");
+          }}
+        />
       )}
 
       {isAdmin && selectedExam && (
@@ -2190,7 +2219,7 @@ function Examinations() {
         </p>
       )}
 
-      {visibleResults && (
+      {visibleResults && !isStudent && (
         <section className="ex-card ex-results-card">
           <div className="ex-results-toolbar">
             <div className="ex-results-title">
@@ -2296,7 +2325,7 @@ function Examinations() {
         </section>
       )}
 
-      {!selectedExam && !isAdmin && (
+      {!selectedExam && !isAdmin && !examinationsLoading && !error && (
         <section className="ex-empty">
           <h2>No examinations yet</h2>
           <p>
