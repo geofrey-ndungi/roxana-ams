@@ -1,44 +1,22 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   Bell,
+  ChevronRight,
+  LogOut,
   Menu,
   Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings2,
   ShieldCheck,
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import logo from "../assets/logo2.jpg";
-import collapseIcon from "../assets/sidebar/collapse.svg";
-import dashboardIcon from "../assets/sidebar/dashboard.svg";
-import studentsIcon from "../assets/sidebar/students.svg";
-import teachersIcon from "../assets/sidebar/teachers.svg";
-import classesIcon from "../assets/sidebar/classes.svg";
-import subjectsIcon from "../assets/sidebar/subjects.svg";
-import academicYearsIcon from "../assets/sidebar/academic-years.svg";
-import attendanceIcon from "../assets/sidebar/attendance.svg";
-import timetableIcon from "../assets/sidebar/timetable.svg";
-import examinationsIcon from "../assets/sidebar/examinations.svg";
-import expandExaminationsIcon from "../assets/sidebar/expand-examinations.svg";
-import messagesIcon from "../assets/sidebar/messages.svg";
-import settingsIcon from "../assets/sidebar/settings.svg";
-import accountAvatar from "../assets/sidebar/account-avatar.svg";
-import signOutIcon from "../assets/sidebar/sign-out.svg";
+import "@fontsource/playfair-display/latin-700.css";
+import logo from "../assets/logo.png";
 import AppearanceDialog from "./AppearanceDialog";
 import "./Sidebar.css";
-
-const iconByLabel = {
-  Dashboard: dashboardIcon,
-  Students: studentsIcon,
-  Teachers: teachersIcon,
-  Classes: classesIcon,
-  Subjects: subjectsIcon,
-  "Academic years": academicYearsIcon,
-  Attendance: attendanceIcon,
-  Timetable: timetableIcon,
-  Examinations: examinationsIcon,
-  Messages: messagesIcon,
-};
 
 const settingsOptions = [
   { label: "Notifications", Icon: Bell },
@@ -46,6 +24,9 @@ const settingsOptions = [
   { label: "Grading Configuration", Icon: SlidersHorizontal },
   { label: "Appearance", Icon: Palette },
 ];
+
+const COLLAPSED_KEY = "roxana-sidebar-collapsed";
+const TOOLTIP_DELAY = 250;
 
 function Sidebar({
   user,
@@ -57,7 +38,9 @@ function Sidebar({
   onThemeChange,
   onLogout,
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem(COLLAPSED_KEY) === "true",
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
@@ -66,8 +49,93 @@ function Sidebar({
   const settingsButtonRef = useRef(null);
   const location = useLocation();
   const [examinationsOpen, setExaminationsOpen] = useState(null);
-  const isExaminationsOpen =
-    examinationsOpen ?? location.pathname.startsWith("/examinations/");
+  const inExaminations = location.pathname.startsWith("/examinations/");
+  const isExaminationsOpen = examinationsOpen ?? inExaminations;
+  const [tooltip, setTooltip] = useState({ label: "", top: 0, open: false });
+  const tooltipTimer = useRef(null);
+  const navRef = useRef(null);
+  const indicatorRef = useRef(null);
+  const menuButtonRef = useRef(null);
+
+  useEffect(() => {
+    localStorage.setItem(COLLAPSED_KEY, String(collapsed));
+  }, [collapsed]);
+
+  useEffect(() => () => clearTimeout(tooltipTimer.current), []);
+
+  // Slide one shared highlight to the current page's row.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const indicator = indicatorRef.current;
+
+    const place = () => {
+      const target =
+        nav.querySelector('[data-current="true"]') ??
+        nav.querySelector('[aria-current="page"]');
+      if (!target) {
+        delete indicator.dataset.placed;
+        return;
+      }
+      indicator.classList.toggle(
+        "is-child",
+        target.classList.contains("nav-child"),
+      );
+      indicator.style.height = `${target.offsetHeight}px`;
+      indicator.style.transform = `translateY(${target.offsetTop}px)`;
+      if (!indicator.dataset.placed) {
+        // Commit the first position before transitions turn on, so the
+        // highlight doesn't fly in from the top of the list.
+        void indicator.offsetHeight;
+        indicator.dataset.placed = "true";
+      }
+    };
+
+    place();
+    // Row heights differ between the desktop and mobile layouts.
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [location.pathname, isExaminationsOpen, mainItems, schoolItems]);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
+
+  const hideTooltip = () => {
+    clearTimeout(tooltipTimer.current);
+    setTooltip((current) =>
+      current.open ? { ...current, open: false } : current,
+    );
+  };
+
+  // Collapsed rows show only an icon, so name them on hover and focus.
+  const showTooltip = (event) => {
+    if (!collapsed || event.pointerType === "touch") return;
+    const row = event.target.closest("[data-tooltip]");
+    if (!row) {
+      hideTooltip();
+      return;
+    }
+    const rect = row.getBoundingClientRect();
+    const next = {
+      label: row.dataset.tooltip,
+      top: rect.top + rect.height / 2,
+      open: true,
+    };
+    clearTimeout(tooltipTimer.current);
+    // Once one is showing, its neighbours appear without the delay.
+    if (tooltip.open || event.type === "focus") setTooltip(next);
+    else tooltipTimer.current = setTimeout(() => setTooltip(next), TOOLTIP_DELAY);
+  };
 
   useEffect(() => {
     if (!settingsOpen) return undefined;
@@ -126,44 +194,44 @@ function Sidebar({
     return (first + last).toUpperCase();
   };
 
-  const renderIcon = (item, className = "nav-icon") => {
-    const asset = iconByLabel[item.label];
-    if (asset) {
-      return <img className={className} src={asset} alt="" aria-hidden="true" />;
-    }
-
-    const Icon = item.icon;
-    return <Icon className={className} size={20} strokeWidth={1.75} aria-hidden="true" />;
-  };
+  const renderIcon = ({ icon: Icon }) => (
+    <Icon className="nav-icon" size={18} strokeWidth={1.75} aria-hidden="true" />
+  );
 
   const renderItem = (item) => {
     if (item.children) {
       return (
-        <div className="nav-group" key={item.label}>
+        <div
+          className={`nav-group ${isExaminationsOpen ? "open" : ""}`}
+          key={item.label}
+        >
           <button
             type="button"
-            className={`nav-item nav-group-toggle ${
-              location.pathname.startsWith("/examinations/") ? "active" : ""
+            className={`nav-item ${inExaminations ? "within" : ""} ${
+              inExaminations && !isExaminationsOpen ? "active" : ""
             }`}
+            data-tooltip={item.label}
+            data-current={inExaminations && !isExaminationsOpen}
             aria-expanded={isExaminationsOpen}
+            aria-controls="sidebar-examinations"
             onClick={() => setExaminationsOpen(!isExaminationsOpen)}
           >
             {renderIcon(item)}
             <span className="sidebar-label">{item.label}</span>
-            <img
-              className={`nav-group-chevron ${isExaminationsOpen ? "open" : ""}`}
-              src={expandExaminationsIcon}
-              alt=""
+            <ChevronRight
+              className="nav-group-chevron"
+              size={15}
+              strokeWidth={2}
               aria-hidden="true"
             />
           </button>
-          {isExaminationsOpen && (
+          <div id="sidebar-examinations" className="nav-group-panel">
             <div className="nav-group-children">
               {item.children.map((child) => (
                 <NavLink
                   key={child.label}
                   to={child.to}
-                  title={child.label}
+                  data-tooltip={child.label}
                   className={({ isActive }) =>
                     `nav-item nav-child ${isActive ? "active" : ""}`
                   }
@@ -174,7 +242,7 @@ function Sidebar({
                 </NavLink>
               ))}
             </div>
-          )}
+          </div>
         </div>
       );
     }
@@ -184,12 +252,12 @@ function Sidebar({
         <span
           key={item.label}
           className="nav-item nav-item-soon"
-          title={`${item.label} (coming soon)`}
+          data-tooltip={`${item.label} (coming soon)`}
           aria-disabled="true"
         >
           {renderIcon(item)}
           <span className="sidebar-label">{item.label}</span>
-          <span className="soon-pill">Soon</span>
+          <span className="soon-tag">Soon</span>
         </span>
       );
     }
@@ -198,7 +266,7 @@ function Sidebar({
       <NavLink
         key={item.label}
         to={item.to}
-        title={item.label}
+        data-tooltip={item.label}
         className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
         onClick={() => setMobileOpen(false)}
       >
@@ -218,7 +286,9 @@ function Sidebar({
       return (
         <Fragment key={item.label}>
           {showSection && (
-            <div className="sidebar-section">{item.section}</div>
+            <div className="sidebar-section">
+              <span>{item.section}</span>
+            </div>
           )}
           {renderItem(item)}
         </Fragment>
@@ -228,7 +298,13 @@ function Sidebar({
 
   const renderBrand = () => (
     <div className="sidebar-brand">
-      <img src={logo} alt="Roxana School" />
+      <span className="sidebar-crest">
+        <img src={logo} alt="" />
+      </span>
+      <span className="sidebar-wordmark sidebar-label">
+        <strong>Roxana</strong>
+        <span>School</span>
+      </span>
     </div>
   );
 
@@ -237,6 +313,7 @@ function Sidebar({
       <div className="mobile-topbar">
         {renderBrand()}
         <button
+          ref={menuButtonRef}
           type="button"
           className="mobile-menu-btn"
           onClick={() => setMobileOpen(true)}
@@ -259,6 +336,13 @@ function Sidebar({
           mobileOpen ? "mobile-open" : ""
         }`}
         aria-label="Main navigation"
+        onPointerOver={showTooltip}
+        onPointerLeave={hideTooltip}
+        onFocus={(event) => {
+          if (event.target.matches(":focus-visible")) showTooltip(event);
+        }}
+        onBlur={hideTooltip}
+        onClick={hideTooltip}
       >
         <div className="sidebar-logo">
           {renderBrand()}
@@ -266,10 +350,15 @@ function Sidebar({
             type="button"
             className="sidebar-toggle"
             onClick={() => setCollapsed(!collapsed)}
-            aria-label="Collapse or expand the sidebar"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
+            data-tooltip="Expand sidebar"
           >
-            <img src={collapseIcon} alt="" aria-hidden="true" />
+            {collapsed ? (
+              <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
@@ -281,29 +370,40 @@ function Sidebar({
           </button>
         </div>
 
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" ref={navRef} onScroll={hideTooltip}>
+          <span
+            className="nav-indicator"
+            ref={indicatorRef}
+            aria-hidden="true"
+          />
           {renderGroupedItems(mainItems)}
           {schoolItems.length > 0 && (
             <>
-              <div className="sidebar-section">{sectionTitle}</div>
+              <div className="sidebar-section">
+                <span>{sectionTitle}</span>
+              </div>
               {schoolItems.map((item) => renderItem(item))}
             </>
           )}
         </nav>
 
         <div className="sidebar-utilities">
-          <div className="sidebar-divider" />
           <div className="sidebar-settings-wrap" ref={settingsRef}>
             <button
               ref={settingsButtonRef}
               type="button"
-              className={`sidebar-settings ${settingsOpen ? "open" : ""}`}
-              title="Settings"
+              className={`nav-item sidebar-settings ${settingsOpen ? "open" : ""}`}
+              data-tooltip="Settings"
               aria-expanded={settingsOpen}
               aria-controls="sidebar-settings-popover"
               onClick={() => setSettingsOpen((open) => !open)}
             >
-              <img src={settingsIcon} alt="" aria-hidden="true" />
+              <Settings2
+                className="nav-icon"
+                size={18}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               <span className="sidebar-label">Settings</span>
             </button>
             <div
@@ -335,10 +435,22 @@ function Sidebar({
                   </span>
                 </button>
               ))}
+              {/* The collapsed footer has no room for the log out button */}
+              {collapsed && (
+                <button
+                  type="button"
+                  className="settings-option settings-logout"
+                  onClick={onLogout}
+                >
+                  <span className="settings-option-label">
+                    <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Log out</span>
+                  </span>
+                </button>
+              )}
             </div>
           </div>
-          <div className="sidebar-divider" />
-          <div className="sidebar-user">
+          <div className="sidebar-user" data-tooltip={user?.full_name}>
             <div className="sidebar-user-info">
               {user?.photo ? (
                 <img
@@ -348,8 +460,7 @@ function Sidebar({
                 />
               ) : (
                 <span className="sidebar-avatar">
-                  <img src={accountAvatar} alt="" aria-hidden="true" />
-                  <span>{getInitials(user?.full_name)}</span>
+                  {getInitials(user?.full_name)}
                 </span>
               )}
               <span className="sidebar-user-text sidebar-label">
@@ -357,7 +468,6 @@ function Sidebar({
                 <span className="sidebar-user-class">{subtitle}</span>
               </span>
             </div>
-
             <button
               type="button"
               className="sidebar-logout"
@@ -365,10 +475,18 @@ function Sidebar({
               title="Log out"
               aria-label="Log out"
             >
-              <img src={signOutIcon} alt="" aria-hidden="true" />
+              <LogOut size={17} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </div>
+
+        <span
+          className={`sidebar-tooltip ${collapsed && tooltip.open ? "open" : ""}`}
+          style={{ top: tooltip.top }}
+          aria-hidden="true"
+        >
+          {tooltip.label}
+        </span>
       </aside>
       {appearanceOpen && (
         <AppearanceDialog
