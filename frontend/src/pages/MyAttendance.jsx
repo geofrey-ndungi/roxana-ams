@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import api from "../api/axios";
+import Breadcrumbs from "../components/Breadcrumbs";
 import { formatMonthDay, plural } from "../utils/format";
 import "./MyAttendance.css";
 
@@ -12,10 +13,10 @@ const statusInfo = {
 };
 
 const statTiles = [
-  { key: "PRESENT", label: "Present", dot: "sa-dot-present" },
-  { key: "ABSENT", label: "Absent", dot: "sa-dot-absent" },
-  { key: "LATE", label: "Late", dot: "sa-dot-late" },
-  { key: "EXCUSED", label: "Excused", dot: "sa-dot-excused" },
+  { key: "PRESENT", label: "Present" },
+  { key: "ABSENT", label: "Absent" },
+  { key: "LATE", label: "Late" },
+  { key: "EXCUSED", label: "Excused" },
 ];
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -27,7 +28,10 @@ const pad = (n) => String(n).padStart(2, "0");
 function PageShell({ children }) {
   return (
     <div className="sa-bg">
-      <div className="sa-page">{children}</div>
+      <div className="sa-page">
+        <Breadcrumbs items={[{ label: "My attendance", current: true }]} />
+        {children}
+      </div>
     </div>
   );
 }
@@ -168,13 +172,10 @@ function MyAttendance() {
 
             {statTiles.map((tile) => (
               <div className="sa-stat" key={tile.key}>
-                <div className="sa-stat-label">
-                  <span className={`sa-dot ${tile.dot}`}></span>
-                  {tile.label}
-                </div>
-                <div className="sa-stat-value">{totals[tile.key]}</div>
-                <div className="sa-stat-caption">
-                  {totals[tile.key] === 1 ? "day" : "days"}
+                <div className="sa-stat-label">{tile.label}</div>
+                <div className="sa-stat-value">
+                  {totals[tile.key]}
+                  <small>{totals[tile.key] === 1 ? "day" : "days"}</small>
                 </div>
               </div>
             ))}
@@ -239,6 +240,11 @@ function MyAttendance() {
                   <div className={classes.join(" ")} key={key} title={hoverText}>
                     <span className="sa-day-number">{day}</span>
                     {info && <span className="sa-day-label">{info.label}</span>}
+                    {info && (
+                      <span className="sa-day-short" aria-hidden="true">
+                        {info.label[0]}
+                      </span>
+                    )}
                   </div>
                 );
               })}
