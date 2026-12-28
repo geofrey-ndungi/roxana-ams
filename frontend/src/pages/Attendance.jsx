@@ -455,12 +455,6 @@ function Attendance() {
             </button>
           </div>
         </div>
-
-        <p className="at-note">
-          <Info size={14} strokeWidth={1.75} />
-          Attendance is recorded for the selected date. Review your selections
-          before saving.
-        </p>
       </div>
     </div>
   );
