@@ -1,6 +1,7 @@
 from datetime import date, time
 
 from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import Guardian, User
@@ -703,3 +704,81 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertTrue(
             all(row["type"] == "SUBJECT" for row in science_results.data["rankings"])
         )
+
+    def test_exam_analytics_lists_students_and_deviation_from_previous_exam(self):
+        self.school_class.class_teacher = self.math_teacher
+        self.school_class.save(update_fields=["class_teacher"])
+
+        def release_exam(title, scores, released=True):
+            exam = Examination.objects.create(
+                title=title,
+                term=self.term,
+                school_class=self.school_class,
+                created_by=self.admin,
+                released_at=timezone.now() if released else None,
+            )
+            for subject, teacher, max_score, marks in scores:
+                exam_subject = ExaminationSubject.objects.create(
+                    examination=exam, subject=subject, teacher=teacher, max_score=max_score
+                )
+                for enrollment, score in marks:
+                    ExaminationMark.objects.create(
+                        examination_subject=exam_subject, enrollment=enrollment, score=score
+                    )
+            return exam
+
+        one, two = self.enrollment_one, self.enrollment_two
+        self.student_one.photo = "photos/student-one.jpg"
+        self.student_one.save(update_fields=["photo"])
+        first = release_exam(
+            "First",
+            [
+                (self.math, self.math_teacher, 100, [(one, 60)]),
+                (self.science, self.science_teacher, 50, [(one, 40)]),
+            ],
+        )
+        release_exam(
+            "Not released", [(self.math, self.math_teacher, 100, [(one, 1)])], released=False
+        )
+        second = release_exam(
+            "Second",
+            [
+                (self.math, self.math_teacher, 100, [(one, 70), (two, 50)]),
+                (self.science, self.science_teacher, 50, [(one, 45)]),
+            ],
+        )
+
+        def students_seen_by(user, exam):
+            self.client.force_authenticate(user)
+            response = self.client.get(
+                "/api/examination-analytics/", {"examination": exam.id}
+            )
+            self.assertEqual(response.status_code, 200)
+            return response.data, {row["id"]: row for row in response.data["students"]}
+
+        # The class teacher sees every learning area.
+        data, students = students_seen_by(self.math_teacher, second)
+        self.assertEqual(
+            students[one.id]["marks"], {self.math.id: 70.0, self.science.id: 90.0}
+        )
+        self.assertEqual(set(students[one.id]["grades"]), {self.math.id, self.science.id})
+        self.assertTrue(students[one.id]["photo"].endswith("photos/student-one.jpg"))
+        self.assertIsNone(students[two.id]["photo"])
+        self.assertEqual(students[one.id]["total"], 160.0)
+        self.assertEqual(students[one.id]["mean"], 80.0)
+        self.assertEqual(students[one.id]["deviation"], 10.0)
+        self.assertEqual(students[two.id]["marks"], {self.math.id: 50.0})
+        self.assertIsNone(students[two.id]["deviation"])
+        self.assertEqual(data["subjects"][0]["previous_average_percentage"], 60.0)
+
+        # Another subject teacher sees only their own.
+        data, students = students_seen_by(self.science_teacher, second)
+        self.assertEqual([row["name"] for row in data["subjects"]], ["Science"])
+        self.assertEqual(students[one.id]["marks"], {self.science.id: 90.0})
+        self.assertEqual(students[one.id]["total"], 90.0)
+        self.assertEqual(students[one.id]["deviation"], 10.0)
+        self.assertIsNone(students[two.id]["total"])
+
+        # Nothing to compare the first exam with.
+        _, students = students_seen_by(self.math_teacher, first)
+        self.assertIsNone(students[one.id]["deviation"])
