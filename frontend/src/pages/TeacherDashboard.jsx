@@ -7,11 +7,11 @@ import {
   CircleCheck,
   DoorOpen,
   RotateCw,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import api from "../api/axios";
+import CustomDropdown from "../components/CustomDropdown";
 import "./TeacherDashboard.css";
 
 // One place that describes each status: its label, chip colour,
@@ -843,25 +843,26 @@ function TeacherDashboard() {
               <h2 className="td-card-title">Student register</h2>
               <span className="td-count">{students.length}</span>
             </div>
-            <label className="td-filter-wrap">
+            <div className="td-dashboard-filter-wrap">
               <span className="td-visually-hidden">Filter students by attendance status</span>
-              <select
-                className="td-filter"
+              <CustomDropdown
+                className="td-custom-dropdown td-filter-dropdown"
+                label="Filter students by attendance status"
                 value={registerFilter}
-                onChange={(event) => {
-                  setRegisterFilter(event.target.value);
+                onChange={(value) => {
+                  setRegisterFilter(value);
                   setCurrentPage(0);
                 }}
-              >
-                <option value="ALL">All students · Today</option>
-                <option value="PRESENT">Present</option>
-                <option value="ABSENT">Absent</option>
-                <option value="LATE">Late</option>
-                <option value="EXCUSED">Excused</option>
-                <option value="NOT_MARKED">Not marked</option>
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
-            </label>
+                options={[
+                  { value: "ALL", label: "All students · Today" },
+                  { value: "PRESENT", label: "Present" },
+                  { value: "ABSENT", label: "Absent" },
+                  { value: "LATE", label: "Late" },
+                  { value: "EXCUSED", label: "Excused" },
+                  { value: "NOT_MARKED", label: "Not marked" },
+                ]}
+              />
+            </div>
           </div>
 
           {students.length === 0 ? (
@@ -930,21 +931,23 @@ function TeacherDashboard() {
           )}
 
           <div className="td-table-foot">
-            <label className="td-page-size-label">
-              Rows per page
-              <select
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
+            <div className="td-page-size-label">
+              <span>Rows per page</span>
+              <CustomDropdown
+                className="td-custom-dropdown td-page-size-dropdown"
+                label="Rows per page"
+                value={String(pageSize)}
+                onChange={(value) => {
+                  setPageSize(Number(value));
                   setCurrentPage(0);
                 }}
-                aria-label="Rows per page"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-              </select>
-            </label>
+                options={[
+                  { value: "5", label: "5" },
+                  { value: "10", label: "10" },
+                  { value: "25", label: "25" },
+                ]}
+              />
+            </div>
             <span>{shownFrom}–{shownTo} of {filteredStudents.length}</span>
             <div className="td-pagination">
               <button
