@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
-import { Printer, X, Trash2 } from "lucide-react";
 import CustomDropdown from "../../components/CustomDropdown";
+import Dialog from "../../components/Dialog";
 import PrintTimetableDialog from "./PrintTimetableDialog";
 import TimetableCalendar from "./TimetableCalendar";
-import { DAYS, timeLabel } from "./timetable";
+import { DAYS, placeLabel, timeLabel } from "./timetable";
 import api from "../../api/axios";
 import "./Timetable.css";
 
@@ -46,15 +46,6 @@ function LessonEditor({
   const [error, setError] = useState("");
 
   const dayLabel = DAYS.find((d) => d.value === day).label;
-
-  // Escape closes the dialog
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const handleSave = async () => {
     if (!subjectId || !teacherId) {
@@ -111,35 +102,45 @@ function LessonEditor({
   };
 
   return (
-    <div className="tt-overlay" onClick={onClose}>
-      <div
-        className="tt-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${dayLabel}, ${period.name}`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="tt-dialog-head">
-          <div>
-            <h2 className="tt-dialog-title">
-              {dayLabel} · {period.name}
-            </h2>
-            <p className="tt-muted">
-              {className} · {timeLabel(period.start_time)} to{" "}
-              {timeLabel(period.end_time)}
-            </p>
-          </div>
+    <Dialog
+      title={`${dayLabel}, ${period.name}`}
+      subtitle={`${className}, ${timeLabel(period.start_time)} to ${timeLabel(period.end_time)}`}
+      canClose={!saving}
+      onClose={onClose}
+      footer={
+        <>
+          {lesson && (
+            <button
+              type="button"
+              className="ui-button is-danger is-start"
+              onClick={handleClear}
+              disabled={saving}
+            >
+              Clear lesson
+            </button>
+          )}
           <button
             type="button"
-            className="tt-icon-btn"
+            className="ui-button"
             onClick={onClose}
-            aria-label="Close"
+            disabled={saving}
           >
-            <X size={18} strokeWidth={1.75} />
+            Cancel
           </button>
-        </div>
-
-        <div className="tt-field">
+          <button
+            type="button"
+            className="ui-button is-primary"
+            onClick={handleSave}
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </>
+      }
+    >
+      <div className="dialog-fields">
+        <div className="ui-label">
           <label htmlFor="tt-subject">Subject</label>
           <CustomDropdown
             id="tt-subject"
@@ -156,25 +157,25 @@ function LessonEditor({
         </div>
 
         {nextPeriod && (
-          <div className="tt-field tt-double-field">
-            <label className="tt-checkbox">
+          <>
+            <label className="ui-check">
               <input
                 type="checkbox"
                 checked={isDouble}
                 onChange={(event) => setIsDouble(event.target.checked)}
                 disabled={saving || (nextPeriodOccupied && !isDouble)}
               />
-              <span>Double lesson through {nextPeriod.name}</span>
+              Double lesson, until {timeLabel(nextPeriod.end_time)}
             </label>
-            <p className="tt-hint">
-              {nextPeriodOccupied
-                ? "The next period is already assigned to this class."
-                : `Extends to ${timeLabel(nextPeriod.end_time)}. No break is between these periods.`}
-            </p>
-          </div>
+            {nextPeriodOccupied && (
+              <p className="tt-hint">
+                {nextPeriod.name} already has a lesson for this class.
+              </p>
+            )}
+          </>
         )}
 
-        <div className="tt-field">
+        <div className="ui-label">
           <label htmlFor="tt-teacher">Teacher</label>
           <CustomDropdown
             id="tt-teacher"
@@ -201,65 +202,29 @@ function LessonEditor({
           />
         </div>
 
-        <div className="tt-field">
-          <label htmlFor="tt-room">Room (optional)</label>
+        <label className="ui-label">
+          Room (optional)
           <input
-            id="tt-room"
             type="text"
+            className="ui-field"
             maxLength={50}
-            placeholder="e.g. Room 3"
+            placeholder="Room 3"
             value={room}
             onChange={(e) => setRoom(e.target.value)}
           />
-        </div>
+        </label>
 
-        {error && <p className="tt-error">{error}</p>}
-
-        <div className="tt-dialog-actions">
-          {lesson ? (
-            <button
-              type="button"
-              className="tt-btn tt-btn-danger"
-              onClick={handleClear}
-              disabled={saving}
-            >
-              <Trash2 size={15} strokeWidth={1.75} />
-              Clear lesson
-            </button>
-          ) : (
-            <span></span>
-          )}
-
-          <div className="tt-dialog-right">
-            <button
-              type="button"
-              className="tt-btn tt-btn-light"
-              onClick={onClose}
-              disabled={saving}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="tt-btn tt-btn-dark"
-              onClick={handleSave}
-              disabled={saving}
-            >
-              {saving ? "Saving..." : "Save lesson"}
-            </button>
-          </div>
-        </div>
+        {error && (
+          <p className="ui-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
 function Timetable() {
-
-  
-
-  
-
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
 
@@ -352,9 +317,9 @@ function Timetable() {
 
   if (setupError) {
     return (
-      <div className="tt-bg">
-        <div className="tt-page">
-          <p className="tt-error">{setupError}</p>
+      <div className="ui-page">
+        <div className="ui-message" role="alert">
+          <h2>{setupError}</h2>
         </div>
       </div>
     );
@@ -362,12 +327,11 @@ function Timetable() {
 
   if (!setup) {
     return (
-      <div className="tt-bg">
-        <div className="tt-page">
-          <div className="tt-card tt-skeleton">
-            <div className="tt-skel" style={{ height: 420 }}></div>
-          </div>
+      <div className="ui-page" role="status" aria-label="Loading timetable">
+        <div className="ui-header">
+          <span className="ui-bone is-title" />
         </div>
+        <span className="ui-bone is-card" style={{ "--height": "560px" }} />
       </div>
     );
   }
@@ -408,10 +372,6 @@ function Timetable() {
     return busy;
   };
 
-  const totalSlots = DAYS.length * lessonPeriods.length;
-
-
-
   // Things the admin still has to create before a timetable is possible
   const missing = [];
   if (terms.length === 0) missing.push("a term");
@@ -443,90 +403,78 @@ function Timetable() {
   };
 
   return (
-    <div className="tt-bg">
-      <div className="tt-page">
-        <div className="tt-top">
-          <div>
-            <h1 className="tt-title">Timetable</h1>
-          </div>
-
-          {canShowGrid && (
-            <div className="tt-controls">
-              <div className="tt-control">
-                <label htmlFor="tt-term">Term</label>
-                <CustomDropdown
-                  id="tt-term"
-                  label="Term"
-                  value={termId ?? ""}
-                  onChange={(value) => setTermId(Number(value))}
-                  options={terms.map((term) => ({
-                    value: String(term.id),
-                    label: `${prettyTermName(term.name)}${
-                      yearById[term.academic_year]
-                        ? ` ${yearById[term.academic_year]}`
-                        : ""
-                    }`,
-                  }))}
-                />
-              </div>
-
-              <div className="tt-control">
-                <label htmlFor="tt-class">Class</label>
-                <CustomDropdown
-                  id="tt-class"
-                  label="Class"
-                  value={classId ?? ""}
-                  onChange={(value) => setClassId(Number(value))}
-                  options={classes.map((schoolClass) => ({
-                    value: String(schoolClass.id),
-                    label: schoolClass.name,
-                  }))}
-                />
-              </div>
-              <button
-                type="button"
-                className="tt-btn tt-btn-light"
-                onClick={() => setPrinting(true)}
-              >
-                <Printer size={16} strokeWidth={1.75} />
-                Print / PDF
-              </button>
-            </div>
-          )}
+    <div className="ui-page ui-enter">
+      <header className="ui-header">
+        <div>
+          <h1 className="ui-title">Timetable</h1>
         </div>
-
-        {missing.length > 0 && (
-          <div className="tt-banner">
-            <strong>Before you can build a timetable you also need:</strong>{" "}
-            {missing.join(", ")}.{" "}
-            <a href={ADMIN_URL} target="_blank" rel="noreferrer">
-              Open Django admin
-            </a>
-            .
-          </div>
-        )}
-
-        {lessonsError && <p className="tt-error">{lessonsError}</p>}
-
         {canShowGrid && (
-          <div className={`tt-card ${lessonsLoading ? "tt-loading" : ""}`}>
-            <div className="tt-summary">
-              <span className="tt-strong">{classById[classId]?.name}</span>
+          <div className="ui-actions">
+            <div className="tt-picker">
+              <CustomDropdown
+                label="Term"
+                value={termId ?? ""}
+                onChange={(value) => setTermId(Number(value))}
+                options={terms.map((term) => ({
+                  value: String(term.id),
+                  label: `${prettyTermName(term.name)}${
+                    yearById[term.academic_year]
+                      ? ` ${yearById[term.academic_year]}`
+                      : ""
+                  }`,
+                }))}
+              />
             </div>
-
-            <TimetableCalendar
-              periods={periods}
-              lessons={classLessons}
-              metaFor={(lesson) =>
-                lesson.teacher_name + (lesson.room ? ` · ${lesson.room}` : "")
-              }
-              onSlotClick={(day, period, lesson) =>
-                setEditing({ day, period, lesson })
-              }
-            />
+            <div className="tt-picker">
+              <CustomDropdown
+                label="Class"
+                value={classId ?? ""}
+                onChange={(value) => setClassId(Number(value))}
+                options={classes.map((schoolClass) => ({
+                  value: String(schoolClass.id),
+                  label: schoolClass.name,
+                }))}
+              />
+            </div>
+            <button
+              type="button"
+              className="ui-button"
+              onClick={() => setPrinting(true)}
+            >
+              Print
+            </button>
           </div>
         )}
-      </div>
+      </header>
+
+      {missing.length > 0 && (
+        <div className="ui-message tt-notice">
+          <h2>The timetable needs a few things first</h2>
+          <p>Add {missing.join(", ")}.</p>
+          <a className="ui-button" href={ADMIN_URL} target="_blank" rel="noreferrer">
+            Open Django admin
+          </a>
+        </div>
+      )}
+
+      {lessonsError && (
+        <p className="ui-error tt-notice" role="alert">
+          {lessonsError}
+        </p>
+      )}
+
+      {canShowGrid && (
+        <section className={`ui-card tt-card ${lessonsLoading ? "is-loading" : ""}`}>
+          <TimetableCalendar
+            periods={periods}
+            lessons={classLessons}
+            metaFor={(lesson) => placeLabel(lesson.teacher_name, lesson)}
+            onSlotClick={(day, period, lesson) =>
+              setEditing({ day, period, lesson })
+            }
+          />
+        </section>
+      )}
 
       {editing && (
         <LessonEditor
@@ -550,7 +498,7 @@ function Timetable() {
           onCleared={handleCleared}
         />
       )}
-            {printing && (
+      {printing && (
         <PrintTimetableDialog
           mode="admin"
           periods={periods}

@@ -4,7 +4,7 @@ import {
   DAYS,
   PX_PER_MINUTE,
   LESSON_DURATION_MINUTES,
-  SUBJECT_TINTS,
+  subjectColor,
   toMinutes,
   timeLabel,
 } from "./timetable";
@@ -59,11 +59,10 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
 
   // How far down the grid a time sits, in pixels
   const topOf = (minute) => (minute - firstMinute) * PX_PER_MINUTE;
-  const formatAxisTime = (minute) => {
-    const hour = Math.floor(minute / 60);
-    const period = hour < 12 ? "AM" : "PM";
-    return `${hour % 12 || 12}:${String(minute % 60).padStart(2, "0")} ${period}`;
-  };
+  const formatAxisTime = (minute) =>
+    [Math.floor(minute / 60), minute % 60]
+      .map((part) => String(part).padStart(2, "0"))
+      .join(":");
 
   // Today's column, and where the red line goes.
   // getDay() gives 1 for Monday up to 5 for Friday, like our own day numbers.
@@ -85,7 +84,7 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
       <div className="cal">
         {/* Day names */}
         <div className="cal-head">
-          <div></div>
+          <div className="cal-corner" />
           {DAYS.map((day) => (
             <div
               className={`cal-dayhead ${day.value === todayDay ? "cal-today" : ""}`}
@@ -121,9 +120,6 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
                 {formatAxisTime(minute)}
               </span>
             ))}
-
-            {/* The current time, next to the red line */}
-
           </div>
 
           {DAYS.map((day) => (
@@ -230,12 +226,7 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
                     className={`cal-event ${coversNextPeriod ? "cal-event-double" : ""}`}
                     style={{
                       ...eventPosition,
-                      // Soft fill with dark text. A subject always gets the
-                      // same pair, because we pick by its id.
-                      background:
-                        SUBJECT_TINTS[lesson.subject % SUBJECT_TINTS.length].bg,
-                      color:
-                        SUBJECT_TINTS[lesson.subject % SUBJECT_TINTS.length].fg,
+                      "--tint": subjectColor(lesson.subject),
                       zIndex: coversNextPeriod ? 2 : undefined,
                     }}
                     {...buttonProps}
@@ -245,7 +236,7 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
                   >
                     <span className="cal-event-subject">{lesson.subject_name}</span>
                     <span className="cal-event-time">
-                      {timeLabel(period.start_time)} –{" "}
+                      {timeLabel(period.start_time)}–
                       {timeLabel(
                         coversNextPeriod
                           ? nextPeriod.end_time

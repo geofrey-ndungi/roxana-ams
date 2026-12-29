@@ -12,8 +12,7 @@ export const DAYS = [
 export const PX_PER_MINUTE = 2;
 export const LESSON_DURATION_MINUTES = 35;
 
-// The old solid colours. The calendar no longer uses them, but they are
-// kept here in case another file (for example the print dialog) still does.
+// Solid colours for the printed timetable.
 export const COLORS = [
   "#3f51b5",
   "#0b8043",
@@ -25,19 +24,9 @@ export const COLORS = [
   "#546e7a",
 ];
 
-// Soft colours for the calendar: a light fill (bg) with dark text (fg).
-// A subject always gets the same pair, because we pick by its id.
-// The order matches COLORS above, so each subject keeps a similar hue.
-export const SUBJECT_TINTS = [
-  { bg: "#e0e4f9", fg: "#26347f" }, // indigo
-  { bg: "#dcf1e2", fg: "#14502a" }, // green
-  { bg: "#fbe6d6", fg: "#7a3510" }, // orange
-  { bg: "#ede0f6", fg: "#53217a" }, // purple
-  { bg: "#d9eaf8", fg: "#0f4570" }, // blue
-  { bg: "#fbe4e1", fg: "#7a1b14" }, // red
-  { bg: "#d6ece8", fg: "#11504a" }, // teal
-  { bg: "#e4e8ec", fg: "#36424f" }, // slate
-];
+// A subject always gets the same colour, because we pick by its id.
+// The colours themselves are in styles/tokens.css.
+export const subjectColor = (subjectId) => `var(--subject-${subjectId % 8})`;
 
 // "08:40:00" becomes 520 (minutes since midnight)
 export const toMinutes = (time) =>
@@ -45,3 +34,9 @@ export const toMinutes = (time) =>
 
 // "08:00:00" becomes "08:00"
 export const timeLabel = (time) => time.slice(0, 5);
+
+// "Grade 5, Room 3". The class's own room is left out, as it says nothing new.
+export const placeLabel = (name, lesson) =>
+  [name, lesson.room === lesson.class_name ? "" : lesson.room]
+    .filter(Boolean)
+    .join(", ");

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { X, Download, ExternalLink, ArrowLeft, Printer } from "lucide-react";
 import logo from "../../assets/logo.png"; // the same logo file the sidebar uses
 import CustomDropdown from "../../components/CustomDropdown";
+import Dialog from "../../components/Dialog";
 import "./PrintTimetableDialog.css";
 
 const STORAGE_KEY = "timetable-print-options";
@@ -61,15 +61,6 @@ function PrintTimetableDialog({
 
   const setOption = (key, value) =>
     setOptions((previous) => ({ ...previous, [key]: value }));
-
-  // Escape closes the window
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   // Free the browser's copy of the PDF when it is replaced or the window closes
   useEffect(() => {
@@ -179,279 +170,234 @@ function PrintTimetableDialog({
     }
   };
 
-  return (
-    <div className="pd-overlay">
-      <div
-        className={`pd-dialog ${step === "preview" ? "pd-dialog-wide" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Print timetable"
-      >
-        <div className="pd-head">
-          <h2 className="pd-title">
-            {step === "options" ? "Print timetable" : "Timetable PDF"}
-          </h2>
-          <button type="button" className="pd-icon-btn" onClick={onClose} aria-label="Close">
-            <X size={18} strokeWidth={1.75} />
-          </button>
-        </div>
+  const checkbox = (key, label) => (
+    <label className="ui-check">
+      <input
+        type="checkbox"
+        checked={options[key]}
+        onChange={(event) => setOption(key, event.target.checked)}
+      />
+      {label}
+    </label>
+  );
 
-        {step === "options" ? (
+  if (step === "preview") {
+    return (
+      <Dialog
+        title="Timetable PDF"
+        size="full"
+        closeOnBackdrop={false}
+        onClose={onClose}
+        footer={
           <>
-            {mode === "admin" && (
-              <div className="pd-section">
-                <div className="pd-section-title">What to print</div>
+            <button
+              type="button"
+              className="ui-button is-start"
+              onClick={() => setStep("options")}
+            >
+              Change options
+            </button>
+            <a className="ui-button" href={pdf.url} target="_blank" rel="noreferrer">
+              Open in new tab
+            </a>
+            <a className="ui-button" href={pdf.url} download={pdf.filename}>
+              Download
+            </a>
+            <button type="button" className="ui-button is-primary" onClick={handlePrint}>
+              Print
+            </button>
+          </>
+        }
+      >
+        <iframe
+          ref={frameRef}
+          className="pd-frame"
+          src={pdf.url}
+          title="Timetable preview"
+        />
+        <p className="pd-hint">No preview on this phone? Use Download.</p>
+      </Dialog>
+    );
+  }
 
-                <div className="pd-field">
-                  <CustomDropdown
-                    label="What to print"
-                    value={scope}
-                    onChange={setScope}
-                    options={[
-                      { value: "class", label: "One class" },
-                      {
-                        value: "allClasses",
-                        label: "All classes (one page each)",
-                      },
-                      { value: "teacher", label: "One teacher" },
-                      {
-                        value: "allTeachers",
-                        label: "All teachers (one page each)",
-                      },
-                    ]}
-                  />
-                </div>
+  return (
+    <Dialog
+      title="Print timetable"
+      size="wide"
+      canClose={!busy}
+      closeOnBackdrop={false}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            className="ui-button"
+            onClick={onClose}
+            disabled={busy}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="ui-button is-primary"
+            onClick={handleCreate}
+            disabled={busy}
+            aria-busy={busy}
+          >
+            {busy ? "Creating…" : "Create PDF"}
+          </button>
+        </>
+      }
+    >
+      <div className="dialog-fields">
+        {mode === "admin" && (
+          <div className="pd-grid">
+            <div className="ui-label">
+              <label htmlFor="pd-scope">What to print</label>
+              <CustomDropdown
+                id="pd-scope"
+                label="What to print"
+                value={scope}
+                onChange={setScope}
+                options={[
+                  { value: "class", label: "One class" },
+                  { value: "allClasses", label: "All classes" },
+                  { value: "teacher", label: "One teacher" },
+                  { value: "allTeachers", label: "All teachers" },
+                ]}
+              />
+            </div>
 
-                {scope === "class" && (
-                  <div className="pd-field">
-                    <CustomDropdown
-                      label="Class to print"
-                      value={classId}
-                      onChange={setClassId}
-                      placeholder="No classes available"
-                      options={classes.map((schoolClass) => ({
-                        value: String(schoolClass.id),
-                        label: schoolClass.name,
-                      }))}
-                    />
-                  </div>
-                )}
-
-                {scope === "teacher" && (
-                  <div className="pd-field">
-                    <CustomDropdown
-                      label="Teacher to print"
-                      value={teacherId}
-                      onChange={setTeacherId}
-                      placeholder="No teachers available"
-                      options={teachers.map((teacher) => ({
-                        value: String(teacher.id),
-                        label: teacher.name,
-                      }))}
-                    />
-                  </div>
-                )}
+            {scope === "class" && (
+              <div className="ui-label">
+                <label htmlFor="pd-class">Class</label>
+                <CustomDropdown
+                  id="pd-class"
+                  label="Class to print"
+                  value={classId}
+                  onChange={setClassId}
+                  placeholder="No classes available"
+                  options={classes.map((schoolClass) => ({
+                    value: String(schoolClass.id),
+                    label: schoolClass.name,
+                  }))}
+                />
               </div>
             )}
 
-            <div className="pd-section">
-              <div className="pd-section-title">Heading</div>
-
-              <div className="pd-grid">
-                <div className="pd-field">
-                  <label htmlFor="pd-school">School name</label>
-                  <input
-                    id="pd-school"
-                    type="text"
-                    maxLength={60}
-                    value={options.schoolName}
-                    onChange={(e) => setOption("schoolName", e.target.value)}
-                  />
-                </div>
-
-                <div className="pd-field">
-                  <label htmlFor="pd-title">Title</label>
-                  <input
-                    id="pd-title"
-                    type="text"
-                    maxLength={60}
-                    placeholder="Automatic"
-                    value={options.title}
-                    onChange={(e) => setOption("title", e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <label className="pd-check">
-                <input
-                  type="checkbox"
-                  checked={options.showLogo}
-                  onChange={(e) => setOption("showLogo", e.target.checked)}
-                />
-                Show the school logo
-              </label>
-            </div>
-
-            <div className="pd-section">
-              <div className="pd-section-title">Contents</div>
-
-              <label className="pd-check">
-                <input
-                  type="checkbox"
-                  checked={options.showTeacher}
-                  onChange={(e) => setOption("showTeacher", e.target.checked)}
-                />
-                Show teacher names (class timetables)
-              </label>
-              <label className="pd-check">
-                <input
-                  type="checkbox"
-                  checked={options.showRoom}
-                  onChange={(e) => setOption("showRoom", e.target.checked)}
-                />
-                Show rooms
-              </label>
-              <label className="pd-check">
-                <input
-                  type="checkbox"
-                  checked={options.merge}
-                  onChange={(e) => setOption("merge", e.target.checked)}
-                />
-                Join double lessons into one box
-              </label>
-            </div>
-
-            <div className="pd-section">
-              <div className="pd-section-title">Page</div>
-
-              <div className="pd-grid pd-grid-3">
-                <div className="pd-field">
-                  <label htmlFor="pd-paper">Paper</label>
-                  <CustomDropdown
-                    id="pd-paper"
-                    label="Paper"
-                    value={options.paper}
-                    onChange={(value) => setOption("paper", value)}
-                    options={[
-                      { value: "a4", label: "A4" },
-                      { value: "a3", label: "A3" },
-                      { value: "letter", label: "Letter" },
-                    ]}
-                  />
-                </div>
-
-                <div className="pd-field">
-                  <label htmlFor="pd-orientation">Direction</label>
-                  <CustomDropdown
-                    id="pd-orientation"
-                    label="Direction"
-                    value={options.orientation}
-                    onChange={(value) => setOption("orientation", value)}
-                    options={[
-                      { value: "landscape", label: "Landscape" },
-                      { value: "portrait", label: "Portrait" },
-                    ]}
-                  />
-                </div>
-
-                <div className="pd-field">
-                  <label htmlFor="pd-colour">Colours</label>
-                  <CustomDropdown
-                    id="pd-colour"
-                    label="Colours"
-                    value={options.colour ? "colour" : "bw"}
-                    onChange={(value) =>
-                      setOption("colour", value === "colour")
-                    }
-                    options={[
-                      { value: "colour", label: "Colour" },
-                      { value: "bw", label: "Black and white" },
-                    ]}
-                  />
-                </div>
-              </div>
-
-              <div className="pd-field">
-                <label htmlFor="pd-note">Footer note (optional)</label>
-                <input
-                  id="pd-note"
-                  type="text"
-                  maxLength={120}
-                  placeholder="e.g. Timetable subject to change"
-                  value={options.note}
-                  onChange={(e) => setOption("note", e.target.value)}
+            {scope === "teacher" && (
+              <div className="ui-label">
+                <label htmlFor="pd-teacher">Teacher</label>
+                <CustomDropdown
+                  id="pd-teacher"
+                  label="Teacher to print"
+                  value={teacherId}
+                  onChange={setTeacherId}
+                  placeholder="No teachers available"
+                  options={teachers.map((teacher) => ({
+                    value: String(teacher.id),
+                    label: teacher.name,
+                  }))}
                 />
               </div>
+            )}
+          </div>
+        )}
 
-              <label className="pd-check">
-                <input
-                  type="checkbox"
-                  checked={options.showDate}
-                  onChange={(e) => setOption("showDate", e.target.checked)}
-                />
-                Show the date it was printed
-              </label>
-            </div>
+        <div className="pd-grid">
+          <label className="ui-label">
+            School name
+            <input
+              type="text"
+              className="ui-field"
+              maxLength={60}
+              value={options.schoolName}
+              onChange={(e) => setOption("schoolName", e.target.value)}
+            />
+          </label>
+          <label className="ui-label">
+            Title
+            <input
+              type="text"
+              className="ui-field"
+              maxLength={60}
+              placeholder="Automatic"
+              value={options.title}
+              onChange={(e) => setOption("title", e.target.value)}
+            />
+          </label>
+        </div>
 
-            {error && <p className="pd-error">{error}</p>}
+        <div className="pd-checks">
+          {checkbox("showLogo", "School logo")}
+          {checkbox("showTeacher", "Teacher names on class timetables")}
+          {checkbox("showRoom", "Rooms")}
+          {checkbox("merge", "Join double lessons")}
+          {checkbox("showDate", "Date printed")}
+        </div>
 
-            <div className="pd-actions">
-              <button type="button" className="pd-btn pd-btn-light" onClick={onClose}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="pd-btn pd-btn-dark"
-                onClick={handleCreate}
-                disabled={busy}
-              >
-                {busy ? "Creating..." : "Create PDF"}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <iframe
-              ref={frameRef}
-              className="pd-frame"
-              src={pdf.url}
-              title="Timetable preview"
-            ></iframe>
+        <div className="pd-grid">
+          <div className="ui-label">
+            <label htmlFor="pd-paper">Paper</label>
+            <CustomDropdown
+              id="pd-paper"
+              label="Paper"
+              value={options.paper}
+              onChange={(value) => setOption("paper", value)}
+              options={[
+                { value: "a4", label: "A4" },
+                { value: "a3", label: "A3" },
+                { value: "letter", label: "Letter" },
+              ]}
+            />
+          </div>
+          <div className="ui-label">
+            <label htmlFor="pd-orientation">Direction</label>
+            <CustomDropdown
+              id="pd-orientation"
+              label="Direction"
+              value={options.orientation}
+              onChange={(value) => setOption("orientation", value)}
+              options={[
+                { value: "landscape", label: "Landscape" },
+                { value: "portrait", label: "Portrait" },
+              ]}
+            />
+          </div>
+          <div className="ui-label">
+            <label htmlFor="pd-colour">Colours</label>
+            <CustomDropdown
+              id="pd-colour"
+              label="Colours"
+              value={options.colour ? "colour" : "bw"}
+              onChange={(value) => setOption("colour", value === "colour")}
+              options={[
+                { value: "colour", label: "Colour" },
+                { value: "bw", label: "Black and white" },
+              ]}
+            />
+          </div>
+        </div>
 
-            <p className="pd-hint">
-              If you can't see the preview (some phones can't show PDFs here),
-              use Download or Open in new tab.
-            </p>
+        <label className="ui-label">
+          Footer note (optional)
+          <input
+            type="text"
+            className="ui-field"
+            maxLength={120}
+            placeholder="Timetable subject to change"
+            value={options.note}
+            onChange={(e) => setOption("note", e.target.value)}
+          />
+        </label>
 
-            <div className="pd-actions pd-actions-split">
-              <button
-                type="button"
-                className="pd-btn pd-btn-light"
-                onClick={() => setStep("options")}
-              >
-                <ArrowLeft size={15} strokeWidth={1.75} />
-                Change options
-              </button>
-
-              <div className="pd-actions-right">
-                <a className="pd-btn pd-btn-light" href={pdf.url} target="_blank" rel="noreferrer">
-                  <ExternalLink size={15} strokeWidth={1.75} />
-                  Open in new tab
-                </a>
-                <a className="pd-btn pd-btn-light" href={pdf.url} download={pdf.filename}>
-                  <Download size={15} strokeWidth={1.75} />
-                  Download
-                </a>
-                <button type="button" className="pd-btn pd-btn-dark" onClick={handlePrint}>
-                  <Printer size={15} strokeWidth={1.75} />
-                  Print
-                </button>
-              </div>
-            </div>
-          </>
+        {error && (
+          <p className="ui-error" role="alert">
+            {error}
+          </p>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }
 

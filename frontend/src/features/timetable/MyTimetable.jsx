@@ -3,17 +3,9 @@ import { Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import TimetableCalendar from "./TimetableCalendar";
 import { plural } from "../../utils/format";
-import "./MyTimetable.css";
-import { Printer } from "lucide-react";
 import PrintTimetableDialog from "./PrintTimetableDialog";
-
-function PageShell({ children }) {
-  return (
-    <div className="ttv-bg">
-      <div className="ttv-page">{children}</div>
-    </div>
-  );
-}
+import { placeLabel } from "./timetable";
+import "./Timetable.css";
 
 function MyTimetable() {
   const { user } = useOutletContext();
@@ -45,28 +37,31 @@ function MyTimetable() {
 
   if (error) {
     return (
-      <PageShell>
-        <p className="ttv-error">{error}</p>
-      </PageShell>
+      <div className="ui-page">
+        <div className="ui-message" role="alert">
+          <h2>{error}</h2>
+        </div>
+      </div>
     );
   }
 
   if (!data) {
     return (
-      <PageShell>
-        <div className="ttv-card ttv-skeleton">
-          <div className="ttv-skel" style={{ height: 460 }}></div>
+      <div className="ui-page" role="status" aria-label="Loading timetable">
+        <div className="ui-header">
+          <span className="ui-bone is-title" />
         </div>
-      </PageShell>
+        <span className="ui-bone is-card" style={{ "--height": "560px" }} />
+      </div>
     );
   }
 
   const { term, school_class: className, periods, lessons } = data;
 
   // The line under the title
-  let subtitle = "Your weekly lessons";
-  if (isStudent) subtitle = className || "No class yet";
-  if (term) subtitle += ` · ${term.label}`;
+  const subtitle = [isStudent && (className || "No class yet"), term?.label]
+    .filter(Boolean)
+    .join(", ");
 
   // Why there might be nothing to show
   let emptyTitle = "";
@@ -89,52 +84,46 @@ function MyTimetable() {
   }
 
   // A teacher sees which class each lesson is in, a student sees the teacher
-  const metaFor = (lesson) => {
-    const first = isTeacher ? lesson.class_name : lesson.teacher_name;
-    return first + (lesson.room ? ` · ${lesson.room}` : "");
-  };
+  const metaFor = (lesson) =>
+    placeLabel(isTeacher ? lesson.class_name : lesson.teacher_name, lesson);
 
   const classCount = new Set(lessons.map((l) => l.school_class)).size;
 
   return (
-    <PageShell>
-      <div className="ttv-top">
+    <div className="ui-page ui-enter">
+      <header className="ui-header">
         <div>
-          <h1 className="ttv-title">Timetable</h1>
-          <p className="ttv-subtitle">{subtitle}</p>
+          <h1 className="ui-title">Timetable</h1>
+          {subtitle && <p className="ui-sub">{subtitle}</p>}
         </div>
-
         {!emptyTitle && (
-          <button
-            type="button"
-            className="ttv-print-btn"
-            onClick={() => setPrinting(true)}
-          >
-            <Printer size={16} strokeWidth={1.75} />
-            Print / PDF
-          </button>
+          <div className="ui-actions">
+            <span className="ui-soft">
+              {plural(lessons.length, "lesson")} a week
+              {isTeacher && ` in ${plural(classCount, "class", "classes")}`}
+            </span>
+            <button
+              type="button"
+              className="ui-button"
+              onClick={() => setPrinting(true)}
+            >
+              Print
+            </button>
+          </div>
         )}
-      </div>
+      </header>
 
       {emptyTitle ? (
-        <div className="ttv-card ttv-empty">
-          <div className="ttv-empty-title">{emptyTitle}</div>
+        <div className="ui-message">
+          <h2>{emptyTitle}</h2>
           <p>{emptyText}</p>
         </div>
       ) : (
-        <div className="ttv-card">
-          <div className="ttv-summary">
-            <span className="ttv-strong">{plural(lessons.length, "lesson")} a week</span>
-            {isTeacher && (
-              <span className="ttv-muted">
-                across {plural(classCount, "class", "classes")}
-              </span>
-            )}
-          </div>
-
+        <section className="ui-card tt-card">
           <TimetableCalendar periods={periods} lessons={lessons} metaFor={metaFor} />
-        </div>
+        </section>
       )}
+
       {printing && (
         <PrintTimetableDialog
           mode={isTeacher ? "teacher" : "student"}
@@ -145,7 +134,7 @@ function MyTimetable() {
           onClose={() => setPrinting(false)}
         />
       )}
-    </PageShell>
+    </div>
   );
 }
 
