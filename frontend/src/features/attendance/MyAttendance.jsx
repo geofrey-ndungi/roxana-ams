@@ -1,40 +1,20 @@
 import { useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
-import Breadcrumbs from "../../components/Breadcrumbs";
-import { formatMonthDay, plural } from "../../utils/format";
+import { formatWeekdayShort } from "../../utils/format";
 import "./MyAttendance.css";
 
 const statusInfo = {
-  PRESENT: { label: "Present", chip: "sa-chip-present", cell: "sa-day-present" },
-  ABSENT: { label: "Absent", chip: "sa-chip-absent", cell: "sa-day-absent" },
-  LATE: { label: "Late", chip: "sa-chip-late", cell: "sa-day-late" },
-  EXCUSED: { label: "Excused", chip: "sa-chip-excused", cell: "sa-day-excused" },
+  PRESENT: { label: "Present", tone: "is-green" },
+  LATE: { label: "Late", tone: "is-orange" },
+  EXCUSED: { label: "Excused", tone: "is-blue" },
+  ABSENT: { label: "Absent", tone: "is-red" },
 };
-
-const statTiles = [
-  { key: "PRESENT", label: "Present" },
-  { key: "ABSENT", label: "Absent" },
-  { key: "LATE", label: "Late" },
-  { key: "EXCUSED", label: "Excused" },
-];
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-const LOW_RATE_THRESHOLD = 75; // below this the rate turns rust
-
 const pad = (n) => String(n).padStart(2, "0");
-
-function PageShell({ children }) {
-  return (
-    <div className="sa-bg">
-      <div className="sa-page">
-        <Breadcrumbs items={[{ label: "My attendance", current: true }]} />
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function MyAttendance() {
   const { user } = useOutletContext();
@@ -74,22 +54,25 @@ function MyAttendance() {
 
   if (error) {
     return (
-      <PageShell>
-        <p className="sa-error">{error}</p>
-      </PageShell>
+      <div className="ui-page">
+        <div className="ui-message" role="alert">
+          <h2>{error}</h2>
+        </div>
+      </div>
     );
   }
 
   if (!loaded) {
     return (
-      <PageShell>
-        <div className="sa-card sa-skeleton">
-          <div className="sa-skel" style={{ height: 90 }}></div>
+      <div className="ui-page" role="status" aria-label="Loading your attendance">
+        <div className="ui-header">
+          <span className="ui-bone is-title" />
         </div>
-        <div className="sa-card sa-skeleton">
-          <div className="sa-skel" style={{ height: 340 }}></div>
+        <div className="ui-stack">
+          <span className="ui-bone is-card" style={{ "--height": "110px" }} />
+          <span className="ui-bone is-card" style={{ "--height": "520px" }} />
         </div>
-      </PageShell>
+      </div>
     );
   }
 
@@ -109,7 +92,6 @@ function MyAttendance() {
   // A late student still came to school, so Late counts as attended.
   const attended = totals.PRESENT + totals.LATE;
   const rate = recorded ? Math.round((attended / recorded) * 1000) / 10 : null;
-  const rateIsLow = rate !== null && rate < LOW_RATE_THRESHOLD;
 
   // The month on screen
   const { year, month } = viewMonth;
@@ -140,140 +122,124 @@ function MyAttendance() {
   const monthRecords = records.filter((r) => r.date.startsWith(monthKey));
   const daysToNote = monthRecords.filter((r) => r.status !== "PRESENT");
 
-  return (
-    <PageShell>
-      <div className="sa-top">
-        <h1 className="sa-title">My attendance</h1>
-        <p className="sa-subtitle">
-          {user.school_class || "No class yet"}
-          {user.academic_year ? ` · ${user.academic_year}` : ""}
-        </p>
-      </div>
+  const figures = [
+    ["Days in school", `${rate}%`],
+    ...Object.entries(statusInfo).map(([key, { label }]) => [label, totals[key]]),
+  ];
 
-      {recorded === 0 ? (
-        <div className="sa-card sa-empty">
-          <div className="sa-empty-title">No attendance recorded yet</div>
-          <p>
-            Your attendance will appear here once your class teacher starts
-            recording it.
+  return (
+    <div className="ui-page ui-enter">
+      <header className="ui-header">
+        <div>
+          <h1 className="ui-title">My attendance</h1>
+          <p className="ui-sub">
+            {[user.school_class || "No class yet", user.academic_year]
+              .filter(Boolean)
+              .join(", ")}
           </p>
         </div>
+      </header>
+
+      {recorded === 0 ? (
+        <div className="ui-message">
+          <h2>No attendance recorded yet</h2>
+          <p>It shows here once your class teacher marks the register.</p>
+        </div>
       ) : (
-        <>
-          {/* Summary */}
-          <div className="sa-card sa-stats">
-            <div className="sa-stat sa-stat-rate">
-              <div className="sa-stat-label">Attendance rate</div>
-              <div className={`sa-stat-value ${rateIsLow ? "sa-rate-low" : ""}`}>
-                {rate}%
-              </div>
-              <div className="sa-stat-caption">{plural(recorded, "day")} recorded</div>
-            </div>
-
-            {statTiles.map((tile) => (
-              <div className="sa-stat" key={tile.key}>
-                <div className="sa-stat-label">{tile.label}</div>
-                <div className="sa-stat-value">
-                  {totals[tile.key]}
-                  <small>{totals[tile.key] === 1 ? "day" : "days"}</small>
+        <div className="ui-stack">
+          <section className="ui-card" aria-label="All days so far">
+            <dl className="ui-figures">
+              {figures.map(([label, value]) => (
+                <div key={label}>
+                  <dd>{value}</dd>
+                  <dt>{label}</dt>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </dl>
+          </section>
 
-          {/* Month calendar */}
-          <div className="sa-card sa-calendar-card">
-            <div className="sa-cal-head">
-              <h2 className="sa-card-title">{monthLabel}</h2>
-
-              <div className="sa-month-nav">
+          <section className="ui-card has-rows">
+            <div className="ui-card-head">
+              <h2 className="ui-heading">{monthLabel}</h2>
+              <div className="sa-months">
                 <button
                   type="button"
-                  className="sa-month-btn"
+                  className="ui-icon-button"
                   onClick={() => changeMonth(-1)}
                   aria-label="Previous month"
                 >
-                  <img src="/attendance/chevron-left.svg" alt="" />
+                  <ChevronLeft size={20} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
-                  className="sa-month-btn"
+                  className="ui-icon-button"
                   onClick={() => changeMonth(1)}
                   disabled={isCurrentMonth}
                   aria-label="Next month"
                 >
-                  <img src="/attendance/chevron-right.svg" alt="" />
+                  <ChevronRight size={20} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <div className="sa-cal">
+            <div className="sa-calendar">
               {weekdays.map((name) => (
-                <div className="sa-weekday" key={name}>
+                <span className="sa-weekday" key={name}>
                   {name}
-                </div>
+                </span>
               ))}
-
               {cells.map((day, index) => {
-                if (day === null) {
-                  return <div className="sa-day sa-day-empty" key={`blank-${index}`}></div>;
-                }
+                if (day === null) return <span key={`blank-${index}`} />;
 
                 const key = `${monthKey}-${pad(day)}`;
                 const record = byDate[key];
                 const info = record ? statusInfo[record.status] : null;
-                const isWeekend = index % 7 >= 5;
-                const isFuture = key > today;
-
-                const classes = ["sa-day"];
-                if (info) classes.push(info.cell);
-                if (!info && isWeekend) classes.push("sa-day-weekend");
-                if (isFuture) classes.push("sa-day-future");
-                if (key === today) classes.push("sa-day-today");
-
-                // The hover text: "Present", or "Excused: Medical appointment"
-                const hoverText = info
-                  ? `${info.label}${record.reason ? `: ${record.reason}` : ""}`
-                  : "No record";
+                const isQuiet = !info && (index % 7 >= 5 || key > today);
 
                 return (
-                  <div className={classes.join(" ")} key={key} title={hoverText}>
-                    <span className="sa-day-number">{day}</span>
-                    {info && <span className="sa-day-label">{info.label}</span>}
+                  <div
+                    className={`sa-day ${isQuiet ? "is-quiet" : ""}`}
+                    key={key}
+                    title={record?.reason || undefined}
+                    aria-current={key === today ? "date" : undefined}
+                  >
+                    <b>{day}</b>
                     {info && (
-                      <span className="sa-day-short" aria-hidden="true">
-                        {info.label[0]}
+                      <span className={`ui-status ${info.tone}`}>
+                        <span>{info.label}</span>
                       </span>
                     )}
                   </div>
                 );
               })}
             </div>
+          </section>
 
-            {daysToNote.length > 0 && (
-              <div className="sa-notes">
+          {daysToNote.length > 0 && (
+            <section className="ui-card has-rows">
+              <h2 className="ui-heading">Late or away in {monthLabel}</h2>
+              <ul className="ui-list">
                 {daysToNote.map((record) => (
-                  <div className="sa-note" key={record.id}>
-                    <span className="sa-note-date">
-                      {(() => {
-                        const [month, day] = formatMonthDay(record.date).split(" ");
-                        return `${day} ${month}`;
-                      })()}
-                    </span>
-                    <span className={`sa-chip ${statusInfo[record.status].chip}`}>
-                      {statusInfo[record.status].label}
-                    </span>
-                    {record.reason && (
-                      <span className="sa-note-reason">{record.reason}</span>
-                    )}
-                  </div>
+                  <li key={record.id}>
+                    <div className="ui-list-line">
+                      <p>
+                        {formatWeekdayShort(record.date)} {Number(record.date.slice(-2))}
+                        {record.reason && (
+                          <span className="ui-soft">, {record.reason}</span>
+                        )}
+                      </p>
+                      <span className={`ui-status ${statusInfo[record.status].tone}`}>
+                        {statusInfo[record.status].label}
+                      </span>
+                    </div>
+                  </li>
                 ))}
-              </div>
-            )}
-          </div>
-        </>
+              </ul>
+            </section>
+          )}
+        </div>
       )}
-    </PageShell>
+    </div>
   );
 }
 

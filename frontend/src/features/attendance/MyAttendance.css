@@ -1,420 +1,76 @@
-.sa-bg {
-  /* Change colours here and they change everywhere on this page */
-  --sa-page: #f1f2f4;
-  --sa-border: #e4e7eb;
-  --sa-text: #15191e;
-  --sa-muted: #566070;
-  --sa-accent: #1a63d0;
-  --sa-bad: #b42318;
-
-  min-height: 100vh;
-  background-color: var(--sa-page);
-  color: var(--sa-text);
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-.sa-page {
+.sa-months {
   display: flex;
-  max-width: 1650px;
-  flex-direction: column;
-  gap: 22px;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 32px var(--app-page-gutter, 32px) 56px;
-  font-variant-numeric: tabular-nums;
+  margin-right: -12px;
 }
 
-.sa-top {
-  display: flex;
-  flex-direction: column;
-}
-
-.sa-title {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.sa-subtitle {
-  margin: 6px 0 0;
-  color: var(--sa-muted);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.sa-error {
-  margin: 0;
-  color: var(--sa-bad);
-  font-size: 14px;
-}
-
-/* Flat card with a hairline border, no shadow */
-.sa-card {
-  overflow: hidden;
-  border: 1px solid var(--sa-border);
-  border-radius: 16px;
-  background: #fff;
-}
-
-/* ---------- Summary ---------- */
-
-.sa-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1px;
-  background: var(--sa-border);
-}
-
-.sa-stat {
-  min-width: 0;
-  padding: 18px 22px;
-  background: #fff;
-}
-
-.sa-stat-label {
-  color: var(--sa-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.sa-stat-value {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-.sa-stat-value small {
-  color: var(--sa-muted);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-.sa-stat-rate .sa-stat-value {
-  color: var(--sa-accent);
-}
-
-.sa-stat-rate .sa-stat-value.sa-rate-low {
-  color: var(--sa-bad);
-}
-
-.sa-stat-caption {
-  margin-top: 8px;
-  color: var(--sa-muted);
-  font-size: 13px;
-}
-
-/* ---------- Calendar ---------- */
-
-.sa-calendar-card {
-  padding: 20px 24px 24px;
-}
-
-.sa-cal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.sa-card-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.sa-month-nav {
-  display: flex;
-  gap: 8px;
-}
-
-.sa-month-btn {
-  display: inline-flex;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid #d3d8df;
-  border-radius: 12px;
-  background: #fff;
-  cursor: pointer;
-}
-
-.sa-month-btn:hover:not(:disabled) {
-  background: #f3f5f8;
-}
-
-.sa-month-btn:disabled {
-  background: #f7f8fa;
-  cursor: not-allowed;
-}
-
-.sa-month-btn:disabled img {
-  opacity: 0.35;
-}
-
-.sa-month-btn:focus-visible {
-  outline: 2px solid var(--sa-accent);
-  outline-offset: 2px;
-}
-
-.sa-cal {
+.sa-calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
 }
 
 .sa-weekday {
-  padding: 0 4px 4px;
-  color: var(--sa-muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  padding: 0 0 8px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .sa-day {
   display: flex;
-  min-width: 0;
-  min-height: 92px;
   flex-direction: column;
   justify-content: space-between;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid var(--sa-border);
-  border-radius: 12px;
-  background: #fff;
+  min-height: 84px;
+  padding: 8px 8px 12px 0;
+  border-top: 1px solid var(--line);
 }
 
-.sa-day-number {
-  color: var(--sa-text);
-  font-size: 14px;
+.sa-day b {
+  font-size: 17px;
   font-weight: 600;
+  line-height: 28px;
 }
 
-.sa-day-label {
-  font-size: 12px;
-  font-weight: 600;
+.sa-day.is-quiet b {
+  color: var(--soft);
+  font-weight: 400;
 }
 
-.sa-day-short {
-  display: none;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.sa-day-empty {
-  border: 0;
-  background: transparent;
-}
-
-.sa-day-weekend {
-  background: #f7f8fa;
-}
-
-.sa-day-weekend .sa-day-number,
-.sa-day-future .sa-day-number {
-  color: #8a93a1;
-  font-weight: 500;
-}
-
-.sa-day-present {
-  border-color: #cde8d6;
-  background: #eaf6ee;
-}
-
-.sa-day-present .sa-day-label,
-.sa-day-present .sa-day-short {
-  color: #14502a;
-}
-
-.sa-day-absent {
-  border-color: #f3cfca;
-  background: #fcefec;
-}
-
-.sa-day-absent .sa-day-label,
-.sa-day-absent .sa-day-short {
-  color: #8f1d12;
-}
-
-.sa-day-late {
-  border-color: #f4ddb4;
-  background: #fef4e4;
-}
-
-.sa-day-late .sa-day-label,
-.sa-day-late .sa-day-short {
-  color: #8a4f06;
-}
-
-.sa-day-excused {
-  border-color: #d9cef2;
-  background: #efeafa;
-}
-
-.sa-day-excused .sa-day-label,
-.sa-day-excused .sa-day-short {
-  color: #4b2e9e;
-}
-
-/* Today: the number sits in a blue circle */
-.sa-day-today .sa-day-number {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  margin: -5px 0 0 -7px;
+.sa-day[aria-current] b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -1px 0 0 -6px;
   border-radius: 50%;
-  background: var(--sa-accent);
-  color: #fff;
-  font-weight: 600;
+  background: var(--red);
+  color: #ffffff;
 }
 
-/* ---------- Days that were not "Present" ---------- */
-
-.sa-notes {
-  display: flex;
-  flex-direction: column;
-  margin-top: 20px;
-  border-top: 1px solid #eef0f3;
+:root[data-theme="dark"] .sa-day[aria-current] b {
+  color: #1d1d1f;
 }
 
-.sa-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid #eef0f3;
-  font-size: 14px;
-}
-
-.sa-note:last-child {
-  border-bottom: 0;
-}
-
-.sa-note-date {
-  min-width: 56px;
-  font-weight: 600;
-}
-
-.sa-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.sa-chip-present {
-  background: #dcf1e2;
-  color: #14502a;
-}
-
-.sa-chip-absent {
-  background: #fbe4e1;
-  color: #8f1d12;
-}
-
-.sa-chip-late {
-  background: #fdebd2;
-  color: #8a4f06;
-}
-
-.sa-chip-excused {
-  background: #e9e2f8;
-  color: #4b2e9e;
-}
-
-.sa-note-reason {
-  color: var(--sa-muted);
-}
-
-/* ---------- Empty and loading ---------- */
-
-.sa-empty {
-  padding: 56px 24px;
-  text-align: center;
-}
-
-.sa-empty-title {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.sa-empty p {
-  max-width: 380px;
-  margin: 8px auto 0;
-  color: var(--sa-muted);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.sa-skeleton {
-  padding: 20px;
-  animation: sa-pulse 1.4s ease-in-out infinite;
-}
-
-.sa-skel {
-  border-radius: 12px;
-  background: #eef0f3;
-}
-
-@keyframes sa-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sa-skeleton {
-    animation: none;
-  }
-}
-
-/* ---------- Phone ---------- */
-
-@media (max-width: 700px) {
-  .sa-page {
-    padding: 24px var(--app-page-gutter, 16px) 40px;
-  }
-
-  .sa-calendar-card {
-    padding: 16px 12px 16px;
-  }
-
-  .sa-cal {
-    gap: 4px;
-  }
-
+@media (max-width: 860px) {
   .sa-day {
+    align-items: center;
     min-height: 60px;
-    padding: 8px;
+    padding: 6px 0 10px;
   }
 
-  .sa-day-label {
-    display: none;
+  .sa-weekday {
+    text-align: center;
   }
 
-  .sa-day-short {
-    display: block;
+  .sa-day[aria-current] b {
+    margin: -1px 0;
+  }
+
+  /* Only the dot fits. The word stays for screen readers. */
+  .sa-day .ui-status > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

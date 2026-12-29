@@ -1,46 +1,25 @@
 import { useState, useEffect, useRef } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  CalendarDays,
-  Users,
-  Check,
-  Save,
-  Info,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import api from "../../api/axios";
+import Avatar from "../../components/Avatar";
+import Segments from "../../components/Segments";
 import "./Attendance.css";
 
 const statusOptions = [
-  { value: "PRESENT", label: "Present", cls: "present" },
-  { value: "ABSENT", label: "Absent", cls: "absent" },
-  { value: "LATE", label: "Late", cls: "late" },
-  { value: "EXCUSED", label: "Excused", cls: "excused" },
-];
-
-const statTiles = [
-  { key: "PRESENT", label: "Present", dot: "at-dot-present" },
-  { key: "ABSENT", label: "Absent", dot: "at-dot-absent" },
-  { key: "LATE", label: "Late", dot: "at-dot-late" },
-  { key: "EXCUSED", label: "Excused", dot: "at-dot-excused" },
+  { value: "PRESENT", label: "Present", tone: "is-green" },
+  { value: "LATE", label: "Late", tone: "is-orange" },
+  { value: "EXCUSED", label: "Excused", tone: "is-blue" },
+  { value: "ABSENT", label: "Absent", tone: "is-red" },
 ];
 
 // Today as "2026-10-16", using this computer's own date.
 // ("en-CA" is the format that writes dates in that order.)
 const getToday = () => new Date().toLocaleDateString("en-CA");
 
-// Turns "Maya Lin" into "ML", for the round avatar.
-const getInitials = (name) => {
-  if (!name) return "?";
-  const parts = name.trim().split(" ");
-  const first = parts[0]?.[0] || "";
-  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
-  return (first + last).toUpperCase();
-};
-
 function Attendance() {
   const [schoolClass, setSchoolClass] = useState(null);
   const [students, setStudents] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [date, setDate] = useState(getToday);
   const [records, setRecords] = useState({});
@@ -50,8 +29,8 @@ function Attendance() {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
-  const [toastVisible, setToastVisible] = useState(false);
   const dateInputRef = useRef(null);
+  const messageTimer = useRef(null);
 
   const today = getToday();
 
@@ -83,6 +62,8 @@ function Attendance() {
       } catch (err) {
         setError("Failed to load class data.");
         console.error(err);
+      } finally {
+        setLoaded(true);
       }
     };
 
@@ -153,12 +134,17 @@ function Attendance() {
     }));
   };
 
-  const showToast = (message, failed) => {
+  // "Saved" goes away by itself. A failure stays until the next try.
+  const showMessage = (message, failed) => {
+    clearTimeout(messageTimer.current);
     setSaveMessage(message);
     setSaveFailed(failed);
-    setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 2800);
+    if (!failed) {
+      messageTimer.current = setTimeout(() => setSaveMessage(""), 2800);
+    }
   };
+
+  useEffect(() => () => clearTimeout(messageTimer.current), []);
 
   const handleSave = async () => {
     setSaving(true);
@@ -179,11 +165,11 @@ function Attendance() {
       });
 
       setSavedCount(students.length);
-      showToast(`Attendance saved for ${schoolClass?.name || "class"}`, false);
+      showMessage("Attendance saved", false);
     } catch (err) {
       // Show the server's own message when it sent one
       const detail = err.response?.data?.detail;
-      showToast(detail || "Failed to save attendance. Please try again.", true);
+      showMessage(detail || "Failed to save attendance. Please try again.", true);
       console.error(err);
     } finally {
       setSaving(false);
@@ -198,263 +184,159 @@ function Attendance() {
     setDate(current.toISOString().split("T")[0]);
   };
 
-  // "2026-10-16" becomes "Fri, Oct 16, 2026"
-  const prettyDate = new Date(date).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  // "2026-10-16" becomes "Fri 16 Oct 2026"
+  const prettyDate = new Date(date)
+    .toLocaleDateString("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+    .replace(",", "");
 
-  // How many students have each status right now
-  const counts = { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0 };
-  students.forEach((enrollment) => {
-    const status = records[enrollment.id]?.status;
-    if (status && counts[status] !== undefined) {
-      counts[status] += 1;
-    }
-  });
+  // "34 present, 3 absent"
+  const summary = statusOptions
+    .map(({ value, label }) => {
+      const count = students.filter((s) => records[s.id]?.status === value).length;
+      return count > 0 && `${count} ${label.toLowerCase()}`;
+    })
+    .filter(Boolean)
+    .join(", ");
 
-  const markedCount = students.filter((s) => records[s.id]?.status).length;
-  const allMarked = students.length > 0 && markedCount === students.length;
+  if (!loaded) {
+    return (
+      <div className="ui-page" role="status" aria-label="Loading attendance">
+        <div className="ui-header">
+          <span className="ui-bone is-title" />
+        </div>
+        <span className="ui-bone is-card" style={{ "--height": "620px" }} />
+      </div>
+    );
+  }
 
-  // The small line under each number: "All students", "No students", "2 students"
-  const statCaption = (count) => {
-    if (count === 0) return "No students";
-    if (count === students.length) return "All students";
-    return `${count} ${count === 1 ? "student" : "students"}`;
-  };
-
-  let footerText = "Select a status for every student";
-  if (allMarked) {
-    footerText =
-      savedCount > 0
-        ? `Saved earlier. Saving updates ${prettyDate}`
-        : `Ready to save for ${prettyDate}`;
+  if (error || students.length === 0) {
+    return (
+      <div className="ui-page">
+        <header className="ui-header">
+          <h1 className="ui-title">Attendance</h1>
+        </header>
+        <div className="ui-message" role={error ? "alert" : undefined}>
+          <h2>{error || "No students are enrolled in this class yet"}</h2>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="at-bg">
-      <div
-        className={`at-toast ${saveFailed ? "at-toast-error" : ""} ${
-          toastVisible ? "visible" : ""
-        }`}
-      >
-        {saveMessage}
-      </div>
+    <div className="ui-page ui-enter">
+      <header className="ui-header">
+        <div>
+          <h1 className="ui-title">Attendance</h1>
+          <p className="ui-sub">
+            {schoolClass.name}, {students.length} students
+          </p>
+        </div>
 
-      <div className="at-page">
-        {error && <p className="at-error">{error}</p>}
-        {dayError && <p className="at-error">{dayError}</p>}
-
-        {/* Title and date */}
-        <div className="at-top">
-          <h1 className="at-title">Attendance</h1>
-
-          <div
-            className="at-date"
+        <div className="at-date">
+          <button
+            type="button"
+            className="ui-icon-button"
+            onClick={() => changeDateBy(-1)}
+            aria-label="Previous day"
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="at-date-text"
+            aria-label={`${prettyDate}. Choose another day`}
             onClick={() => dateInputRef.current?.showPicker()}
           >
-            <button
-              type="button"
-              className="at-date-arrow"
-              onClick={(e) => {
-                e.stopPropagation();
-                changeDateBy(-1);
-              }}
-              aria-label="Previous day"
-            >
-              <ChevronLeft size={14} strokeWidth={1.75} />
-            </button>
-
-            <span className="at-date-text">
-              <CalendarDays size={16} strokeWidth={1.75} />
-              {prettyDate}
-            </span>
-
+            {prettyDate}
             <input
               ref={dateInputRef}
               type="date"
+              tabIndex={-1}
+              aria-hidden="true"
               value={date}
               max={today}
               onChange={(e) => e.target.value && setDate(e.target.value)}
-              className="at-date-input"
             />
-
-            {/* You can't go past today: attendance can't be recorded in advance */}
-            <button
-              type="button"
-              className="at-date-arrow"
-              disabled={date >= today}
-              onClick={(e) => {
-                e.stopPropagation();
-                changeDateBy(1);
-              }}
-              aria-label="Next day"
-            >
-              <ChevronRight size={14} strokeWidth={1.75} />
-            </button>
-          </div>
+          </button>
+          {/* You can't go past today: attendance can't be recorded in advance */}
+          <button
+            type="button"
+            className="ui-icon-button"
+            disabled={date >= today}
+            onClick={() => changeDateBy(1)}
+            aria-label="Next day"
+          >
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
         </div>
+      </header>
 
-        {/* Class name and number of students */}
-        <div className="at-class-line">
-          <span className="at-class-name">
-            {schoolClass ? schoolClass.name : "Your class"}
-          </span>
-          <span className="at-class-sep"></span>
-          <span className="at-class-count">
-            <Users size={16} strokeWidth={1.75} />
-            {students.length} enrolled
-          </span>
-        </div>
+      {dayError && (
+        <p className="ui-error at-error" role="alert">
+          {dayError}
+        </p>
+      )}
 
-        {/* The four numbers */}
-        <div className="at-card at-stats">
-          {statTiles.map((tile) => (
-            <div className="at-stat" key={tile.key}>
-              <div className="at-stat-num">{counts[tile.key]}</div>
-              <div>
-                <div className="at-stat-label">
-                  <span className={`at-dot ${tile.dot}`}></span>
-                  {tile.label}
+      <section className="ui-card has-rows" aria-label="Class register">
+        <ul className={`ui-list at-rows ${loadingDay ? "is-loading" : ""}`}>
+          {students.map((enrollment) => {
+            const record = records[enrollment.id] || { status: "PRESENT", reason: "" };
+
+            return (
+              <li key={enrollment.id}>
+                <Avatar name={enrollment.student_name} photo={enrollment.photo} />
+                <div className="ui-list-line">
+                  <span className="at-name">{enrollment.student_name}</span>
+                  {/* The school wants a reason for excused absences */}
+                  {record.status === "EXCUSED" && (
+                    <input
+                      type="text"
+                      className="ui-field is-small at-reason"
+                      placeholder="Reason"
+                      aria-label={`Reason ${enrollment.student_name} is excused`}
+                      maxLength={255}
+                      value={record.reason}
+                      onChange={(e) =>
+                        updateRecord(enrollment.id, "reason", e.target.value)
+                      }
+                    />
+                  )}
+                  <Segments
+                    label={`Attendance for ${enrollment.student_name}`}
+                    options={statusOptions}
+                    value={record.status}
+                    onChange={(status) => updateRecord(enrollment.id, "status", status)}
+                  />
                 </div>
-                <div className="at-stat-caption">{statCaption(counts[tile.key])}</div>
-              </div>
-            </div>
-          ))}
-        </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-        {/* The class register */}
-        <div className={`at-card at-register ${loadingDay ? "at-loading" : ""}`}>
-          <div className="at-register-head">
-            <div className="at-register-title">
-              Class register
-              <span className="at-count">{students.length}</span>
-              {savedCount > 0 && (
-                <span
-                  className={`at-tag ${
-                    savedCount < students.length ? "at-tag-warn" : "at-tag-ok"
-                  }`}
-                >
-                  {savedCount < students.length ? "Partly saved" : "Saved"}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="at-cols">
-            <span>No.</span>
-            <span>Student</span>
-            <span>Attendance status</span>
-          </div>
-
-          {students.length === 0 ? (
-            <p className="at-empty">
-              {error ? "No class to show." : "No students are enrolled in this class yet."}
-            </p>
+      <div className="at-bar">
+        <p role="status">
+          {saveMessage ? (
+            <span className={saveFailed ? "ui-error" : "at-saved"}>{saveMessage}</span>
           ) : (
-            <div className="at-rows">
-              {students.map((enrollment, index) => {
-                const record = records[enrollment.id] || {
-                  status: "PRESENT",
-                  reason: "",
-                };
-
-                return (
-                  <div className="at-row" key={enrollment.id}>
-                    <span className="at-num">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
-                    <div className="at-student">
-                      <div className="at-avatar">
-                        {getInitials(enrollment.student_name)}
-                      </div>
-                      <span className="at-student-name">
-                        {enrollment.student_name}
-                      </span>
-                    </div>
-
-                    <div
-                      className="at-control"
-                      role="radiogroup"
-                      aria-label={`Attendance for ${enrollment.student_name}`}
-                    >
-                      {statusOptions.map((option) => {
-                        const selected = record.status === option.value;
-
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            className={`at-opt ${
-                              selected ? `at-opt-on at-opt-${option.cls}` : ""
-                            }`}
-                            onClick={() =>
-                              updateRecord(enrollment.id, "status", option.value)
-                            }
-                          >
-                            {selected && option.value === "PRESENT" && (
-                              <Check size={14} strokeWidth={2} />
-                            )}
-                            {option.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* The school wants a reason for excused absences */}
-                    {record.status === "EXCUSED" && (
-                      <div className="at-reason">
-                        <input
-                          type="text"
-                          placeholder="Reason for excuse..."
-                          value={record.reason}
-                          onChange={(e) =>
-                            updateRecord(enrollment.id, "reason", e.target.value)
-                          }
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            summary
           )}
-
-          {/* Footer: how many are marked, and the Save button */}
-          <div className="at-foot">
-            <div className="at-foot-left">
-              <div className={`at-foot-icon ${allMarked ? "" : "at-foot-icon-wait"}`}>
-                <Check size={16} strokeWidth={2} />
-              </div>
-              <div>
-                <div className="at-foot-title">
-                  {markedCount} of {students.length} marked
-                </div>
-                <div className="at-foot-sub">{footerText}</div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="at-save"
-              onClick={handleSave}
-              disabled={saving || loadingDay || students.length === 0}
-            >
-              <Save size={16} strokeWidth={1.75} />
-              {saving
-                ? "Saving..."
-                : savedCount > 0
-                ? "Update Attendance"
-                : "Save Attendance"}
-            </button>
-          </div>
-        </div>
+        </p>
+        <button
+          type="button"
+          className="ui-button is-primary"
+          onClick={handleSave}
+          disabled={saving || loadingDay}
+          aria-busy={saving}
+        >
+          {saving ? "Saving…" : savedCount > 0 ? "Update" : "Save"}
+        </button>
       </div>
     </div>
   );
