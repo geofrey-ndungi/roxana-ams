@@ -1,26 +1,6 @@
 .app-shell {
   display: flex;
   min-height: 100vh;
-  background: #f5f5f7;
-}
-
-.app-shell[data-theme="dark"] {
-  color-scheme: dark;
-  background: #141414;
-}
-
-.app-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.app-shell[data-theme="dark"] .app-main {
-  background: #141414;
-}
-
-.app-shell {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /*
@@ -29,16 +9,6 @@
  * collapsing only moves the right edge; nothing inside jumps.
  */
 .sidebar {
-  --sidebar-bg: #242b3f;
-  --sidebar-text: #dde2ec;
-  --sidebar-text-strong: #ffffff;
-  --sidebar-text-muted: #a9b9dc;
-  --sidebar-hover: #333b52;
-  --sidebar-active: #3d465f;
-  --sidebar-active-text: #ffffff;
-  --sidebar-avatar: #dde2ec;
-  --sidebar-avatar-text: #242b3f;
-  --sidebar-line: #3d465f;
   --sidebar-speed: 240ms;
 
   position: sticky;
@@ -49,23 +19,9 @@
   flex-direction: column;
   width: 248px;
   height: 100vh;
-  font-family: "Archivo Variable", "Segoe UI", sans-serif;
-  color: var(--sidebar-text);
-  background: var(--sidebar-bg);
+  color: var(--ink);
+  background: var(--side);
   transition: width var(--sidebar-speed) var(--ease-out);
-}
-
-.app-shell[data-theme="dark"] .sidebar {
-  --sidebar-bg: #1c1c1c;
-  --sidebar-text: #b8b8b8;
-  --sidebar-text-strong: #f3f3f3;
-  --sidebar-text-muted: #9a9a9a;
-  --sidebar-hover: #2a2a2a;
-  --sidebar-active: #3a3a3a;
-  --sidebar-active-text: #ffffff;
-  --sidebar-avatar: #3a3a3a;
-  --sidebar-avatar-text: #ffffff;
-  --sidebar-line: #333333;
 }
 
 /* Header */
@@ -104,7 +60,7 @@
 }
 
 .sidebar-wordmark {
-  color: var(--sidebar-text-strong, currentColor);
+  color: var(--ink);
   font-size: 17px;
   font-weight: 600;
   line-height: 21px;
@@ -119,8 +75,8 @@
   justify-content: center;
   padding: 0;
   border: 0;
-  border-radius: 4px;
-  color: var(--sidebar-text);
+  border-radius: var(--radius-small);
+  color: var(--blue);
   background: transparent;
   cursor: pointer;
   transition: transform 140ms var(--ease-out), background-color 140ms ease,
@@ -181,7 +137,7 @@
   flex: 0 0 auto;
   height: 18px;
   margin: 20px 12px 6px;
-  color: var(--sidebar-text-muted);
+  color: var(--soft);
   font-size: 13px;
   font-weight: 400;
   line-height: 18px;
@@ -199,7 +155,7 @@
   left: 0;
   width: 20px;
   height: 1px;
-  background: var(--sidebar-line);
+  background: var(--line-strong);
   content: "";
   opacity: 0;
   transition: opacity 160ms ease;
@@ -210,8 +166,8 @@
   top: 0;
   right: 12px;
   left: 12px;
-  border-radius: 4px;
-  background: var(--sidebar-active);
+  border-radius: var(--radius-small);
+  background: var(--side-active);
   opacity: 0;
   pointer-events: none;
 }
@@ -232,8 +188,8 @@
   padding: 0 12px;
   overflow: hidden;
   border: 0;
-  border-radius: 4px;
-  color: var(--sidebar-text);
+  border-radius: var(--radius-small);
+  color: var(--ink);
   background: transparent;
   font: inherit;
   font-size: 15px;
@@ -252,17 +208,18 @@
 }
 
 .nav-item.within {
-  color: var(--sidebar-text-strong);
+  color: var(--ink);
 }
 
 .nav-item.active {
-  color: var(--sidebar-active-text);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .nav-icon {
   display: block;
   flex: 0 0 20px;
+  color: var(--blue);
 }
 
 .sidebar-label {
@@ -272,7 +229,7 @@
 }
 
 .nav-item-soon {
-  color: var(--sidebar-text-muted);
+  color: var(--soft);
   cursor: default;
 }
 
@@ -293,6 +250,7 @@
 
 .nav-group-chevron {
   flex: 0 0 auto;
+  color: var(--blue);
   transition: transform 220ms var(--ease-out), opacity 160ms ease 60ms;
 }
 
@@ -320,7 +278,7 @@
 .nav-group-children {
   min-height: 0;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   transition: background-color 160ms ease;
 }
 
@@ -352,8 +310,8 @@
 }
 
 .sidebar-settings.open {
-  color: var(--sidebar-text-strong);
-  background: var(--sidebar-hover);
+  color: var(--ink);
+  background: var(--side-hover);
 }
 
 .sidebar-settings .nav-icon {
@@ -365,26 +323,17 @@
 }
 
 .settings-popover {
-  --pop-bg: #ffffff;
-  --pop-ink: #121a2e;
-  --pop-muted: #525d75;
-  --pop-line: #dde2ec;
-  --pop-hover: #f0f3f9;
-  --pop-accent: #242b3f;
-
   position: absolute;
   z-index: 60;
   bottom: 0;
   left: calc(100% + 20px);
   box-sizing: border-box;
   width: 288px;
-  border-radius: 10px;
-  color: var(--pop-ink);
-  background: var(--pop-bg);
-  box-shadow:
-    0 0 0 1px rgb(18 26 46 / 8%),
-    0 4px 10px rgb(18 26 46 / 6%),
-    0 18px 44px rgb(18 26 46 / 18%);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--menu);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(24px) saturate(180%);
   font-size: 15px;
   line-height: 20px;
   opacity: 0;
@@ -400,19 +349,6 @@
   transform: none;
   visibility: visible;
   transition-duration: 180ms, 180ms, 0s;
-}
-
-.app-shell[data-theme="dark"] .settings-popover {
-  --pop-bg: #262626;
-  --pop-ink: #f3f3f3;
-  --pop-muted: #aeb2ba;
-  --pop-line: #3d3d3d;
-  --pop-hover: #333333;
-  --pop-accent: #cfd9f1;
-
-  box-shadow:
-    0 0 0 1px #444444,
-    0 18px 44px rgb(0 0 0 / 45%);
 }
 
 /* Theme */
@@ -438,7 +374,7 @@
   position: relative;
   display: grid;
   gap: 8px;
-  color: var(--pop-muted);
+  color: var(--soft);
   font-size: 14px;
   line-height: 18px;
   text-align: center;
@@ -446,7 +382,7 @@
 }
 
 .theme-choice:has(:checked) {
-  color: var(--pop-ink);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -468,8 +404,8 @@
   padding: 14px 12px 0 40px;
   overflow: hidden;
   box-sizing: border-box;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px var(--pop-line);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--line-strong);
   transition: box-shadow 160ms ease, transform 140ms var(--ease-out);
 }
 
@@ -479,12 +415,12 @@
 
 .theme-choice:has(:checked) .theme-preview {
   box-shadow:
-    0 0 0 2px var(--pop-bg),
-    0 0 0 4px var(--pop-accent);
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--accent-ink);
 }
 
 .sidebar .theme-choice:has(:focus-visible) .theme-preview {
-  outline: 2px solid #ec9a5c;
+  outline: 3px solid var(--blue);
   outline-offset: 5px;
 }
 
@@ -492,21 +428,21 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 28px;
-  background: #242b3f;
+  background: #dcdce3;
 }
 
 .theme-preview b {
   height: 6px;
   border-radius: 3px;
-  background: #cdd4e2;
+  background: #d5d5dc;
 }
 
 .theme-preview b:first-of-type {
   width: 60%;
   height: 8px;
   margin-bottom: 4px;
-  border-radius: 4px;
-  background: #ec9a5c;
+  border-radius: var(--radius-small);
+  background: #9e5221;
 }
 
 .theme-preview b:last-of-type {
@@ -514,19 +450,19 @@
 }
 
 .theme-preview.is-light {
-  background: #ffffff;
+  background: #f5f5f7;
 }
 
 .theme-preview.is-dark {
-  background: #141414;
+  background: #161617;
 }
 
 .theme-preview.is-dark i {
-  background: #2b2b2b;
+  background: #343438;
 }
 
 .theme-preview.is-dark b:not(:first-of-type) {
-  background: #474747;
+  background: #55555b;
 }
 
 /* Everything else */
@@ -534,7 +470,7 @@
 .settings-list {
   margin: 0;
   padding: 6px 0;
-  border-top: 1px solid var(--pop-line);
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 
@@ -546,11 +482,12 @@
   width: 100%;
   height: 40px;
   padding: 0 16px;
-  color: var(--pop-muted);
+  color: var(--soft);
 }
 
 .settings-option svg {
   flex: none;
+  color: var(--blue);
 }
 
 .settings-soon {
@@ -561,9 +498,9 @@
 .settings-logout {
   height: 48px;
   border: 0;
-  border-top: 1px solid var(--pop-line);
-  border-radius: 0 0 10px 10px;
-  color: var(--pop-ink);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 16px 16px;
+  color: var(--ink);
   background: none;
   font: inherit;
   font-weight: 500;
@@ -572,40 +509,95 @@
   transition: background-color 140ms ease;
 }
 
+/* Your account */
+
+.sidebar-account {
+  position: relative;
+}
+
+.account-group {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.account-group + .account-group {
+  border-top: 1px solid var(--line);
+}
+
+.account-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  background: none;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.account-option:active {
+  background: var(--fill);
+}
+
+.account-option.is-soon {
+  color: var(--soft);
+  background: none;
+  cursor: default;
+}
+
+.account-option svg {
+  flex: none;
+  color: var(--blue);
+}
+
 .sidebar-user {
   display: flex;
   align-items: center;
   height: 57px;
   margin-top: 8px;
-  padding: 12px 0 0 4px;
+  padding-top: 12px;
   overflow: hidden;
-  border-top: 1px solid var(--sidebar-line);
+  border-top: 1px solid var(--line-strong);
 }
 
+/* Never narrower than the photo, so it can still be pressed when collapsed */
 .sidebar-user-info {
   display: flex;
-  flex: 1;
+  flex: 1 0 44px;
   align-items: center;
   gap: 12px;
   min-width: 0;
+  height: 44px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
 }
 
-.sidebar-avatar {
-  display: inline-flex;
-  flex: 0 0 36px;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: var(--sidebar-avatar-text);
-  background: var(--sidebar-avatar);
-  font-size: 13px;
-  font-weight: 600;
+.sidebar-user-info:active {
+  transform: scale(0.98);
 }
 
-.sidebar-avatar-photo {
-  object-fit: cover;
+.sidebar-user-info.open {
+  background: var(--side-hover);
+}
+
+.sidebar-user .avatar {
+  --size: 36px;
 }
 
 .sidebar-logout {
@@ -616,8 +608,8 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
-  color: var(--sidebar-text);
+  border-radius: var(--radius-small);
+  color: var(--blue);
   background: transparent;
   cursor: pointer;
   transition: transform 140ms var(--ease-out), background-color 140ms ease,
@@ -641,14 +633,14 @@
 }
 
 .sidebar-user-name {
-  color: var(--sidebar-text-strong);
+  color: var(--ink);
   font-size: 15px;
   font-weight: 600;
   line-height: 20px;
 }
 
 .sidebar-user-class {
-  color: var(--sidebar-text-muted);
+  color: var(--soft);
   font-size: 13px;
   line-height: 17px;
 }
@@ -660,9 +652,8 @@
   z-index: 1;
   padding: 6px 10px;
   border-radius: 7px;
-  color: #ffffff;
-  background: #0f172a;
-  box-shadow: 0 4px 14px rgb(15 23 42 / 24%);
+  color: var(--page);
+  background: var(--ink);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
@@ -682,10 +673,6 @@
   visibility: visible;
 }
 
-.app-shell[data-theme="dark"] .sidebar-tooltip {
-  background: #3c3c3c;
-}
-
 .sidebar-backdrop,
 .mobile-topbar {
   display: none;
@@ -693,38 +680,35 @@
 
 .sidebar :focus-visible,
 .mobile-topbar :focus-visible {
-  outline: 2px solid #ec9a5c;
-  outline-offset: -2px;
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
 }
 
 /* Touch screens report a false hover after a tap */
 @media (hover: hover) and (pointer: fine) {
   .nav-item:not(.nav-item-soon, .active):hover {
-    color: var(--sidebar-text-strong);
-    background: var(--sidebar-hover);
+    color: var(--ink);
+    background: var(--side-hover);
   }
 
   .sidebar-toggle:hover,
   .sidebar-close:hover,
+  .sidebar-user-info:hover,
   .sidebar-logout:hover {
-    color: var(--sidebar-text-strong);
-    background: var(--sidebar-hover);
+    background: var(--side-hover);
   }
 
-  .settings-logout:hover {
-    background: var(--pop-hover);
+  .settings-logout:hover,
+  .account-option:not(.is-soon):hover {
+    background: var(--fill);
   }
 
   .theme-choice:not(:has(:checked)):hover .theme-preview {
-    box-shadow: 0 0 0 1px var(--pop-muted);
+    box-shadow: 0 0 0 1px var(--soft);
   }
 
   .mobile-menu-btn:hover {
-    background: #f1f5f9;
-  }
-
-  .app-shell[data-theme="dark"] .mobile-menu-btn:hover {
-    background: #303030;
+    background: var(--side-hover);
   }
 }
 
@@ -771,7 +755,7 @@
 
   /* The names are hidden here, so a shared tray groups the icons instead */
   .sidebar-collapsed .nav-group-children {
-    background: var(--sidebar-hover);
+    background: var(--side-hover);
   }
 
   /* Keeps the row within the narrow rail without shifting its fading name */
@@ -809,27 +793,14 @@
     justify-content: space-between;
     height: 56px;
     padding: 0 16px;
-    border-bottom: 1px solid rgb(0 0 0 / 6%);
-    color: #242b3f;
-    font-family: "Archivo Variable", "Segoe UI", sans-serif;
-    background: #ffffff;
-  }
-
-  .app-shell[data-theme="dark"] .mobile-topbar {
-    border-bottom-color: #383838;
-    color: #f3f3f3;
-    background: #1c1c1c;
+    color: var(--ink);
+    background: var(--side);
   }
 
   .mobile-menu-btn {
     width: 44px;
     height: 44px;
     margin-right: -10px;
-    color: #334155;
-  }
-
-  .app-shell[data-theme="dark"] .mobile-menu-btn {
-    color: #f3f3f3;
   }
 
   .sidebar {
@@ -865,7 +836,7 @@
     display: block;
     padding: 0;
     border: 0;
-    background: rgb(15 23 42 / 45%);
+    background: var(--scrim);
     opacity: 0;
     pointer-events: none;
     transition: opacity 240ms ease;

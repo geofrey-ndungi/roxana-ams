@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Search } from "lucide-react";
+import Avatar from "../components/Avatar";
 import api from "../api/axios";
-import languageDropdownIcon from "../assets/examinations/language-dropdown.svg";
-import searchIcon from "../assets/examinations/search.svg";
 import "./WorkspaceBar.css";
 
 const emptyResults = { students: [], teachers: [], classes: [] };
@@ -17,7 +17,6 @@ function WorkspaceBar({ user, showAccount = false }) {
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
     user?.username ||
     "Account";
-  const accountInitial = accountName.trim().charAt(0).toUpperCase() || "?";
   const searchRef = useRef(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState(emptyResults);
@@ -86,9 +85,8 @@ function WorkspaceBar({ user, showAccount = false }) {
     <header className="workspace-bar">
       {canSearch && (
         <div className="workspace-search" ref={searchRef}>
-          <label className="workspace-search-field">
-            <img src={searchIcon} alt="" />
-            <span className="workspace-sr-only">{searchLabel}</span>
+          <label className="ui-search workspace-search-field">
+            <Search size={18} strokeWidth={1.75} aria-hidden="true" />
             <input
               type="search"
               placeholder={searchLabel}
@@ -114,19 +112,19 @@ function WorkspaceBar({ user, showAccount = false }) {
           </label>
           {showResults && (
             <div
-              className="workspace-search-results"
+              className="ui-menu workspace-search-results"
               id="workspace-search-results"
               role="status"
               aria-live="polite"
               aria-busy={isSearching}
             >
               {isSearching ? (
-                <div className="workspace-search-skeleton" aria-label="Searching workspace">
-                  <span className="workspace-sr-only">Searching workspace…</span>
+                <div aria-label="Searching workspace">
+                  <span className="ui-hidden">Searching workspace…</span>
                   {Array.from({ length: 3 }, (_, index) => (
                     <div className="workspace-search-skeleton-row" key={index} aria-hidden="true">
-                      <span className="workspace-search-skeleton-main" />
-                      <span className="workspace-search-skeleton-detail" />
+                      <span className="ui-bone" />
+                      <span className="ui-bone" />
                     </div>
                   ))}
                 </div>
@@ -191,7 +189,7 @@ function WorkspaceBar({ user, showAccount = false }) {
       <div className="workspace-controls">
         <div className="workspace-language" aria-label="Current language: English">
           <span>English</span>
-          <img src={languageDropdownIcon} alt="" />
+          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
         </div>
         {showAccount && (
           <div
@@ -199,9 +197,7 @@ function WorkspaceBar({ user, showAccount = false }) {
             aria-label={`Signed in as ${accountName}`}
           >
             <span>{accountName}</span>
-            <span className="workspace-account-avatar" aria-hidden="true">
-              {accountInitial}
-            </span>
+            <Avatar name={accountName} photo={user?.photo} />
           </div>
         )}
       </div>

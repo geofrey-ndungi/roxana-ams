@@ -1,84 +1,56 @@
-.top-bar {
-  background-color: #0a1f5c; /* navy */
-  color: white;
-  font-size: 1.2rem;
-  padding: 1.0rem 2rem;
+.site-header {
   display: flex;
-  justify-content: flex-start;
-  gap: 2rem;
-  position: sticky;
-  top: 0;
+  flex-wrap: wrap;
   align-items: center;
-  z-index: 1000; 
-}
-
-
-
-.top-bar span {
-  font-weight: 400;
-}
-
-.main-bar {
-  background-color: white;
-  padding: 1.15rem 2rem;
-  display: flex;
   justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid #e5e5e5;
+  gap: 8px 24px;
+  min-height: 68px;
+  padding: 11px 40px;
 }
 
-.brand {
+.site-logo {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 600;
 }
 
-.header-logo {
-  height: 50px;
-  width: auto;
+.site-logo img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffffff;
 }
 
-.brand-name {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #0a1f5c; /* navy */
-}
-
-nav {
+.site-header nav {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
 
-nav a {
+.site-header nav a {
+  padding: 12px;
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  font-weight: 500;
   text-decoration: none;
-  color: #333;
-  font-size: 0.95rem;
-  font-weight: 500;
 }
 
-nav a:hover {
-  color: #c1622a; /* rust, matches logo accent */
+.site-header a:focus-visible,
+.site-header button:focus-visible {
+  outline: 3px solid var(--blue);
 }
 
-.logout-btn {
-  background-color: transparent;
-  border: 1px solid #0a1f5c;
-  color: #0a1f5c;
-  padding: 0.4rem 0.9rem;
-  border-radius: 5px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  font-weight: 500;
-
+@media (hover: hover) and (pointer: fine) {
+  .site-header nav a:hover {
+    background: var(--fill);
+  }
 }
 
-.logout-btn:hover {
-  background-color: #0a1f5c;
-  color: white;
-}
-
-.logout-btn {
-  position: relative;
-  top: -3px;    /* 20px down from the top edge */
-  right: -3px;  /* 50px away from the right edge */
+@media (max-width: 560px) {
+  .site-header {
+    padding: 11px 16px;
+  }
 }

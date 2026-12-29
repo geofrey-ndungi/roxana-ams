@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { Outlet } from "react-router-dom";
 import api from "../api/axios";
 import AppFooter from "./AppFooter";
@@ -21,8 +21,13 @@ function AppLayout({ onLogout }) {
     localStorage.getItem("roxana-appearance") === "dark" ? "dark" : "light",
   );
 
-  useEffect(() => {
+  // tokens.css reads the theme from <html>. The login page is always light.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
     localStorage.setItem("roxana-appearance", theme);
+    return () => {
+      delete document.documentElement.dataset.theme;
+    };
   }, [theme]);
 
   useEffect(() => {

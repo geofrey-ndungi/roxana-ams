@@ -1,8 +1,11 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Bell,
   ChevronRight,
+  FileText,
+  KeyRound,
+  Lock,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -10,17 +13,34 @@ import {
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
+  UserRound,
   X,
 } from "lucide-react";
-import "@fontsource-variable/archivo/wdth.css";
+import Avatar from "../components/Avatar";
 import logo from "../assets/logo.png";
 import "./Sidebar.css";
 
 // None of these have a page yet, so they show as coming soon.
 const settingsOptions = [
   { label: "Notifications", Icon: Bell },
-  { label: "Roles and permissions", Icon: ShieldCheck, adminOnly: true },
   { label: "Grading", Icon: SlidersHorizontal, adminOnly: true },
+];
+
+// What the popup over your own name offers, with a line between the groups.
+// An option without a "to" or an "action" has no page yet: it shows as "Soon".
+const accountGroups = [
+  [
+    // Only students have a page of their own for now.
+    { label: "Profile", Icon: UserRound, to: { STUDENT: "/profile" } },
+    { label: "Change password", Icon: KeyRound },
+    { label: "Settings and privacy", Icon: Settings2, action: "settings" },
+    { label: "Permissions", Icon: ShieldCheck, adminOnly: true },
+  ],
+  [
+    { label: "Terms of service", Icon: FileText },
+    { label: "Privacy policy", Icon: Lock },
+  ],
+  [{ label: "Log out", Icon: LogOut, action: "logout" }],
 ];
 
 const themes = [
@@ -45,9 +65,14 @@ function Sidebar({
     () => localStorage.getItem(COLLAPSED_KEY) === "true",
   );
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Which popup is open: "settings", "account" or null
+  const [openPopup, setOpenPopup] = useState(null);
+  const settingsOpen = openPopup === "settings";
+  const accountOpen = openPopup === "account";
   const settingsRef = useRef(null);
   const settingsButtonRef = useRef(null);
+  const accountRef = useRef(null);
+  const accountButtonRef = useRef(null);
   const location = useLocation();
   const [examinationsOpen, setExaminationsOpen] = useState(null);
   const inExaminations = location.pathname.startsWith("/examinations/");
@@ -135,17 +160,22 @@ function Sidebar({
   };
 
   useEffect(() => {
-    if (!settingsOpen) return undefined;
+    if (!openPopup) return undefined;
+
+    const [popupRef, buttonRef] =
+      openPopup === "settings"
+        ? [settingsRef, settingsButtonRef]
+        : [accountRef, accountButtonRef];
 
     const handlePointerDown = (event) => {
-      if (!settingsRef.current?.contains(event.target)) {
-        setSettingsOpen(false);
+      if (!popupRef.current?.contains(event.target)) {
+        setOpenPopup(null);
       }
     };
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        setSettingsOpen(false);
-        settingsButtonRef.current?.focus();
+        setOpenPopup(null);
+        buttonRef.current?.focus();
       }
     };
 
@@ -156,15 +186,60 @@ function Sidebar({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [settingsOpen]);
+  }, [openPopup]);
 
-  const getInitials = (name) => {
-    if (!name) return "?";
-    const parts = name.trim().split(" ");
-    const first = parts[0]?.[0] || "";
-    const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
-    return (first + last).toUpperCase();
+  const togglePopup = (name) =>
+    setOpenPopup((current) => (current === name ? null : name));
+
+  const runAccountAction = (action) => {
+    if (action === "logout") {
+      onLogout();
+      return;
+    }
+    setOpenPopup("settings");
+    settingsButtonRef.current?.focus();
   };
+
+  const renderAccountOption = ({ label, Icon, to, action }) => {
+    const icon = <Icon size={18} strokeWidth={1.75} aria-hidden="true" />;
+    const path = to?.[user?.role];
+
+    if (path) {
+      return (
+        <Link
+          to={path}
+          className="account-option"
+          onClick={() => {
+            setOpenPopup(null);
+            setMobileOpen(false);
+          }}
+        >
+          {icon}
+          {label}
+        </Link>
+      );
+    }
+    if (action) {
+      return (
+        <button
+          type="button"
+          className="account-option"
+          onClick={() => runAccountAction(action)}
+        >
+          {icon}
+          {label}
+        </button>
+      );
+    }
+    return (
+      <span className="account-option is-soon">
+        {icon}
+        {label}
+        <span className="settings-soon">Soon</span>
+      </span>
+    );
+  };
+
 
   const renderIcon = ({ icon: Icon }) => (
     <Icon className="nav-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -365,7 +440,7 @@ function Sidebar({
               data-tooltip="Settings"
               aria-expanded={settingsOpen}
               aria-controls="sidebar-settings-popover"
-              onClick={() => setSettingsOpen((open) => !open)}
+              onClick={() => togglePopup("settings")}
             >
               <Settings2
                 className="nav-icon"
@@ -426,33 +501,49 @@ function Sidebar({
               )}
             </div>
           </div>
-          <div className="sidebar-user" data-tooltip={user?.full_name}>
-            <div className="sidebar-user-info">
-              {user?.photo ? (
-                <img
-                  src={user.photo}
-                  alt=""
-                  className="sidebar-avatar sidebar-avatar-photo"
-                />
-              ) : (
-                <span className="sidebar-avatar">
-                  {getInitials(user?.full_name)}
+          <div className="sidebar-account" ref={accountRef}>
+            <div className="sidebar-user">
+              <button
+                ref={accountButtonRef}
+                type="button"
+                className={`sidebar-user-info ${accountOpen ? "open" : ""}`}
+                data-tooltip={user?.full_name}
+                aria-expanded={accountOpen}
+                aria-controls="sidebar-account-popover"
+                onClick={() => togglePopup("account")}
+              >
+                <Avatar name={user?.full_name} photo={user?.photo} />
+                <span className="sidebar-user-text sidebar-label">
+                  <span className="sidebar-user-name">{user?.full_name}</span>
+                  <span className="sidebar-user-class">{subtitle}</span>
                 </span>
-              )}
-              <span className="sidebar-user-text sidebar-label">
-                <span className="sidebar-user-name">{user?.full_name}</span>
-                <span className="sidebar-user-class">{subtitle}</span>
-              </span>
+              </button>
+              <button
+                type="button"
+                className="sidebar-logout"
+                onClick={onLogout}
+                title="Log out"
+                aria-label="Log out"
+              >
+                <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
+              </button>
             </div>
-            <button
-              type="button"
-              className="sidebar-logout"
-              onClick={onLogout}
-              title="Log out"
-              aria-label="Log out"
+            <div
+              id="sidebar-account-popover"
+              className={`settings-popover ${accountOpen ? "open" : ""}`}
+              role="group"
+              aria-label="Your account"
             >
-              <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
-            </button>
+              {accountGroups.map((group) => (
+                <ul key={group[0].label} className="account-group">
+                  {group
+                    .filter((option) => !option.adminOnly || user?.role === "ADMIN")
+                    .map((option) => (
+                      <li key={option.label}>{renderAccountOption(option)}</li>
+                    ))}
+                </ul>
+              ))}
+            </div>
           </div>
         </div>
 
