@@ -3243,6 +3243,25 @@
   border-color: #383838;
 }
 
+.app-shell[data-theme="dark"] .ex-admin-class-view .ex-rankings h3 {
+  color: #eee;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-class-view .ex-rankings th {
+  border-color: #383838;
+  background: #262626;
+  color: #aaa;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-class-view .ex-rankings td {
+  border-color: #383838;
+  color: #ddd;
+}
+
+.app-shell[data-theme="dark"] .ex-admin-class-view .ex-admin-table tbody tr:hover td {
+  background: #262626;
+}
+
 .app-shell[data-theme="dark"] .ex-admin-class-view .ex-admin-student-search input {
   border-color: #484848;
   background: #202020;
