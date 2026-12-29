@@ -83,7 +83,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -178,6 +178,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 
 # Email
@@ -193,3 +194,49 @@ MAILERS = {
 #where the uploaded photos will be kept/stored
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+
+# How the admin site looks (django-unfold). The functions are in config/admin_site.py
+UNFOLD = {
+    "SITE_TITLE": "Roxana School admin",
+    "SITE_HEADER": "Roxana School admin",
+    "SITE_FAVICONS": [
+        {"rel": "icon", "type": "image/png", "href": "config.admin_site.logo"},
+    ],
+    "STYLES": ["config.admin_site.styles"],
+    "DASHBOARD_CALLBACK": "config.admin_site.dashboard",
+    "SIDEBAR": {"navigation": "config.admin_site.navigation"},
+    # The search box in the top bar
+    "COMMAND": {
+        "search_models": ["accounts.user", "academics.schoolclass", "academics.subject"],
+    },
+    "BORDER_RADIUS": "4px",
+    "COLORS": {
+        "base": {
+            "50": "#f5f5f5",
+            "100": "#ebebeb",
+            "200": "#e0e0e0",
+            "300": "#d1d1d1",
+            "400": "#8a8a8a",
+            "500": "#707070",
+            "600": "#616161",
+            "700": "#525252",
+            "800": "#3d3d3d",
+            "900": "#292929",
+            "950": "#1f1f1f",
+        },
+        "primary": {
+            "50": "#ebf3fc",
+            "100": "#cfe4fa",
+            "200": "#b4d6fa",
+            "300": "#77b7f7",
+            "400": "#62abf5",
+            "500": "#479ef5",
+            "600": "#0f6cbd",
+            "700": "#115ea3",
+            "800": "#0f548c",
+            "900": "#0c3b5e",
+            "950": "#082338",
+        },
+    },
+}

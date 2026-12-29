@@ -1,0 +1,163 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Today | {{ site_title }}{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+    <div class="rx">
+        <div class="rx-title">
+            <h1>Today</h1>
+            <p>{{ today|date:"l j F" }}{% if term_now %}, {{ term_now.get_name_display|lower }}, week {{ week }}{% endif %}</p>
+        </div>
+
+        {% if commands %}
+            <div class="rx-commands">
+                {% for label, icon, link in commands %}
+                    <a href="{{ link }}">
+                        <span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>{{ label }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if missing_registers %}
+            <div class="rx-note is-bad">
+                <span class="material-symbols-outlined" role="img" aria-label="Problem">error</span>
+                <span><strong>{{ missing_registers }}</strong></span>
+            </div>
+        {% endif %}
+
+        {% if attention %}
+            <div class="rx-note">
+                <span class="material-symbols-outlined" role="img" aria-label="Warning">warning</span>
+                <ul>
+                    {% for text, link in attention %}
+                        <li><a href="{{ link }}">{{ text }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if show_school %}
+            <div class="rx-scroll" tabindex="0" role="group" aria-label="Classes today">
+                <table class="rx-day">
+                    <thead>
+                        <tr>
+                            <th scope="col">Class</th>
+                            <th scope="col">Register</th>
+                            {% for period in periods %}
+                                <th scope="col" {% if period.is_now %}class="is-now"{% endif %}>
+                                    {% if period.is_now %}
+                                        Now, until {{ period.end_time|date:"G:i" }}
+                                    {% else %}
+                                        {{ period.start_time|date:"G:i" }} to {{ period.end_time|date:"G:i" }}
+                                    {% endif %}
+                                </th>
+                            {% empty %}
+                                <th scope="col">Class teacher</th>
+                                <th scope="col">Students</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <th scope="row"><a href="{% url 'admin:academics_schoolclass_change' row.class.pk %}">{{ row.class.name }}</a></th>
+                                <td>
+                                    {% if row.taken %}
+                                        <a href="{{ row.register_link }}">{{ row.present }} of {{ row.size }}</a>
+                                    {% elif row.is_missing %}
+                                        <span class="rx-bad">Not taken</span>
+                                    {% else %}
+                                        –
+                                    {% endif %}
+                                </td>
+                                {% for lesson, is_now in row.lessons %}
+                                    <td {% if is_now %}class="is-now"{% endif %}>
+                                        {% if lesson %}
+                                            <a href="{% url 'admin:academics_lesson_change' lesson.pk %}">{{ lesson.subject.name }}</a>
+                                            <small>{{ lesson.teacher.get_full_name|default:lesson.teacher.username }}</small>
+                                        {% endif %}
+                                    </td>
+                                {% empty %}
+                                    <td>
+                                        {% with teacher=row.class.class_teacher %}
+                                            {% if teacher %}{{ teacher.get_full_name|default:teacher.username }}{% else %}–{% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td>{{ row.size }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="99">No classes yet</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        <div class="rx-columns">
+            {% if missing_marks %}
+                <section>
+                    <h2>Exam marks still missing</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Paper</th>
+                                <th scope="col">Teacher</th>
+                                <th scope="col">Entered</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for paper in missing_marks %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'admin:academics_examination_change' paper.examination_id %}">{{ paper.examination.school_class }} {{ paper.subject }}</a>
+                                        <small>{{ paper.examination.title }}</small>
+                                    </td>
+                                    <td>{{ paper.teacher.get_full_name|default:paper.teacher.username }}</td>
+                                    <td>{{ paper.entered }} of {{ paper.size }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+            {% endif %}
+
+            {% if changes %}
+                <section>
+                    <h2>Last changes</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">What</th>
+                                <th scope="col">When</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in changes %}
+                                <tr>
+                                    <td>
+                                        {{ entry.user.get_full_name|default:entry.user.username }}
+                                        {% if entry.is_addition %}added{% elif entry.is_deletion %}deleted{% else %}changed{% endif %}
+                                        {% if entry.is_deletion or not entry.get_admin_url %}
+                                            {{ entry.object_repr }}
+                                        {% else %}
+                                            <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <time datetime="{{ entry.action_time|date:'c' }}">
+                                            {% if entry.action_time|date:"Y-m-d" == today|date:"Y-m-d" %}{{ entry.action_time|date:"G:i" }}{% else %}{{ entry.action_time|date:"j M, G:i" }}{% endif %}
+                                        </time>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

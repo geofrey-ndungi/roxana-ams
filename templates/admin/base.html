@@ -1,0 +1,10 @@
+{# Unfold's own page, with a bar across the top of it #}
+{% extends 'admin/base.html' %}
+
+{% block base %}
+    {% if not is_popup and request.user.is_staff %}
+        {% include "admin/top_bar.html" %}
+    {% endif %}
+
+    {{ block.super }}
+{% endblock %}

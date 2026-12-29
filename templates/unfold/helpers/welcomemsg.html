@@ -1,0 +1,36 @@
+{# The title of every page but the front one #}
+{% load admin_urls unfold %}
+
+{# Lists are named as in the main menu, such as Teachers instead of Users #}
+{% capture as menu_name silent %}{% for group in sidebar_navigation %}{% for item in group.items %}{% if item.active %}{{ item.title }}{% endif %}{% endfor %}{% endfor %}{% endcapture %}
+
+<div class="rx-title">
+    {% if opts and not cl and not is_popup %}
+        {% url opts|admin_urlname:'changelist' as list_url %}
+        {% if list_url %}
+            <a class="rx-crumb" href="{% add_preserved_filters list_url %}">
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>{{ menu_name|default:opts.verbose_name_plural|capfirst }}
+            </a>
+        {% endif %}
+    {% endif %}
+
+    <h1>
+        {% if cl %}
+            {{ menu_name|default:cl.opts.verbose_name_plural|capfirst }}
+        {% elif adminform and original %}
+            {% firstof original.get_full_name original %}
+        {% else %}
+            {{ title }}
+        {% endif %}
+    </h1>
+
+    {% if cl %}
+        <p>
+            {% if cl.full_result_count and cl.full_result_count != cl.result_count %}
+                {{ cl.result_count }} of {{ cl.full_result_count }}
+            {% else %}
+                {{ cl.result_count }} in total
+            {% endif %}
+        </p>
+    {% endif %}
+</div>
