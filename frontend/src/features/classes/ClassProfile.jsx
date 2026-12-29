@@ -1,26 +1,40 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
-import {
-  CircleAlert,
-  CircleCheck,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Mail,
-  Mars,
-  Pencil,
-  Phone,
-  Search,
-  Users,
-  Venus,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import api from "../../api/axios";
+import Avatar from "../../components/Avatar";
 import Breadcrumbs from "../../components/Breadcrumbs";
-import { downloadCsv } from "../../utils/format";
+import DayChart from "../../components/DayChart";
+import PageSkeleton from "../../components/PageSkeleton";
+import Pager from "../../components/Pager";
+import SearchField from "../../components/SearchField";
+import Segments from "../../components/Segments";
+import {
+  downloadCsv,
+  formatMonthDay,
+  formatWeekdayShort,
+  plural,
+} from "../../utils/format";
 import "./ClassProfile.css";
 
 // Django's own admin site, where classes and teachers are edited for now.
 const ADMIN_URL = `http://${window.location.hostname}:8000/admin/`;
+
+// Below this, a student's attendance is shown in red.
+const LOW_ATTENDANCE = 88;
+
+const GENDERS = [
+  { value: "all", label: "All" },
+  { value: "boys", label: "Boys" },
+  { value: "girls", label: "Girls" },
+];
+
+const STATUS_TONES = {
+  present: "is-green",
+  late: "is-orange",
+  excused: "is-blue",
+  absent: "is-red",
+};
 
 const hasClassTeacher = (schoolClass) =>
   schoolClass.class_teacher !== null && schoolClass.class_teacher !== undefined;
@@ -38,60 +52,66 @@ const genderOf = (student) => {
   return "";
 };
 
-const getInitials = (name) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-
-// "2026-12-18" becomes "Fri". UTC stops the day from shifting in some browsers.
-const weekdayOf = (iso) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    weekday: "short",
-    timeZone: "UTC",
-  });
-
-const fullDayOf = (iso) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-
-function Avatar({ name, photo, large = false }) {
-  const size = large ? "cp-avatar cp-avatar-large" : "cp-avatar";
-  return photo ? (
-    <img src={photo} alt="" className={size} />
-  ) : (
-    <span className={size} aria-hidden="true">
-      {getInitials(name)}
-    </span>
-  );
-}
-
-function StatCard({ icon: Icon, tone, label, value }) {
+function StudentTable({ students, hasAttendance }) {
   return (
-    <article className="cp-stat">
-      <span className={`cp-stat-icon cp-tone-${tone}`}>
-        <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <span className="cp-stat-copy">
-        <strong>{value}</strong>
-        <span>{label}</span>
-      </span>
-    </article>
-  );
-}
-
-function ProfileSkeleton() {
-  return (
-    <div className="cp-loading" role="status">
-      <span className="cp-spinner" aria-hidden="true" />
-      Loading class...
+    <div className="ui-table-wrap">
+      <table className={`ui-table has-links ${hasAttendance ? "cp-table" : ""}`}>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Gender</th>
+            {hasAttendance && (
+              <>
+                <th scope="col">Today</th>
+                <th scope="col" className="is-number">
+                  This term
+                </th>
+              </>
+            )}
+            <th scope="col">
+              <span className="ui-hidden">Open</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {students.map((student) => {
+            const rate = student.attendance_rate;
+            const status = student.today_status;
+            return (
+              <tr key={student.id}>
+                <th scope="row">
+                  <span className="ui-person">
+                    <Avatar name={studentName(student)} photo={student.photo} />
+                    <Link className="ui-open" to={`/students/${student.id}`}>
+                      {studentName(student)}
+                    </Link>
+                  </span>
+                </th>
+                <td>{genderOf(student) || "–"}</td>
+                {hasAttendance && (
+                  <>
+                    <td>
+                      <span
+                        className={`ui-status ${STATUS_TONES[String(status).toLowerCase()] || ""}`}
+                      >
+                        {status || "Not marked"}
+                      </span>
+                    </td>
+                    <td
+                      className={`is-number ${rate < LOW_ATTENDANCE && typeof rate === "number" ? "cp-low" : ""}`}
+                    >
+                      {typeof rate === "number" ? `${rate}%` : "–"}
+                    </td>
+                  </>
+                )}
+                <td className="is-arrow">
+                  <ChevronRight size={16} aria-hidden="true" />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -152,8 +172,7 @@ function ClassProfile() {
           const detail = requestError.response?.data?.detail;
           setError(
             (typeof detail === "string" && detail) ||
-              requestError.message ||
-              "Could not load this class. Please try again.",
+              "Check your connection and try again.",
           );
           console.error(requestError);
         }
@@ -205,43 +224,44 @@ function ClassProfile() {
 
   if (!isAdmin) return <Navigate to="/" replace />;
 
-  const retry = () => setRetryKey((current) => current + 1);
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={[
+        { label: "Classes", to: "/classes" },
+        { label: schoolClass?.name || "Class", current: true },
+      ]}
+    />
+  );
 
-  // ----- Loading, error and "no such class" -----
   if (loading) {
     return (
-      <div className="cp-page">
-        <Breadcrumbs items={[{ label: "Classes", to: "/classes" }, { label: "Class", current: true }]} />
-        <ProfileSkeleton />
+      <div className="ui-page">
+        {breadcrumbs}
+        <PageSkeleton label="Loading class" cards={[260, [640, 420]]} />
       </div>
     );
   }
 
-  if (error) {
+  if (error || !schoolClass) {
     return (
-      <div className="cp-page">
-        <Breadcrumbs items={[{ label: "Classes", to: "/classes" }, { label: "Class", current: true }]} />
-        <div className="cp-panel cp-empty" role="alert">
-          <h2>Class unavailable</h2>
-          <p>{error}</p>
-          <button type="button" className="cp-btn" onClick={retry}>
-            Try again
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!schoolClass) {
-    return (
-      <div className="cp-page">
-        <Breadcrumbs items={[{ label: "Classes", to: "/classes" }, { label: "Not found", current: true }]} />
-        <div className="cp-panel cp-empty">
-          <h2>Class not found</h2>
-          <p>This class may have been removed, or the link is wrong.</p>
-          <Link to="/classes" className="cp-btn">
-            Back to classes
-          </Link>
+      <div className="ui-page">
+        {breadcrumbs}
+        <div className="ui-message" role="alert">
+          <h2>{error ? "This class didn’t load" : "Class not found"}</h2>
+          {error && <p>{error}</p>}
+          {error ? (
+            <button
+              type="button"
+              className="ui-button"
+              onClick={() => setRetryKey((current) => current + 1)}
+            >
+              Try again
+            </button>
+          ) : (
+            <Link to="/classes" className="ui-button">
+              All classes
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -250,356 +270,175 @@ function ClassProfile() {
   // ----- Extra numbers from /school-classes/<id>/profile/ -----
   // attendance_week: [{ date: "2026-12-18", rate: 91.9 }, ...]  (last 7 days with attendance)
   // subjects:        [{ name: "Mathematics", teacher: "Ian Mwangi" }, ...]
-  // If the call failed, both are null and the cards say they aren't available.
-  const week =
-    Array.isArray(extras?.attendance_week) && extras.attendance_week.length > 0
-      ? extras.attendance_week
-      : null;
-  const subjects = Array.isArray(extras?.subjects) ? extras.subjects : null;
-
-  const weekRates = week ? week.map((day) => Number(day.rate)) : [];
-  const weekAverage = week
-    ? weekRates.reduce((sum, rate) => sum + rate, 0) / weekRates.length
-    : null;
-  const weekMin = week ? Math.min(...weekRates) : 0;
-  const weekMax = week ? Math.max(...weekRates) : 0;
-  const barFloor = week ? Math.min(80, Math.floor(weekMin / 5) * 5) : 80;
-
-  // The "Attendance this term" and "Today" columns appear when the profile call worked.
-  // Each student gets attendance_rate (a number, or null) and today_status ("Present", or null).
-  const hasRate = extras !== null;
-  const hasToday = extras !== null;
-  const columns = ["2.2fr", "0.9fr", hasRate && "1.5fr", hasToday && "1.1fr", "0.6fr"]
-    .filter(Boolean)
-    .join(" ");
+  const week = extras?.attendance_week || [];
+  const subjects = extras?.subjects || [];
 
   const pageCount = Math.max(1, Math.ceil(visibleStudents.length / pageSize));
   const safePage = Math.min(currentPage, pageCount - 1);
-  const pageStart = safePage * pageSize;
-  const pageStudents = visibleStudents.slice(pageStart, pageStart + pageSize);
-  const shownFrom = visibleStudents.length === 0 ? 0 : pageStart + 1;
-  const shownTo = Math.min(pageStart + pageSize, visibleStudents.length);
+  const pageStudents = visibleStudents.slice(
+    safePage * pageSize,
+    (safePage + 1) * pageSize,
+  );
 
   const room = typeof schoolClass.room === "string" ? schoolClass.room.trim() : "";
   const editUrl = `${ADMIN_URL}academics/schoolclass/${schoolClass.id}/change/`;
 
   const exportList = () => {
-    const rows = [["Student", "Gender"]];
-    classStudents.forEach((student) => {
-      rows.push([studentName(student), genderOf(student)]);
-    });
-    downloadCsv(
-      `${schoolClass.name}-students.csv`.replace(/\s+/g, "-").toLowerCase(),
-      rows,
-    );
+    downloadCsv(`${schoolClass.name}-students.csv`, [
+      ["Student", "Gender"],
+      ...classStudents.map((student) => [studentName(student), genderOf(student)]),
+    ]);
   };
 
   return (
-    <div className="cp-page">
-      <Breadcrumbs
-        items={[
-          { label: "Classes", to: "/classes" },
-          { label: schoolClass.name, current: true },
-        ]}
-      />
-
-      <header className="cp-heading">
+    <div className="ui-page ui-enter">
+      {breadcrumbs}
+      <header className="ui-header">
         <div>
-          <h1>{schoolClass.name}</h1>
-          <p className="cp-meta">
-            <span>
-              Class teacher: {classTeacher ? classTeacher.name : "Unassigned"}
-            </span>
-            <span>{room ? `Room ${room}` : "Room not set"}</span>
+          <h1 className="ui-title">{schoolClass.name}</h1>
+          <p className="ui-sub">
+            {[
+              plural(classStudents.length, "student"),
+              plural(boys, "boy"),
+              plural(girls, "girl"),
+              room && `Room ${room}`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
           </p>
         </div>
-        <div className="cp-actions">
-          <button type="button" className="cp-btn" onClick={exportList}>
-            <Download size={16} strokeWidth={1.75} aria-hidden="true" />
+        <div className="ui-actions">
+          <button type="button" className="ui-button" onClick={exportList}>
             Export list
           </button>
-          <a className="cp-btn cp-btn-dark" href={editUrl} target="_blank" rel="noreferrer">
-            <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+          <a className="ui-button" href={editUrl} target="_blank" rel="noreferrer">
             Edit class
           </a>
         </div>
       </header>
 
-      <section className="cp-stats" aria-label="Class numbers">
-        <StatCard icon={Users} tone="0" label="Students" value={classStudents.length} />
-        <StatCard icon={Mars} tone="3" label="Boys" value={boys} />
-        <StatCard icon={Venus} tone="2" label="Girls" value={girls} />
-        <StatCard
-          icon={CircleCheck}
-          tone="1"
-          label="Attendance this week"
-          value={weekAverage === null ? "—" : `${weekAverage.toFixed(1)}%`}
-        />
-      </section>
-
-      <div className="cp-layout">
-        {/* Students */}
-        <section className="cp-panel" aria-label="Students">
-          <div className="cp-panel-head">
-            <div className="cp-title-row">
-              <h2>Students</h2>
-              <span className="cp-count">{visibleStudents.length}</span>
-            </div>
-            <div className="cp-tools">
-              <label className="cp-find">
-                <Search size={15} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setCurrentPage(0);
-                  }}
-                  placeholder="Search students"
-                  aria-label="Search students"
-                />
-              </label>
-              <div className="cp-seg" role="group" aria-label="Gender">
-                {[
-                  ["all", "All"],
-                  ["boys", "Boys"],
-                  ["girls", "Girls"],
-                ].map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={genderFilter === value}
-                    onClick={() => {
-                      setGenderFilter(value);
-                      setCurrentPage(0);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {classStudents.length === 0 ? (
-            <div className="cp-empty cp-empty-inline">
-              <h3>No students in this class yet</h3>
-              <p>Students enrolled in {schoolClass.name} will appear here.</p>
-            </div>
-          ) : visibleStudents.length === 0 ? (
-            <div className="cp-empty cp-empty-inline">
-              <h3>No students match</h3>
-              <p>Try a different name or change the filter.</p>
-            </div>
-          ) : (
-            <div className="cp-scroll">
-              <div className="cp-table" style={{ "--cp-cols": columns }}>
-                <div className="cp-row cp-row-head" aria-hidden="true">
-                  <span>Student</span>
-                  <span>Gender</span>
-                  {hasRate && <span>Attendance this term</span>}
-                  {hasToday && <span>Today</span>}
-                  <span />
-                </div>
-                {pageStudents.map((student) => (
-                  <div className="cp-row" key={student.id}>
-                    <Link
-                      className="cp-student cp-student-link"
-                      to={`/students/${student.id}`}
-                      aria-label={`View ${studentName(student)}'s profile`}
-                    >
-                      <Avatar name={studentName(student)} photo={student.photo} />
-                      {studentName(student)}
-                    </Link>
-                    <span className="cp-muted">{genderOf(student) || "—"}</span>
-                    {hasRate && (
-                      <span className="cp-rate">
-                        {typeof student.attendance_rate === "number" ? (
-                          <>
-                            <strong>{student.attendance_rate}%</strong>
-                            <i>
-                              <s
-                                className={student.attendance_rate < 88 ? "is-low" : ""}
-                                style={{ width: `${student.attendance_rate}%` }}
-                              />
-                            </i>
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </span>
-                    )}
-                    {hasToday && (
-                      <span>
-                        {student.today_status ? (
-                          <span
-                            className={`cp-chip cp-chip-${String(student.today_status).toLowerCase()}`}
-                          >
-                            {student.today_status}
-                          </span>
-                        ) : (
-                          <span className="cp-chip cp-chip-warn">Not marked</span>
-                        )}
-                      </span>
-                    )}
-                    <Link className="cp-view" to={`/students/${student.id}`}>
-                      View
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="cp-foot">
-            <label>
-              Rows per page
-              <select
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
+      <div className="ui-row cp-columns">
+        <section className="ui-card has-rows cp-students">
+          <div className="ui-card-head">
+            <h2 className="ui-heading">Students</h2>
+            <div className="ui-actions">
+              <SearchField
+                label="Search students"
+                value={query}
+                onChange={(value) => {
+                  setQuery(value);
                   setCurrentPage(0);
                 }}
-                aria-label="Rows per page"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-              </select>
-            </label>
-            <span>
-              {shownFrom}–{shownTo} of {visibleStudents.length}
-            </span>
-            <div className="cp-pager">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={safePage === 0}
-                onClick={() => setCurrentPage(safePage - 1)}
-              >
-                <ChevronLeft size={18} />
-              </button>
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={safePage >= pageCount - 1}
-                onClick={() => setCurrentPage(safePage + 1)}
-              >
-                <ChevronRight size={18} />
-              </button>
+              />
+              <Segments
+                label="Gender"
+                options={GENDERS}
+                value={genderFilter}
+                onChange={(value) => {
+                  setGenderFilter(value);
+                  setCurrentPage(0);
+                }}
+              />
             </div>
           </div>
+
+          {visibleStudents.length === 0 ? (
+            <p className="ui-empty" role="status">
+              {classStudents.length ? "No students found." : "No students in this class yet."}
+            </p>
+          ) : (
+            <>
+              <StudentTable students={pageStudents} hasAttendance={extras !== null} />
+              {visibleStudents.length > 10 && (
+                <Pager
+                  page={safePage}
+                  pageSize={pageSize}
+                  total={visibleStudents.length}
+                  onChange={setCurrentPage}
+                >
+                  <label>
+                    Rows
+                    <select
+                      className="ui-field is-small"
+                      value={pageSize}
+                      onChange={(event) => {
+                        setPageSize(Number(event.target.value));
+                        setCurrentPage(0);
+                      }}
+                    >
+                      <option value={10}>10</option>
+                      <option value={25}>25</option>
+                      <option value={50}>50</option>
+                    </select>
+                  </label>
+                </Pager>
+              )}
+            </>
+          )}
         </section>
 
-        {/* Side cards */}
-        <div className="cp-side">
-          <section className="cp-panel cp-pad" aria-label="Class teacher">
-            <div className="cp-title-row cp-between">
-              <h2>Class teacher</h2>
-              {classTeacher && (
-                <a className="cp-link" href={editUrl} target="_blank" rel="noreferrer">
-                  Change
-                </a>
-              )}
-            </div>
-
-            {classTeacher ? (
-              <>
-                <div className="cp-teacher">
-                  <Avatar name={classTeacher.name} large />
+        <div className="ui-stack cp-side">
+          <section className="ui-card">
+            <h2 className="ui-heading">Class teacher</h2>
+            <div className="cp-teacher">
+              {classTeacher ? (
+                <>
+                  <Avatar name={classTeacher.name} photo={classTeacher.photo} size="medium" />
                   <div>
-                    <strong>{classTeacher.name}</strong>
-                    <span>Class teacher, {schoolClass.name}</span>
+                    <Link className="ui-open" to={`/teachers/${classTeacher.id}`}>
+                      {classTeacher.name}
+                    </Link>
+                    <p>{classTeacher.phone_number || classTeacher.email}</p>
                   </div>
-                </div>
-                <div className="cp-lines">
-                  {classTeacher.email && (
-                    <div>
-                      <Mail size={15} aria-hidden="true" />
-                      {classTeacher.email}
-                    </div>
-                  )}
-                  {classTeacher.phone_number && (
-                    <div>
-                      <Phone size={15} aria-hidden="true" />
-                      {classTeacher.phone_number}
-                    </div>
-                  )}
-                  {!classTeacher.email && !classTeacher.phone_number && (
-                    <div className="cp-faint">No contact added</div>
-                  )}
-                </div>
-                <Link className="cp-link cp-link-block" to={`/teachers/${classTeacher.id}`}>
-                  View teacher profile
-                </Link>
-              </>
-            ) : (
-              <div className="cp-unassigned">
-                <CircleAlert size={18} aria-hidden="true" />
-                <div>
-                  <strong>No class teacher</strong>
-                  <span>This class does not have a class teacher yet.</span>
-                  <a className="cp-btn cp-btn-dark" href={editUrl} target="_blank" rel="noreferrer">
-                    Assign teacher
-                  </a>
-                </div>
-              </div>
-            )}
-          </section>
-
-          <section className="cp-panel cp-pad" aria-label="Attendance, last 7 days">
-            <h2>Attendance, last 7 days</h2>
-            {week ? (
-              <>
-                <div className="cp-bars">
-                  {week.map((day, index) => {
-                    const rate = Number(day.rate);
-                    const height = Math.max(6, ((rate - barFloor) / (100 - barFloor)) * 100);
-                    const low = weekMin < weekMax && rate === weekMin;
-                    return (
-                      <div key={day.date} title={`${fullDayOf(day.date)}: ${rate}%`}>
-                        <i
-                          className={low ? "is-low" : ""}
-                          style={{
-                            height: `${height}%`,
-                            animationDelay: `${index * 32}ms`,
-                          }}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="cp-days">
-                  {week.map((day) => (
-                    <span key={day.date}>{weekdayOf(day.date)}</span>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="cp-note">Attendance for this class isn’t available yet.</p>
-            )}
-          </section>
-
-          <section className="cp-panel cp-pad" aria-label="Subjects">
-            <div className="cp-title-row cp-between">
-              <h2>Subjects</h2>
-              {subjects && subjects.length > 0 && (
-                <span className="cp-count">{subjects.length}</span>
+                </>
+              ) : (
+                <div className="ui-status is-orange">No class teacher</div>
               )}
+              <a
+                className="ui-button is-small"
+                href={editUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {classTeacher ? "Change" : "Choose"}
+              </a>
             </div>
-            {subjects && subjects.length > 0 ? (
-              <ul className="cp-subjects">
-                {subjects.map((subject) => (
-                  <li key={subject.name}>
-                    {subject.name}
-                    <span>{subject.teacher || "No teacher"}</span>
-                  </li>
-                ))}
-              </ul>
+          </section>
+
+          <section className="ui-card">
+            <h2 className="ui-heading">
+              Attendance{week.length > 0 && <span>last {plural(week.length, "day")}</span>}
+            </h2>
+            {week.length > 0 ? (
+              <DayChart
+                items={week.map((day) => ({
+                  key: day.date,
+                  label: formatWeekdayShort(day.date),
+                  detail: formatMonthDay(day.date),
+                  value: Number(day.rate),
+                }))}
+                max={100}
+                unit={5}
+                format={(rate) => `${Math.round(rate)}%`}
+              />
             ) : (
-              <p className="cp-note">
-                {subjects ? "No subjects added to this class yet." : "Subjects aren’t available yet."}
-              </p>
+              <p className="ui-empty">No attendance recorded yet.</p>
+            )}
+          </section>
+
+          <section className="ui-card has-rows">
+            <h2 className="ui-heading">Subjects</h2>
+            {subjects.length > 0 ? (
+              <dl className="ui-facts cp-subjects">
+                {subjects.map((subject) => (
+                  <div key={subject.name}>
+                    <dt>{subject.name}</dt>
+                    <dd>{subject.teacher || "No teacher"}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="ui-empty">No subjects yet.</p>
             )}
           </section>
         </div>
