@@ -1,4 +1,5 @@
 from django.contrib import admin
+from unfold.admin import ModelAdmin, TabularInline
 from .models import (
     AcademicYear,
     Term,
@@ -14,49 +15,51 @@ from .models import (
 )
 
 
-class TermInline(admin.TabularInline):
+class TermInline(TabularInline):
     model = Term
     extra = 1
 
 
 @admin.register(AcademicYear)
-class AcademicYearAdmin(admin.ModelAdmin):
+class AcademicYearAdmin(ModelAdmin):
     list_display = ["year", "start_date", "end_date", "is_active"]
     inlines = [TermInline]
 
 
 @admin.register(Term)
-class TermAdmin(admin.ModelAdmin):
+class TermAdmin(ModelAdmin):
     list_display = ["name", "academic_year", "start_date", "end_date", "is_active"]
     list_filter = ["academic_year"]
 
 @admin.register(SchoolClass)
-class SchoolClassAdmin(admin.ModelAdmin):
+class SchoolClassAdmin(ModelAdmin):
     list_display = ["name", "class_teacher"]
+    search_fields = ["name"]
 
 
 @admin.register(Subject)
-class SubjectAdmin(admin.ModelAdmin):
+class SubjectAdmin(ModelAdmin):
     list_display = ["name", "code"]
+    search_fields = ["name", "code"]
 
 @admin.register(Enrollment)
-class EnrollmentAdmin(admin.ModelAdmin):
+class EnrollmentAdmin(ModelAdmin):
     list_display = ["student", "school_class", "academic_year", "date_enrolled"]
     list_filter = ["academic_year", "school_class"]
 
 
 @admin.register(Attendance)
-class AttendanceAdmin(admin.ModelAdmin):
+class AttendanceAdmin(ModelAdmin):
     list_display = ["enrollment", "date", "status", "recorded_by"]
-    list_filter = ["status", "date"]
+    list_filter = ["status", "date", "enrollment__school_class"]
 
 @admin.register(Period)
-class PeriodAdmin(admin.ModelAdmin):
+class PeriodAdmin(ModelAdmin):
     list_display = ["name", "start_time", "end_time", "is_lesson"]
 
 
 @admin.register(Lesson)
-class LessonAdmin(admin.ModelAdmin):
+class LessonAdmin(ModelAdmin):
     list_display = [
         "term", "school_class", "day", "period", "subject", "teacher", "room",
         "is_double",
@@ -65,20 +68,20 @@ class LessonAdmin(admin.ModelAdmin):
     list_select_related = ["term", "school_class", "period", "subject", "teacher"]
 
 
-class ExaminationSubjectInline(admin.TabularInline):
+class ExaminationSubjectInline(TabularInline):
     model = ExaminationSubject
     extra = 0
     readonly_fields = ["submitted_at"]
 
 
 @admin.register(Examination)
-class ExaminationAdmin(admin.ModelAdmin):
+class ExaminationAdmin(ModelAdmin):
     list_display = ["title", "school_class", "term", "released_at", "include_rankings"]
     list_filter = ["term", "school_class", "released_at"]
     inlines = [ExaminationSubjectInline]
 
 
 @admin.register(ExaminationMark)
-class ExaminationMarkAdmin(admin.ModelAdmin):
+class ExaminationMarkAdmin(ModelAdmin):
     list_display = ["enrollment", "examination_subject", "score", "updated_at"]
     list_filter = ["examination_subject__examination", "examination_subject__subject"]

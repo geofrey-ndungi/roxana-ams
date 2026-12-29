@@ -36,6 +36,11 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.username} ({self.role})"
+
+    @property
+    def avatar_url(self):
+        """The admin site shows this photo beside your name."""
+        return self.photo.url if self.photo else None
     
     
 

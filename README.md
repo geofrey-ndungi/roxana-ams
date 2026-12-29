@@ -130,6 +130,7 @@ The application is built using the following technologies:
 | Routing | React Router | Client-side navigation. |
 | Database | MySQL | Relational data storage. |
 | CORS | django-cors-headers | Cross-origin resource sharing configuration. |
+| Admin theme | django-unfold | Modern look for the Django admin site. |
 
 ## Project Structure
 
@@ -208,7 +209,7 @@ source .venv/bin/activate
 Install the required Python packages:
 
 ```bash
-pip install django djangorestframework djangorestframework-simplejwt python-decouple django-cors-headers mysqlclient
+pip install django djangorestframework djangorestframework-simplejwt python-decouple django-cors-headers mysqlclient django-unfold
 ```
 
 **Configure the database**
