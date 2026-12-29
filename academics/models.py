@@ -56,6 +56,7 @@ class SchoolClass(models.Model):
     )
 
     class Meta:
+        verbose_name_plural = "school classes"
         ordering = ["name"]
 
     def __str__(self):
@@ -126,6 +127,7 @@ class Attendance(models.Model):
     )
 
     class Meta:
+        verbose_name_plural = "attendance"
         ordering = ["-date"]
         unique_together = ["enrollment", "date"] #stops a student from accidentally getting two attendance records on the same day. One record per student per day
 
