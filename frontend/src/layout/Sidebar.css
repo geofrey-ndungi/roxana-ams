@@ -305,23 +305,6 @@
   padding: 0 12px 14px;
 }
 
-.sidebar-settings-wrap {
-  position: relative;
-}
-
-.sidebar-settings.open {
-  color: var(--ink);
-  background: var(--side-hover);
-}
-
-.sidebar-settings .nav-icon {
-  transition: transform 220ms var(--ease-out);
-}
-
-.sidebar-settings.open .nav-icon {
-  transform: rotate(90deg);
-}
-
 .settings-popover {
   position: absolute;
   z-index: 60;
@@ -495,20 +478,6 @@
   font-size: 13px;
 }
 
-.settings-logout {
-  height: 48px;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 16px 16px;
-  color: var(--ink);
-  background: none;
-  font: inherit;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 140ms ease;
-}
-
 /* Your account */
 
 .sidebar-account {
@@ -569,10 +538,9 @@
   border-top: 1px solid var(--line-strong);
 }
 
-/* Never narrower than the photo, so it can still be pressed when collapsed */
 .sidebar-user-info {
   display: flex;
-  flex: 1 0 44px;
+  flex: 1;
   align-items: center;
   gap: 12px;
   min-width: 0;
@@ -598,26 +566,6 @@
 
 .sidebar-user .avatar {
   --size: 36px;
-}
-
-.sidebar-logout {
-  display: inline-flex;
-  flex: 0 0 44px;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-small);
-  color: var(--blue);
-  background: transparent;
-  cursor: pointer;
-  transition: transform 140ms var(--ease-out), background-color 140ms ease,
-    color 140ms ease, opacity 140ms ease;
-}
-
-.sidebar-logout:active {
-  transform: scale(0.94);
 }
 
 .sidebar-user-text {
@@ -693,12 +641,10 @@
 
   .sidebar-toggle:hover,
   .sidebar-close:hover,
-  .sidebar-user-info:hover,
-  .sidebar-logout:hover {
+  .sidebar-user-info:hover {
     background: var(--side-hover);
   }
 
-  .settings-logout:hover,
   .account-option:not(.is-soon):hover {
     background: var(--fill);
   }
@@ -732,11 +678,6 @@
     .sidebar-logo:has(.sidebar-toggle:focus-visible)
     .sidebar-crest {
     opacity: 0;
-  }
-
-  .sidebar-collapsed .sidebar-logout {
-    opacity: 0;
-    visibility: hidden;
   }
 
   /* Hidden by opacity, so screen readers still get every name */

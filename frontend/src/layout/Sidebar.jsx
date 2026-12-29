@@ -69,8 +69,6 @@ function Sidebar({
   const [openPopup, setOpenPopup] = useState(null);
   const settingsOpen = openPopup === "settings";
   const accountOpen = openPopup === "account";
-  const settingsRef = useRef(null);
-  const settingsButtonRef = useRef(null);
   const accountRef = useRef(null);
   const accountButtonRef = useRef(null);
   const location = useLocation();
@@ -162,20 +160,15 @@ function Sidebar({
   useEffect(() => {
     if (!openPopup) return undefined;
 
-    const [popupRef, buttonRef] =
-      openPopup === "settings"
-        ? [settingsRef, settingsButtonRef]
-        : [accountRef, accountButtonRef];
-
     const handlePointerDown = (event) => {
-      if (!popupRef.current?.contains(event.target)) {
+      if (!accountRef.current?.contains(event.target)) {
         setOpenPopup(null);
       }
     };
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         setOpenPopup(null);
-        buttonRef.current?.focus();
+        accountButtonRef.current?.focus();
       }
     };
 
@@ -188,16 +181,13 @@ function Sidebar({
     };
   }, [openPopup]);
 
-  const togglePopup = (name) =>
-    setOpenPopup((current) => (current === name ? null : name));
-
   const runAccountAction = (action) => {
     if (action === "logout") {
       onLogout();
       return;
     }
     setOpenPopup("settings");
-    settingsButtonRef.current?.focus();
+    accountButtonRef.current?.focus();
   };
 
   const renderAccountOption = ({ label, Icon, to, action }) => {
@@ -432,24 +422,44 @@ function Sidebar({
         </nav>
 
         <div className="sidebar-utilities">
-          <div className="sidebar-settings-wrap" ref={settingsRef}>
-            <button
-              ref={settingsButtonRef}
-              type="button"
-              className={`nav-item sidebar-settings ${settingsOpen ? "open" : ""}`}
-              data-tooltip="Settings"
-              aria-expanded={settingsOpen}
-              aria-controls="sidebar-settings-popover"
-              onClick={() => togglePopup("settings")}
+          <div className="sidebar-account" ref={accountRef}>
+            <div className="sidebar-user">
+              <button
+                ref={accountButtonRef}
+                type="button"
+                className={`sidebar-user-info ${openPopup ? "open" : ""}`}
+                data-tooltip={user?.full_name}
+                aria-expanded={openPopup !== null}
+                aria-controls={
+                  settingsOpen
+                    ? "sidebar-settings-popover"
+                    : "sidebar-account-popover"
+                }
+                onClick={() => setOpenPopup(openPopup ? null : "account")}
+              >
+                <Avatar name={user?.full_name} photo={user?.photo} />
+                <span className="sidebar-user-text sidebar-label">
+                  <span className="sidebar-user-name">{user?.full_name}</span>
+                  <span className="sidebar-user-class">{subtitle}</span>
+                </span>
+              </button>
+            </div>
+            <div
+              id="sidebar-account-popover"
+              className={`settings-popover ${accountOpen ? "open" : ""}`}
+              role="group"
+              aria-label="Your account"
             >
-              <Settings2
-                className="nav-icon"
-                size={20}
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span className="sidebar-label">Settings</span>
-            </button>
+              {accountGroups.map((group) => (
+                <ul key={group[0].label} className="account-group">
+                  {group
+                    .filter((option) => !option.adminOnly || user?.role === "ADMIN")
+                    .map((option) => (
+                      <li key={option.label}>{renderAccountOption(option)}</li>
+                    ))}
+                </ul>
+              ))}
+            </div>
             <div
               id="sidebar-settings-popover"
               className={`settings-popover ${settingsOpen ? "open" : ""}`}
@@ -488,61 +498,6 @@ function Sidebar({
                     </li>
                   ))}
               </ul>
-              {/* The collapsed footer has no room for the log out button */}
-              {collapsed && (
-                <button
-                  type="button"
-                  className="settings-option settings-logout"
-                  onClick={onLogout}
-                >
-                  <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Log out</span>
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="sidebar-account" ref={accountRef}>
-            <div className="sidebar-user">
-              <button
-                ref={accountButtonRef}
-                type="button"
-                className={`sidebar-user-info ${accountOpen ? "open" : ""}`}
-                data-tooltip={user?.full_name}
-                aria-expanded={accountOpen}
-                aria-controls="sidebar-account-popover"
-                onClick={() => togglePopup("account")}
-              >
-                <Avatar name={user?.full_name} photo={user?.photo} />
-                <span className="sidebar-user-text sidebar-label">
-                  <span className="sidebar-user-name">{user?.full_name}</span>
-                  <span className="sidebar-user-class">{subtitle}</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="sidebar-logout"
-                onClick={onLogout}
-                title="Log out"
-                aria-label="Log out"
-              >
-                <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-            <div
-              id="sidebar-account-popover"
-              className={`settings-popover ${accountOpen ? "open" : ""}`}
-              role="group"
-              aria-label="Your account"
-            >
-              {accountGroups.map((group) => (
-                <ul key={group[0].label} className="account-group">
-                  {group
-                    .filter((option) => !option.adminOnly || user?.role === "ADMIN")
-                    .map((option) => (
-                      <li key={option.label}>{renderAccountOption(option)}</li>
-                    ))}
-                </ul>
-              ))}
             </div>
           </div>
         </div>
