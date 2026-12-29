@@ -1,11 +1,11 @@
-function RankingsTable({ title, rankings, tableClass, wrapClass }) {
+function RankingsTable({ rankings }) {
   if (rankings.length === 0) return null;
 
   return (
     <div className="ex-rankings">
-      <h3>{title}</h3>
-      <div className={wrapClass}>
-        <table className={tableClass}>
+      <h3>Rankings available to you</h3>
+      <div className="ex-table-wrap">
+        <table className="ex-table">
           <thead>
             <tr><th>Ranking</th><th>Student</th><th>Rank</th><th>Average</th></tr>
           </thead>

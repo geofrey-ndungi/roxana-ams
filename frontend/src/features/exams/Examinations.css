@@ -929,6 +929,27 @@
   font-weight: 500;
 }
 
+.ex-admin-rankings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.ex-admin-rankings-heading h3 {
+  margin: 0;
+}
+
+.ex-admin-rankings-heading .ex-select-control {
+  width: 216px;
+}
+
+.ex-admin-rankings-heading .ex-dropdown-trigger {
+  height: 40px;
+  font-size: 14px;
+}
+
 .ex-dialog-overlay {
   position: fixed;
   inset: 0;

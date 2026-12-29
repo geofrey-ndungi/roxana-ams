@@ -101,12 +101,7 @@ function TeacherMarksTable({
         </table>
       </div>
 
-      <RankingsTable
-        title="Rankings available to you"
-        rankings={rankings}
-        tableClass="ex-table"
-        wrapClass="ex-table-wrap"
-      />
+      <RankingsTable rankings={rankings} />
     </section>
   );
 }

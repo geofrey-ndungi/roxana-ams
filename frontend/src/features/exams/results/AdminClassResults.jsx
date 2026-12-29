@@ -2,15 +2,10 @@ import { useId } from "react";
 import { ChevronDown } from "lucide-react";
 import { StudentAvatar } from "../../../components/StudentCard";
 import searchIcon from "../../../assets/examinations/search.svg";
+import AdminRankings from "./AdminRankings";
 import AdminResultsBreadcrumb from "./AdminResultsBreadcrumb";
 import ExamDropdown from "./ExamDropdown";
-import RankingsTable from "./RankingsTable";
-import {
-  filterRankings,
-  formatExamDate,
-  formatMark,
-  isExamComplete,
-} from "./examHelpers";
+import { formatExamDate, formatMark, isExamComplete } from "./examHelpers";
 
 function SubjectGrid({ subjects }) {
   return (
@@ -61,7 +56,6 @@ function AdminClassResults({
     0
   );
   const marksByEnrollment = groupMarksByEnrollment(result?.marks || []);
-  const rankings = filterRankings(result?.rankings, subjects[0]?.subject);
   const activeMobileSubjectId =
     mobileSubjectId || String(subjects[0]?.subject || "");
   const activeMobileSubject = subjects.find(
@@ -303,12 +297,7 @@ function AdminClassResults({
             ? `All marks submitted · Totals are out of ${formatMark(maxTotal)}.`
             : "Not submitted · Totals appear when all subjects are submitted."}
         </p>
-        <RankingsTable
-          title="Rankings"
-          rankings={rankings}
-          tableClass="ex-admin-table"
-          wrapClass="ex-admin-table-wrap"
-        />
+        <AdminRankings rankings={result?.rankings || []} subjects={subjects} />
       </section>
 
       <div className="ex-admin-navigation-actions">
