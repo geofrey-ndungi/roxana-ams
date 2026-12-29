@@ -1,106 +1,104 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
-// import Header from "../../layout/Header";
-import SubjectCard from "./SubjectCard";
+import PageSkeleton from "../../components/PageSkeleton";
+import SearchField from "../../components/SearchField";
+import { plural } from "../../utils/format";
+import { subjectColor } from "../timetable/timetable";
 import "./Subjects.css";
-import mathImage from "../../assets/subjects/math.jpeg";
-
-import { Search, Book } from "lucide-react";
 
 function Subjects() {
   const [subjects, setSubjects] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
-  const fetchSubjects = async () => {
-    try {
-      const response = await api.get("/subjects/");
-      setSubjects(response.data);
-    } catch (err) {
-      setError("Failed to load subjects. Are you logged in?");
-      console.error(err);
-    }
-  };
-
   useEffect(() => {
+    const fetchSubjects = async () => {
+      try {
+        const response = await api.get("/subjects/");
+        setSubjects(response.data);
+      } catch (err) {
+        setError("Subjects didn’t load");
+        console.error(err);
+      } finally {
+        setLoaded(true);
+      }
+    };
+
     fetchSubjects();
   }, []);
 
-  // Maps a subject's name to its specific image. Add more entries here
-  // as you get more images. Anything not listed falls back to a generic one.
-  const subjectImages = {
-    Mathematics: mathImage,
-  };
-
-  const defaultImage = mathImage; // temporary fallback until we have more images
-
-  const getBannerImage = (subjectName) => {
-    return subjectImages[subjectName] || defaultImage;
-  };
-  // Only show subjects whose name or code matches what's typed.
-  const filteredSubjects = subjects.filter((subject) => {
-    const query = search.trim().toLowerCase();
-    if (!query) return true;
+  if (!loaded) {
     return (
-      subject.name.toLowerCase().includes(query) ||
-      (subject.code || "").toLowerCase().includes(query)
+      <div className="ui-page">
+        <PageSkeleton label="Loading subjects" cards={[[92, 92, 92, 92], [92, 92, 92, 92]]} />
+      </div>
     );
-  });
+  }
+
+  if (error) {
+    return (
+      <div className="ui-page">
+        <div className="ui-message" role="alert">
+          <h2>{error}</h2>
+          <p>Refresh the page to try again.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Only show subjects whose name or code matches what's typed.
+  const query = search.trim().toLowerCase();
+  const visibleSubjects = subjects.filter(
+    (subject) =>
+      subject.name.toLowerCase().includes(query) ||
+      (subject.code || "").toLowerCase().includes(query),
+  );
 
   return (
-    <>
-      <div className="subjects-page">
-        {error && <p style={{ color: "red" }}>{error}</p>}
-
-        <div className="subjects-topbar">
-          <div className="subjects-title">
-            <h2>Subjects</h2>
-            <div className="subjects-subtitle">
-              {subjects.length} subject{subjects.length !== 1 ? "s" : ""}
-            </div>
-          </div>
-
-          <div className="subjects-search">
-            <Search
-              className="subjects-search-icon"
-              size={16}
-              strokeWidth={1.75}
-            />
-
-            <input
-              type="text"
-              placeholder="Search subjects or codes..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+    <div className="ui-page ui-enter">
+      <header className="ui-header">
+        <div>
+          <h1 className="ui-title">Subjects</h1>
+          <p className="ui-sub">{plural(subjects.length, "subject")}</p>
         </div>
+      </header>
 
-        {filteredSubjects.length === 0 ? (
-          <div className="subjects-empty">
-            <div className="subjects-empty-icon">
-              <Book size={24} strokeWidth={1.5} />
-            </div>
-            <h3>No subjects found</h3>
-            <p>
-              {subjects.length === 0
-                ? "No subjects have been added yet."
-                : "Try a different search term."}
-            </p>
-          </div>
-        ) : (
-          <div className="subjects-grid">
-            {filteredSubjects.map((subject) => (
-              <SubjectCard
-                key={subject.id}
-                subject={subject}
-                imageSrc={getBannerImage(subject.name)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </>
+      {subjects.length > 0 && (
+        <div className="ui-toolbar">
+          <SearchField
+            label="Search subjects"
+            placeholder="Subject or code"
+            value={search}
+            onChange={setSearch}
+          />
+        </div>
+      )}
+
+      {visibleSubjects.length === 0 ? (
+        <div className="ui-message" role="status">
+          <h2>{subjects.length ? "No subjects found" : "No subjects yet"}</h2>
+        </div>
+      ) : (
+        <ul className="ui-tiles sj-list">
+          {visibleSubjects.map((subject) => (
+            <li
+              className="ui-card"
+              key={subject.id}
+              style={{ "--subject": subjectColor(subject.id) }}
+            >
+              <span className="sj-letter" aria-hidden="true">
+                {subject.name.charAt(0)}
+              </span>
+              <div>
+                <h2>{subject.name}</h2>
+                {subject.code && <p>{subject.code}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
