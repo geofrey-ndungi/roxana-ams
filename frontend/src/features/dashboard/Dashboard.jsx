@@ -1,6 +1,6 @@
 import { Navigate, useOutletContext } from "react-router-dom";
 import AdminDashboard from "./AdminDashboard.jsx";
-import TeacherDashboard from "./TeacherDashboard";
+import TeacherDashboard from "./teacher/TeacherDashboard";
 
 // "/dashboard" shows a different page depending on who is logged in.
 function Dashboard() {
