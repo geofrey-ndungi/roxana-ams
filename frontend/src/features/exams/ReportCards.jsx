@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import CustomDropdown from "../../components/CustomDropdown";
+import Dialog from "../../components/Dialog";
+import PageSkeleton from "../../components/PageSkeleton";
 import { absentSubjects, examName, mark as formatMark } from "./examAnalytics";
 import "./ExamAnalytics.css";
 import "./ReportCards.css";
@@ -11,57 +13,61 @@ const canPreview = navigator.pdfViewerEnabled !== false;
 
 function Marks({ exam, marks }) {
   return (
-    <table className="xa-table rc-table">
-      <thead>
-        <tr>
-          <th scope="col" className="xa-left">Learning area</th>
-          <th scope="col">Mark</th>
-          <th scope="col">Level</th>
-          <th scope="col">Points</th>
-        </tr>
-      </thead>
-      <tbody>
-        {marks.map((mark) => (
-          <tr key={mark.subject}>
-            <th scope="row" className="xa-left">{mark.subject_name}</th>
-            <td className="xa-strong">{formatMark(mark.percentage)}%</td>
-            <td>{mark.grade ?? "–"}</td>
-            <td>{mark.points ?? "–"}</td>
+    <section className="ui-card has-rows" aria-label="Marks">
+      <table className="ui-table">
+        <thead>
+          <tr>
+            <th scope="col">Learning area</th>
+            <th scope="col" className="is-number">
+              Mark
+            </th>
+            <th scope="col" className="is-number">
+              Level
+            </th>
+            <th scope="col" className="is-number">
+              Points
+            </th>
           </tr>
-        ))}
-        {absentSubjects(exam, marks).map((subject) => (
-          <tr key={subject.subject}>
-            <th scope="row" className="xa-left">{subject.subject_name}</th>
-            <td className="xa-soft">Absent</td>
-            <td>–</td>
-            <td>–</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {marks.map((mark) => (
+            <tr key={mark.subject}>
+              <th scope="row">{mark.subject_name}</th>
+              <td className="is-number xa-strong">
+                {formatMark(mark.percentage)}%
+              </td>
+              <td className="is-number">{mark.grade ?? "–"}</td>
+              <td className="is-number">{mark.points ?? "–"}</td>
+            </tr>
+          ))}
+          {absentSubjects(exam, marks).map((subject) => (
+            <tr key={subject.subject}>
+              <th scope="row">{subject.subject_name}</th>
+              <td className="is-number xa-soft">Absent</td>
+              <td className="is-number">–</td>
+              <td className="is-number">–</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
-function Preview({ card, onClose }) {
-  const dialogRef = useRef(null);
+function Preview({ card, name, onClose }) {
   const frameRef = useRef(null);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-
   return (
-    <dialog ref={dialogRef} className="rc-dialog" aria-label="Report card" onCancel={onClose}>
-      <header>
-        <button type="button" className="xa-button" onClick={onClose}>
-          Close
-        </button>
-        <div className="xa-actions">
+    <Dialog
+      title="Report card"
+      subtitle={name}
+      size="full"
+      onClose={onClose}
+      footer={
+        <>
           <button
             type="button"
-            className="xa-button"
+            className="ui-button"
             onClick={() => {
               frameRef.current.contentWindow.focus();
               frameRef.current.contentWindow.print();
@@ -69,13 +75,23 @@ function Preview({ card, onClose }) {
           >
             Print
           </button>
-          <a className="xa-button is-main" href={card.url} download={card.fileName}>
+          <a
+            className="ui-button is-primary"
+            href={card.url}
+            download={card.fileName}
+          >
             Download
           </a>
-        </div>
-      </header>
-      <iframe ref={frameRef} src={`${card.url}#toolbar=0&view=FitH`} title={card.fileName} />
-    </dialog>
+        </>
+      }
+    >
+      <iframe
+        ref={frameRef}
+        className="rc-frame"
+        src={`${card.url}#toolbar=0&view=FitH`}
+        title={card.fileName}
+      />
+    </Dialog>
   );
 }
 
@@ -116,7 +132,8 @@ function ReportCards() {
       .catch((requestError) => {
         if (active) {
           setError(
-            requestError.response?.data?.detail || "Couldn't load this report card."
+            requestError.response?.data?.detail ||
+              "Couldn't load this report card."
           );
         }
       });
@@ -138,10 +155,12 @@ function ReportCards() {
   const student =
     students.find((item) => item.value === studentChoice) ?? students[0];
   const marks =
-    result?.marks.filter((mark) => String(mark.student_id) === student?.value) ?? [];
+    result?.marks.filter(
+      (mark) => String(mark.student_id) === student?.value
+    ) ?? [];
 
   const name = isStudent ? user.full_name : student?.label;
-  const className = result?.examination.class_name ?? user?.school_class;
+  const className = result?.examination.class_name ?? (isStudent ? user.school_class : "");
 
   const openReportCard = async () => {
     setBusy(true);
@@ -170,11 +189,14 @@ function ReportCards() {
   let content = null;
   if (result && (isCurrent || !error)) {
     content = (
-      <div className={isCurrent ? undefined : "is-stale"} aria-busy={!isCurrent}>
+      <div
+        className={isCurrent ? "ui-enter" : "is-stale"}
+        aria-busy={!isCurrent}
+      >
         {marks.length ? (
           <Marks exam={result.examination} marks={marks} />
         ) : (
-          <section className="xa-empty">
+          <section className="ui-message">
             <h2>No marks yet</h2>
           </section>
         )}
@@ -182,30 +204,33 @@ function ReportCards() {
     );
   } else if (examinations?.length === 0) {
     content = (
-      <section className="xa-empty">
+      <section className="ui-message">
         <h2>No report cards yet</h2>
       </section>
     );
   } else if (!error) {
     content = (
-      <div className="xa-skeleton" role="status" aria-label="Loading report card">
-        <div />
-        <div />
-      </div>
+      <PageSkeleton
+        label="Loading report card"
+        hasTitle={false}
+        cards={[520]}
+      />
     );
   }
 
   return (
-    <div className="xa-page">
-      <header className="xa-header rc-header">
+    <div className="ui-page xa-page">
+      <header className="ui-header">
         <div>
-          <h1>Report cards</h1>
-          <p>{[name, className].filter(Boolean).join(", ")}</p>
+          <h1 className="ui-title">Report cards</h1>
+          <p className="ui-sub">
+            {[name, className].filter(Boolean).join(", ")}
+          </p>
         </div>
         {examinations?.length > 0 && (
-          <div className="xa-actions">
+          <div className="ui-actions">
             <CustomDropdown
-              className="xa-picker rc-exam"
+              className="xa-picker"
               label="Exam"
               value={examinationId}
               options={examinations.map((exam) => ({
@@ -234,7 +259,7 @@ function ReportCards() {
             )}
             <button
               type="button"
-              className="xa-button is-main"
+              className="ui-button is-blue"
               onClick={openReportCard}
               disabled={!isCurrent || !marks.length || busy}
             >
@@ -244,9 +269,13 @@ function ReportCards() {
         )}
       </header>
 
-      {error && <p className="xa-alert" role="alert">{error}</p>}
+      {error && (
+        <p className="ui-notice is-error" role="alert">
+          {error}
+        </p>
+      )}
       {content}
-      {card && <Preview card={card} onClose={closeReportCard} />}
+      {card && <Preview card={card} name={name} onClose={closeReportCard} />}
     </div>
   );
 }

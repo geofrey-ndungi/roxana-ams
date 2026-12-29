@@ -1,137 +1,23 @@
-.rc-header {
-  align-items: flex-start;
-  margin-bottom: 36px;
-}
-
-.rc-header p {
-  margin-top: 4px;
-  color: var(--xa-muted);
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.xa-page .rc-exam {
-  width: 370px;
-}
-
 .xa-page .rc-student {
   width: 230px;
 }
 
-.xa-button.is-main {
-  border-color: #242b3f;
-  color: #ffffff;
-  background: #242b3f;
-}
-
-.xa-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-a.xa-button {
-  display: inline-flex;
-  box-sizing: border-box;
-  align-items: center;
-  text-decoration: none;
-}
-
-.app-shell[data-theme="dark"] .xa-button.is-main {
-  border-color: #cfd9f1;
-  color: #121a2e;
-  background: #cfd9f1;
-}
-
-.xa-page .rc-table :is(th, td) {
-  height: 52px;
-}
-
-.xa-page .rc-table thead th {
-  height: 36px;
-  vertical-align: middle;
-}
-
-.rc-table thead .xa-left {
-  width: 46%;
-}
-
-/* The PDF */
-
-.rc-dialog {
-  box-sizing: border-box;
-  width: min(860px, calc(100vw - 32px));
-  max-width: none;
-  height: calc(100dvh - 48px);
-  max-height: none;
-  margin: auto;
-  padding: 0;
+.rc-frame {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 260px);
+  min-height: 240px;
   border: 0;
-  border-radius: 4px;
-  color: var(--xa-ink);
-  background: var(--xa-bg);
-  transition:
-    opacity 200ms var(--xa-ease-out),
-    transform 200ms var(--xa-ease-out);
-}
-
-.rc-dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.rc-dialog::backdrop {
-  background: rgb(18 26 46 / 0.55);
-}
-
-.rc-dialog header {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-}
-
-.rc-dialog iframe {
-  flex: 1;
-  min-height: 0;
-  border: 0;
-  background: #e3e7ef;
-}
-
-@starting-style {
-  .rc-dialog[open] {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .rc-table tbody tr:hover > * {
-    background: var(--xa-hover);
-  }
-
-  .xa-button.is-main:hover:not(:disabled) {
-    background: #3d465f;
-  }
-
-  .app-shell[data-theme="dark"] .xa-button.is-main:hover:not(:disabled) {
-    background: #ffffff;
-  }
+  border-radius: var(--radius-field);
+  background: var(--track);
 }
 
 @media (max-width: 720px) {
-  .rc-header {
-    margin-bottom: 24px;
-  }
-
-  .xa-page :is(.rc-exam, .rc-student),
-  .rc-header .xa-button {
+  .xa-page .rc-student {
     width: 100%;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .rc-dialog[open] {
-    transform: none;
-    transition: opacity 200ms ease;
+  .xa-page > .ui-header .ui-button {
+    width: 100%;
   }
 }
