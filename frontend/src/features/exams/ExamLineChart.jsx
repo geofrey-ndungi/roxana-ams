@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
-import { isMissing, oneDecimal, smoothPath } from "./examAnalytics";
+import { smoothPath } from "../../utils/smoothPath";
+import { isMissing, oneDecimal } from "./examAnalytics";
+import "./ExamChart.css";
 
 const HEIGHT = 212;
 const TOP = 34;
@@ -38,29 +40,29 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
   const picked = hasPrevious && active !== null ? items[active] : null;
 
   return (
-    <section className="xa-band" aria-labelledby={titleId}>
-      <div className="xa-band-head">
-        <h2 id={titleId}>{title}</h2>
+    <section className="ui-card xc-card" aria-labelledby={titleId}>
+      <div className="ui-card-head">
+        <h2 id={titleId} className="ui-heading">{title}</h2>
         {hasPrevious && (
-          <div className="xa-key">
+          <div className="xc-key">
             <span>
-              <i className="xa-key-now" />
+              <i className="xc-key-now" />
               This exam
             </span>
             <span>
-              <i className="xa-key-before" />
+              <i className="xc-key-before" />
               Previous exam
             </span>
           </div>
         )}
       </div>
 
-      <div className="xa-band-scroll">
-        <div className="xa-chart" style={{ minWidth: 32 + items.length * columnWidth }}>
+      <div className="xc-scroll">
+        <div className="xc-chart" style={{ minWidth: 32 + items.length * columnWidth }}>
           {ticks.map((tick) => (
             <span
               key={tick}
-              className="xa-tick"
+              className="xc-tick"
               aria-hidden="true"
               style={{ top: yOf(tick) - 8 }}
             >
@@ -76,20 +78,20 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
             {ticks.map((tick) => (
               <path
                 key={tick}
-                className="xa-grid"
+                className="xc-grid"
                 d={`M0 ${yOf(tick)}H${width}`}
               />
             ))}
             {/* d is also set in CSS so the lines can glide between exams. */}
             {beforePath && (
               <path
-                className="xa-line is-previous"
+                className="xc-line is-previous"
                 d={beforePath}
                 style={{ d: `path("${beforePath}")` }}
               />
             )}
             <path
-              className="xa-line"
+              className="xc-line"
               d={nowPath}
               style={{ d: `path("${nowPath}")` }}
             />
@@ -106,14 +108,14 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
                   key={item.key}
                   onPointerEnter={() => setActive(index)}
                 >
-                  <div className="xa-plot" style={{ height: HEIGHT }}>
+                  <div className="xc-plot" style={{ height: HEIGHT }}>
                     <span
-                      className="xa-point"
+                      className="xc-point"
                       aria-hidden="true"
                       style={{ transform: `translateY(${y}px)` }}
                     />
                     <b
-                      className="xa-value"
+                      className="xc-value"
                       style={{
                         transform: `translateY(${above ? y - 34 : y + 12}px)`,
                       }}
@@ -121,7 +123,7 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
                       {Number(item.value).toFixed(digits)}
                     </b>
                     {picked === item && (
-                      <div className="xa-tip" aria-hidden="true">
+                      <div className="xc-tip" aria-hidden="true">
                         <span>
                           This exam <b>{oneDecimal(item.value)}</b>
                         </span>
@@ -133,7 +135,7 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
                       </div>
                     )}
                   </div>
-                  <span className="xa-chart-label">{item.label}</span>
+                  <span className="xc-label">{item.label}</span>
                 </li>
               );
             })}

@@ -1,631 +1,138 @@
-.xa-page {
-  --xa-bg: #ffffff;
-  --xa-ink: #121a2e;
-  --xa-muted: #525d75;
-  --xa-navy: #242b3f;
-  --xa-rule: #242b3f;
-  --xa-line: #dde2ec;
-  --xa-border: #8791a8;
-  --xa-hover: #f0f3f9;
-  --xa-track: #eaeef6;
-  --xa-first: #9e5221;
-  --xa-up: #17703f;
-  --xa-down: #b3202c;
-  --xa-be: #9e5221;
-  --xa-ae: #ec9a5c;
-  --xa-me: #a9b9dc;
-  --xa-ee: #242b3f;
-  --xa-band: #292f41;
-  --xa-orange: #ec9a5c;
-  --xa-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 1760px;
-  min-height: 100vh;
-  margin: 0;
-  padding: 32px 40px 48px;
-  color: var(--xa-ink);
-  background: var(--xa-bg);
-  font-family: "Archivo Variable", "Segoe UI", sans-serif;
-}
-
-/* The page is white to its edges, past its own widest point. */
-.app-main:has(> .xa-page) {
-  background: #ffffff;
-}
-
-/* Only on screen: paper is always light. */
-@media screen {
-  .app-shell[data-theme="dark"] .xa-page {
-    --xa-bg: #141414;
-    --xa-ink: #f3f3f3;
-    --xa-muted: #aeb2ba;
-    --xa-navy: #cfd9f1;
-    --xa-rule: #7f93c4;
-    --xa-line: #353535;
-    --xa-border: #5c6270;
-    --xa-hover: #202226;
-    --xa-track: #2a2c31;
-    --xa-first: #ec9a5c;
-    --xa-up: #6cc795;
-    --xa-down: #f2959b;
-    --xa-be: #a4551f;
-    --xa-ee: #3b5fb5;
-    --xa-band: #262c3d;
-  }
-
-  .app-shell[data-theme="dark"] .app-main:has(> .xa-page) {
-    background: #141414;
-  }
-
-  .app-shell[data-theme="dark"] .xa-picker .custom-dropdown-menu {
-    border-color: #444444;
-    background: #262626;
-  }
-
-  .app-shell[data-theme="dark"]
-    .xa-picker
-    .custom-dropdown-option:is(:hover, .is-active, .is-selected) {
-    background: #383838;
-  }
-}
-
-.xa-page :is(h1, h2, p, ol, ul) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.xa-page h1 {
-  color: var(--xa-ink);
-  font-size: 32px;
-  font-weight: 600;
-  line-height: 38px;
-  letter-spacing: -0.01em;
-}
-
-.xa-page h1:focus {
-  outline: none;
-}
-
-.xa-page h2 {
-  color: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 24px;
-}
-
-.xa-page :is(button, input, .xa-scroll):focus-visible {
-  outline: 2px solid var(--xa-navy);
-  outline-offset: 2px;
-}
-
-.xa-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
-}
-
-.xa-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.xa-report .xa-actions {
-  justify-content: space-between;
-}
-
-.xa-picker-label,
-.xa-find label {
-  color: var(--xa-muted);
-  font-size: 15px;
-}
-
-.xa-page .xa-picker {
-  width: 420px;
-  max-width: 100%;
-  font-size: 15px;
-}
-
-.xa-page .xa-picker .custom-dropdown-trigger {
-  height: 44px;
-  border-color: var(--xa-border);
-  border-radius: 4px;
-  color: var(--xa-ink);
-  background: var(--xa-bg);
-  font-weight: 500;
-}
-
-.xa-page .xa-picker .custom-dropdown-menu {
-  max-width: 100%;
-  border-radius: 4px;
-}
-
-.xa-page .xa-picker .custom-dropdown-option {
-  min-height: 40px;
-  border-radius: 2px;
-  color: var(--xa-ink);
-}
-
-.xa-button {
-  max-width: 100%;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid var(--xa-border);
-  border-radius: 4px;
-  color: var(--xa-navy);
-  background: var(--xa-bg);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    transform 140ms var(--xa-ease-out);
-}
-
-.xa-button:active {
-  transform: scale(0.97);
-}
-
-.xa-open {
-  padding: 0;
-  border: 0;
-  color: inherit;
-  background: none;
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: var(--xa-me);
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-
-.xa-up {
-  color: var(--xa-up);
-}
-
-.xa-down {
-  color: var(--xa-down);
-}
+/* Shared by exam analytics, a student's own results and the report cards */
 
 .is-stale {
   opacity: 0.5;
+  transition: opacity 160ms ease;
 }
 
-/* Photos often have a white background, so the ring keeps the circle visible. */
-.xa-page img.student-avatar {
-  box-shadow: 0 0 0 1.5px var(--xa-me);
+.xa-page .xa-picker {
+  width: 370px;
 }
 
-.xa-page .student-avatar-fallback {
-  color: var(--xa-navy);
-  background: var(--xa-line);
+.xa-main {
+  flex: 3 1 520px;
+  min-width: 0;
+}
+
+.xa-side {
+  flex: 2 1 380px;
+  min-width: 0;
+}
+
+.xa-lower {
+  align-items: flex-start;
+}
+
+.xa-strong {
   font-weight: 600;
 }
 
-.xa-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  margin-bottom: 8px;
+.xa-soft {
+  color: var(--soft);
+}
+
+.xa-down {
+  color: var(--danger);
 }
 
 /* Top students */
 
-.xa-top {
-  margin: 36px 0 44px;
-}
-
-.xa-top h2 {
-  margin-bottom: 16px;
-}
-
-.xa-page .xa-top ol {
+.xa-top ol {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 24px 32px;
-  font-variant-numeric: tabular-nums;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+  margin-top: 12px;
+  list-style: none;
 }
 
 .xa-top li {
   display: flex;
   align-items: center;
   gap: 18px;
-  color: var(--xa-muted);
-  font-size: 15px;
-  line-height: 20px;
-  transition:
-    opacity 260ms var(--xa-ease-out),
-    transform 260ms var(--xa-ease-out);
-}
-
-.xa-top li:nth-child(2) {
-  transition-delay: 50ms;
-}
-
-.xa-top li:nth-child(3) {
-  transition-delay: 100ms;
-}
-
-@starting-style {
-  .xa-top li {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-.xa-top .student-avatar {
-  width: 96px;
-  height: 96px;
-  flex-basis: 96px;
-  font-size: 22px;
+  color: var(--soft);
 }
 
 .xa-top li > div {
   min-width: 0;
 }
 
-.xa-top .xa-open {
-  color: var(--xa-ink);
-  font-size: 19px;
+.xa-top .ui-open {
+  color: var(--ink);
+  font-size: 17px;
   font-weight: 600;
-  line-height: 25px;
+  line-height: 22px;
 }
 
 .xa-top-total {
-  margin: 6px 0 4px;
-  line-height: 36px;
+  line-height: 40px;
 }
 
 .xa-top-total b {
-  color: var(--xa-navy);
-  font-size: 36px;
-  font-weight: 600;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .xa-top li:first-child .xa-top-total b {
-  color: var(--xa-first);
+  color: var(--accent-ink);
 }
 
-/* Line chart on the navy band */
+/* Every student's marks */
 
-.xa-band {
-  box-sizing: border-box;
-  margin: 0 0 48px;
-  padding: 24px 28px 22px;
-  color: #ffffff;
-  background: var(--xa-band);
-}
-
-.xa-band-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 28px;
-}
-
-.xa-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  font-size: 14px;
-  line-height: 18px;
-}
-
-.xa-section-head .xa-key {
-  color: var(--xa-muted);
-}
-
-.xa-key span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.xa-key-now,
-.xa-key-before {
-  position: relative;
-  width: 24px;
-  height: 3px;
-  background: var(--xa-orange);
-}
-
-.xa-key-now::after {
-  position: absolute;
-  top: -3.5px;
-  left: 7px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: inherit;
-  content: "";
-}
-
-.xa-key-before {
-  height: 2px;
-  background: #97a3c0;
-}
-
-.xa-key-student {
-  width: 14px;
-  height: 10px;
-  background: var(--xa-ee);
-}
-
-.xa-key-class {
-  width: 3px;
-  height: 18px;
-  background: var(--xa-orange);
-}
-
-.xa-band-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-.xa-chart {
-  position: relative;
-  padding-left: 32px;
-}
-
-.xa-tick {
-  position: absolute;
-  left: 0;
-  color: #b9c4dc;
-  font-size: 13px;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-}
-
-.xa-chart svg {
-  position: absolute;
-  top: 0;
-  left: 32px;
-  width: calc(100% - 32px);
-  clip-path: inset(0);
-  transition: clip-path 600ms var(--xa-ease-out);
-}
-
-/* The lines draw from left to right when the page opens. */
-@starting-style {
-  .xa-chart svg {
-    clip-path: inset(0 100% 0 0);
-  }
-}
-
-.xa-chart path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.xa-grid {
-  stroke: #454e68;
-}
-
-.xa-line {
-  stroke: var(--xa-orange);
-  stroke-width: 3;
-  transition: d 280ms var(--xa-ease-out);
-}
-
-.xa-line.is-previous {
-  stroke: #97a3c0;
-  stroke-width: 2;
-}
-
-.xa-chart ul {
-  position: relative;
-  display: flex;
-  text-align: center;
-}
-
-.xa-chart li {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.xa-plot {
-  position: relative;
-}
-
-.xa-point {
-  position: absolute;
-  top: -6px;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--xa-orange);
-  transition: transform 280ms var(--xa-ease-out);
-}
-
-.xa-value {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 22px;
-  font-variant-numeric: tabular-nums;
-  transition: transform 280ms var(--xa-ease-out);
-}
-
-.xa-chart-label {
-  display: block;
-  padding: 8px 4px 0;
-  font-size: 14px;
-  line-height: 18px;
-  overflow-wrap: break-word;
-}
-
-.xa-split-side .xa-chart-label {
-  padding-inline: 1px;
-  font-size: 12px;
-  font-stretch: 85%;
-  line-height: 16px;
-}
-
-.xa-tip {
-  position: absolute;
-  z-index: 1;
-  bottom: 0;
-  left: 50%;
-  width: 142px;
-  padding: 6px 10px;
-  border-radius: 4px;
-  color: #525d75;
-  background: #ffffff;
-  font-size: 13px;
-  line-height: 19px;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-
-.xa-chart li:first-child .xa-tip {
-  left: 0;
-  transform: none;
-}
-
-.xa-chart li:last-child .xa-tip {
-  right: 0;
-  left: auto;
-  transform: none;
-}
-
-.xa-tip span {
-  display: flex;
-  justify-content: space-between;
-}
-
-.xa-tip b {
-  color: #121a2e;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Tables */
-
-.xa-find {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.xa-find input {
-  box-sizing: border-box;
-  width: 220px;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--xa-border);
-  border-radius: 4px;
-  color: var(--xa-ink);
-  background: var(--xa-bg);
-  font-size: 16px;
-}
-
-.xa-find input::placeholder {
-  color: var(--xa-muted);
-  opacity: 1;
-}
-
-.xa-scroll {
-  overflow-x: auto;
-}
-
-.xa-table {
-  width: 100%;
+.xa-marks {
   min-width: var(--xa-min, 0);
-  border-collapse: separate;
-  border-spacing: 0;
   table-layout: fixed;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
 }
 
-.xa-page .xa-table :is(th, td) {
-  height: 56px;
+.xa-marks :is(th, td):not(.xa-name) {
   padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--xa-line);
-  color: var(--xa-ink);
-  background: var(--xa-bg);
-  font-size: inherit;
-  font-weight: 400;
-  letter-spacing: normal;
   text-align: center;
-  text-transform: none;
 }
 
-.xa-page .xa-table thead th {
-  height: auto;
-  border-bottom: 2px solid var(--xa-rule);
-  color: var(--xa-navy);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 17px;
-  vertical-align: bottom;
-}
-
-.xa-page .xa-table :is(.xa-left, .xa-name) {
-  text-align: left;
-}
-
-.xa-page .xa-table tbody .xa-left {
-  font-weight: 500;
-}
-
-.xa-page .xa-table .xa-soft {
-  color: var(--xa-muted);
-}
-
-.xa-page .xa-table tbody .xa-strong {
-  font-weight: 700;
-}
-
-.xa-page .xa-table :is(.xa-up, .xa-down) {
-  font-weight: 500;
-}
-
-.xa-page .xa-table thead .xa-soft {
-  color: var(--xa-navy);
+.xa-marks thead th {
+  height: 44px;
+  line-height: 16px;
+  white-space: normal;
 }
 
 .xa-marks thead button {
-  box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  padding: 8px 0 9px;
+  padding: 4px 2px;
   border: 0;
-  color: inherit;
+  border-radius: 6px;
   background: none;
+  color: inherit;
   font: inherit;
-  font-stretch: 88%;
   text-align: inherit;
   overflow-wrap: break-word;
   cursor: pointer;
 }
 
-.xa-page .xa-marks thead button:focus-visible {
+.xa-marks thead button:focus-visible {
   outline-offset: -3px;
+}
+
+.xa-marks thead [aria-sort] {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .xa-marks .xa-name {
   position: sticky;
   z-index: 1;
   left: 0;
-  width: 224px;
+  width: 244px;
+  background: var(--card);
+}
+
+.xa-marks .xa-name button {
+  padding-left: 0;
+}
+
+.xa-marks thead :is(.xa-soft, .xa-strong, .xa-dev) {
+  width: 62px;
 }
 
 @media (min-width: 1500px) {
@@ -634,56 +141,35 @@
   }
 }
 
-.xa-marks thead :is(.xa-soft, .xa-strong, .xa-dev) {
-  width: 58px;
-}
-
 /* With many learning areas, total, mean and dev stay in view on the right. */
 @media screen and (min-width: 900px) {
   .xa-marks.is-wide :is(.xa-soft, .xa-strong, .xa-dev):is(th, td) {
     position: sticky;
     z-index: 1;
     right: 0;
+    background: var(--card);
   }
 
-  .xa-marks.is-wide .xa-strong:not(:last-child) {
-    right: 58px;
-  }
-
+  .xa-marks.is-wide .xa-strong:not(:last-child),
   .xa-marks.is-wide .xa-soft:nth-last-child(2) {
-    right: 58px;
+    right: 62px;
   }
 
   .xa-marks.is-wide .xa-soft:nth-last-child(3) {
-    right: 116px;
+    right: 124px;
   }
-
-  .xa-page .xa-marks.is-wide td.xa-soft {
-    border-left: 1px solid var(--xa-line);
-  }
-}
-
-.xa-person {
-  display: flex;
-  align-items: center;
-  padding-right: 10px;
-  font-weight: 500;
-  line-height: 20px;
-}
-
-.xa-person .student-avatar {
-  margin-right: 12px;
-  font-size: 13px;
 }
 
 .xa-rank {
-  box-sizing: border-box;
   flex: none;
-  width: 36px;
-  padding-left: 4px;
-  color: var(--xa-muted);
+  width: 24px;
+  color: var(--soft);
   font-size: 14px;
   font-weight: 400;
+}
+
+.xa-marks .ui-person {
+  padding-right: 8px;
 }
 
 @media screen {
@@ -692,7 +178,7 @@
   }
 
   .is-extra {
-    transition: opacity 200ms var(--xa-ease-out);
+    transition: opacity 200ms ease;
   }
 
   @starting-style {
@@ -703,53 +189,14 @@
 }
 
 .xa-more {
-  margin-top: 16px;
+  margin: 8px 0 12px;
 }
-
-.xa-page .xa-no-match {
-  padding: 24px 4px;
-  color: var(--xa-muted);
-  font-size: 16px;
-  line-height: 24px;
-}
-
-/* Two columns that stack when there isn't room */
-
-.xa-split {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 48px 64px;
-}
-
-.xa-after {
-  margin-top: 56px;
-}
-
-.xa-split h2 {
-  margin-bottom: 14px;
-}
-
-.xa-split :is(.xa-section-head, .xa-band-head) h2 {
-  margin-bottom: 0;
-}
-
-.xa-split-main {
-  flex: 3 1 520px;
-  min-width: 0;
-}
-
-.xa-split-side {
-  flex: 2 1 380px;
-  min-width: 0;
-}
-
-.xa-split-side .xa-band {
-  margin: 0;
-}
-
 
 /* Students at each level */
+
+.xa-main > ul {
+  list-style: none;
+}
 
 .xa-level-row {
   display: grid;
@@ -762,42 +209,9 @@
 .xa-level-name,
 .xa-compare-name {
   padding-right: 8px;
-  font-size: 15px;
   font-weight: 500;
   line-height: 18px;
   overflow-wrap: break-word;
-}
-
-.xa-level-key {
-  align-items: end;
-  min-height: 28px;
-  padding-bottom: 6px;
-  color: var(--xa-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.xa-level-key > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  padding-left: 10px;
-}
-
-.xa-level-key > div:nth-child(2) {
-  justify-content: flex-end;
-  padding: 0 2px 0 0;
-}
-
-.xa-level-key div span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.xa-level-key i {
-  width: 10px;
-  height: 10px;
 }
 
 .xa-level-side {
@@ -811,7 +225,7 @@
 .xa-level-side > div {
   display: flex;
   gap: 2px;
-  height: 28px;
+  height: 26px;
 }
 
 .xa-level-side:nth-child(2) > div {
@@ -822,55 +236,44 @@
   margin-left: 1px;
 }
 
+/* Dark text in both themes, because the bars stay bright in both. */
 .xa-level-side span {
   flex: 1 1 0;
-  min-width: 14px;
-  color: #121a2e;
+  min-width: 18px;
+  background: var(--dot);
+  color: #1d1d1f;
   font-size: 14px;
   font-weight: 600;
-  line-height: 28px;
+  line-height: 26px;
   text-align: center;
-  font-variant-numeric: tabular-nums;
+}
+
+.xa-level-side:nth-child(2) span:first-child {
+  border-radius: 7px 0 0 7px;
+}
+
+.xa-level-side:nth-child(3) span:last-child {
+  border-radius: 0 7px 7px 0;
 }
 
 .xa-BE {
-  background: var(--xa-be);
+  --dot: var(--red);
 }
 
 .xa-AE {
-  background: var(--xa-ae);
+  --dot: var(--orange);
 }
 
 .xa-ME {
-  background: var(--xa-me);
+  --dot: var(--cyan);
 }
 
 .xa-EE {
-  background: var(--xa-ee);
+  --dot: var(--green);
 }
 
-.xa-level-side :is(.xa-BE, .xa-EE) {
-  color: #ffffff;
-}
-
-/* Marks by learning area */
-
-.xa-table.xa-areas {
-  font-size: 15px;
-}
-
-.xa-page .xa-areas :is(th, td) {
-  height: 43px;
-  text-align: right;
-}
-
-.xa-page .xa-areas thead th {
-  height: 32px;
-  padding-bottom: 8px;
-}
-
-.xa-areas thead .xa-left {
-  width: 38%;
+.xa-areas tbody :is(th, td) {
+  height: 44px;
 }
 
 /* A student's page */
@@ -879,41 +282,31 @@
   scroll-margin-top: 240px;
 }
 
-.xa-report-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 20px 28px;
-  margin: 36px 0 48px;
+.xa-report h1:focus-visible {
+  outline: 0;
 }
 
-.xa-report-head .student-avatar {
-  width: 112px;
-  height: 112px;
-  flex-basis: 112px;
-  font-size: 28px;
-}
-
-.xa-report-head > div {
-  flex: 1 1 300px;
-}
-
-.xa-report-head h1 {
-  margin-bottom: 6px;
-  font-size: 36px;
-  line-height: 42px;
-}
-
-.xa-report-head p {
+.xa-sentence {
   max-width: 640px;
-  color: var(--xa-muted);
-  font-size: 18px;
-  line-height: 27px;
 }
 
-.xa-report-head strong {
-  color: var(--xa-ink);
-  font-weight: 700;
+.xa-sentence strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.xa-key-student {
+  width: 14px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--accent-ink);
+}
+
+.xa-key-class {
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--ink);
 }
 
 .xa-compare li {
@@ -922,7 +315,6 @@
   align-items: center;
   column-gap: 12px;
   min-height: 44px;
-  font-variant-numeric: tabular-nums;
 }
 
 .xa-compare-bar {
@@ -933,124 +325,48 @@
 .xa-compare-bar::before,
 .xa-compare-bar i {
   position: absolute;
-  top: 6px;
+  top: 8px;
   left: 0;
   width: 100%;
-  height: 14px;
-  background: var(--xa-track);
+  height: 10px;
+  border-radius: 5px;
+  background: var(--track);
   content: "";
 }
 
 .xa-compare-bar i {
-  background: var(--xa-ee);
+  background: var(--accent-ink);
 }
 
 .xa-compare-bar b {
   position: absolute;
-  top: 0;
+  top: 2px;
   width: 3px;
-  height: 26px;
-  background: var(--xa-orange);
+  height: 22px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--card);
 }
 
 .xa-compare strong {
-  font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
 }
 
 .xa-compare-gap {
-  color: var(--xa-muted);
+  color: var(--soft);
   font-size: 14px;
 }
 
 .xa-compare-gap.xa-down {
-  color: var(--xa-down);
+  color: var(--danger);
 }
-
-.xa-year {
-  margin-top: 52px;
-}
-
-.xa-year h2 {
-  margin-bottom: 14px;
-}
-
-.xa-page .xa-year-table :is(th, td) {
-  height: 43px;
-}
-
-.xa-page .xa-year-table thead th {
-  height: 32px;
-  padding: 0 2px 8px;
-  font-stretch: 88%;
-}
-
-.xa-page .xa-year-table .xa-left {
-  width: 23%;
-  padding: 4px 8px 4px 0;
-  line-height: 19px;
-}
-
-/* The page arrives top to bottom: the student, their marks, then the rest */
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .xa-report-head .student-avatar,
-  .xa-report-head > div,
-  .xa-report .xa-split,
-  .xa-year {
-    animation: xa-rise 420ms var(--xa-ease-out) backwards;
-  }
-
-  .xa-report-head .student-avatar {
-    animation-name: xa-grow-in;
-  }
-
-  .xa-report-head > div {
-    animation-delay: 50ms;
-  }
-
-  .xa-report .xa-split {
-    animation-delay: 110ms;
-  }
-
-  .xa-year {
-    animation-delay: 190ms;
-  }
-
   .xa-compare-bar i {
     transform-origin: left;
-    animation: xa-fill 700ms var(--xa-ease-out) backwards;
-    animation-delay: calc(200ms + var(--i) * 45ms);
-  }
-
-  .xa-compare-bar b,
-  .xa-compare li > :is(strong, .xa-compare-gap) {
-    animation: xa-fade 300ms ease backwards;
-    animation-delay: calc(420ms + var(--i) * 45ms);
-  }
-
-  .xa-year-row {
-    animation: xa-fade 320ms ease backwards;
-    animation-delay: calc(var(--i) * 50ms);
-  }
-
-  .xa-report .xa-split-side .xa-band:not(.xa-trend-skeleton) > * {
-    animation: xa-fade 320ms ease backwards;
-  }
-}
-
-@keyframes xa-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
-@keyframes xa-grow-in {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
+    animation: xa-fill 600ms var(--ease-out) backwards;
+    animation-delay: calc(80ms + var(--i) * 35ms);
   }
 }
 
@@ -1060,214 +376,58 @@
   }
 }
 
-@keyframes xa-fade {
-  from {
-    opacity: 0;
-  }
+.xa-year {
+  min-width: var(--xa-min, 0);
+}
+
+.xa-year :is(th, td) {
+  height: 48px;
+}
+
+.xa-year :is(th, td):not(:first-child) {
+  padding: 0 6px;
+  text-align: center;
 }
 
 .xa-bone {
-  display: block;
+  width: 32px;
   height: 12px;
-  border-radius: 4px;
-  background: var(--xa-line);
-  animation: xa-pulse 700ms ease-in-out infinite alternate;
-}
-
-.xa-year-skeleton th .xa-bone {
-  width: 70%;
-}
-
-.xa-year-skeleton td .xa-bone {
-  width: 30px;
   margin: 0 auto;
 }
 
-.xa-trend-skeleton .xa-bone {
-  background: #454e68;
-}
-
-.xa-trend-skeleton .is-title {
-  width: 150px;
-  height: 14px;
-  margin: 5px 0;
-}
-
-.xa-trend-skeleton svg {
-  display: block;
-  width: 100%;
-  height: 212px;
-}
-
-.xa-trend-skeleton path {
-  fill: none;
-  stroke: #454e68;
-  stroke-width: 3;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.xa-trend-skeleton .xa-grid {
-  stroke-width: 1;
-}
-
-.xa-trend-skeleton > div {
-  display: flex;
-  justify-content: space-around;
-  height: 56px;
-  padding-top: 11px;
-  box-sizing: border-box;
-}
-
-.xa-trend-skeleton > div .xa-bone {
-  width: 44px;
-}
-
-.xa-page .xa-year-table thead .xa-left {
-  padding: 0 8px 8px 0;
-}
-
-/* Nothing to show, errors and loading */
-
-.xa-empty {
-  margin-top: 40px;
-  padding: 72px 0 96px;
-  border-top: 2px solid var(--xa-rule);
-}
-
-.xa-page .xa-empty h2 {
-  font-size: 26px;
-  line-height: 32px;
-}
-
-.xa-empty .xa-button {
-  margin-top: 20px;
-}
-
-.xa-page .xa-alert {
-  margin-top: 28px;
-  padding: 12px 16px;
-  border-left: 3px solid var(--xa-down);
-  color: var(--xa-down);
-  background: var(--xa-hover);
-  font-size: 15px;
-  line-height: 22px;
-}
-
-.xa-skeleton > div {
-  height: 104px;
-  margin: 32px 0 36px;
-  background: var(--xa-track);
-  animation: xa-pulse 1.4s ease-in-out infinite alternate;
-}
-
-.xa-skeleton > div:nth-child(2) {
-  height: 320px;
-}
-
-.xa-skeleton > div:nth-child(3) {
-  height: 480px;
-}
-
-@keyframes xa-pulse {
-  to {
-    opacity: 0.45;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .xa-button:hover,
-  .xa-marks thead button:hover,
-  .xa-page .xa-marks tbody tr:hover > * {
-    background: var(--xa-hover);
-  }
-
-  .xa-open:hover {
-    text-decoration-color: currentColor;
-  }
+.xa-year th .xa-bone {
+  width: 140px;
+  margin: 0;
 }
 
 @media (max-width: 720px) {
-  .xa-page {
-    padding: 24px 16px;
-  }
-
-  .xa-header .xa-actions,
+  .xa-page .ui-header .ui-actions,
   .xa-page .xa-picker {
     width: 100%;
   }
 
-  .xa-picker-label {
-    display: none;
-  }
-
-  .xa-band {
-    margin-inline: -16px;
-    padding-inline: 16px;
-  }
-
-  .xa-split-side .xa-band {
-    margin-inline: -16px;
-  }
-
-  .xa-split-main,
-  .xa-split-side {
+  .xa-main,
+  .xa-side {
     flex-basis: 100%;
   }
 
-  .xa-find {
-    width: 100%;
-  }
-
-  .xa-find input {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-  }
-
   .xa-marks .xa-name {
-    width: 168px;
+    width: 188px;
   }
 
-  .xa-person {
-    font-size: 15px;
+  .xa-marks .ui-person {
+    gap: 8px;
   }
 
-  .xa-person .student-avatar {
+  .xa-marks .avatar {
     width: 30px;
     height: 30px;
-    flex-basis: 30px;
-    margin-right: 8px;
     font-size: 11px;
   }
 
-  .xa-rank {
-    width: 24px;
-  }
-
   .xa-compare li {
-    grid-template-columns: 92px minmax(0, 1fr) 48px 78px;
+    grid-template-columns: 92px minmax(0, 1fr) 40px 76px;
     column-gap: 8px;
-  }
-
-  .xa-compare-name {
-    padding-right: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .xa-top li,
-  .xa-chart svg,
-  .xa-line,
-  .xa-point,
-  .xa-value,
-  .xa-button {
-    transition: none;
-  }
-
-  .xa-bone,
-  .xa-skeleton > div {
-    animation: none;
   }
 }
 
@@ -1279,6 +439,22 @@
 }
 
 @media print {
+  /* Paper is white, also when the screen is dark. */
+  :root:has(.xa-page),
+  :root[data-theme="dark"]:has(.xa-page) {
+    --page: #ffffff;
+    --card: #ffffff;
+    --ink: #1d1d1f;
+    --soft: #66666b;
+    --line: #e5e5ea;
+    --line-strong: #d5d5dc;
+    --track: #ececf0;
+    --accent-ink: #9e5221;
+    --danger: #b3202c;
+    --chart-soft: #a6a6b0;
+    --chart-class: #6e6e76;
+  }
+
   .app-shell:has(.xa-page) {
     display: block;
     background: #ffffff;
@@ -1287,7 +463,6 @@
   .app-shell:has(.xa-page) > :not(.app-main),
   .app-main:has(> .xa-page) > :not(.xa-page),
   .xa-noprint,
-  .xa-picker-label,
   .xa-picker svg,
   .xa-picker .custom-dropdown-menu {
     display: none !important;
@@ -1304,28 +479,31 @@
   .xa-page {
     page: exam-analytics;
     max-width: none;
-    min-height: 0;
     padding: 0;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
   .xa-page .xa-picker .custom-dropdown-trigger {
-    border: 0;
+    justify-content: flex-end;
+    background: none;
   }
 
-  .xa-page .xa-scroll,
-  .xa-band-scroll {
+  .xa-page .ui-card {
+    padding: 12px 0;
+  }
+
+  .xa-page .ui-table-wrap {
     overflow: visible;
   }
 
-  .xa-page .xa-table {
+  .xa-page .ui-table {
     min-width: 0;
     font-size: 13px;
   }
 
-  .xa-page .xa-table tbody :is(th, td) {
-    height: 32px;
+  .xa-page .ui-table tbody :is(th, td) {
+    height: 34px;
   }
 
   .xa-page .xa-marks .xa-name {
@@ -1333,7 +511,7 @@
     width: 230px;
   }
 
-  .xa-page .xa-table thead th {
+  .xa-page .ui-table thead th {
     font-size: 11.5px;
   }
 
@@ -1342,32 +520,14 @@
     display: contents;
   }
 
-  .xa-page .xa-marks thead th {
-    padding: 0 2px 8px;
-    font-stretch: 88%;
-  }
-
-  .xa-person .student-avatar {
-    width: 28px;
-    height: 28px;
-    flex-basis: 28px;
+  .xa-marks .avatar {
+    width: 26px;
+    height: 26px;
     font-size: 10px;
-  }
-
-  .xa-top {
-    margin: 20px 0 28px;
   }
 
   .xa-page .xa-top ol {
     grid-template-columns: repeat(3, 1fr);
-  }
-
-  .xa-report-head {
-    margin: 0 0 24px;
-  }
-
-  .xa-page .xa-split {
-    gap: 32px 40px;
   }
 
   .xa-compare li,
@@ -1375,18 +535,13 @@
     min-height: 38px;
   }
 
-  .xa-year {
-    margin-top: 24px;
-  }
-
-  .xa-section-head,
-  .xa-page h2 {
+  .xa-page h2,
+  .xa-page .ui-card-head {
     break-after: avoid;
   }
 
   .xa-top,
-  .xa-band,
-  .xa-split > *,
+  .xa-lower > *,
   .xa-page tr {
     break-inside: avoid;
   }

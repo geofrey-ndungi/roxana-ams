@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
+import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
-import { StudentAvatar } from "../../components/StudentCard";
+import PageSkeleton from "../../components/PageSkeleton";
 import {
   absentSubjects,
   examName,
@@ -16,6 +17,13 @@ import LevelLineChart from "./LevelLineChart";
 import "./ExamAnalytics.css";
 import "./StudentExamAnalytics.css";
 
+const LEVEL_TONES = {
+  EE: "is-green",
+  ME: "is-blue",
+  AE: "is-orange",
+  BE: "is-red",
+};
+
 const toNumber = (value) => (isMissing(value) ? null : Number(value));
 
 const yearOf = (termLabel) => termLabel.match(/\d{4}/)?.[0];
@@ -29,45 +37,55 @@ const withoutTerm = (title, termLabel) =>
 
 function Summary({ marks, levels }) {
   return (
-    <dl className="mr-summary">
-      {summarise(marks, levels).map(([value, label]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <section className="ui-card" aria-label="Summary">
+      <dl className="ui-figures">
+        {summarise(marks, levels).map(([value, label]) => (
+          <div key={label}>
+            <dd>{value}</dd>
+            <dt>{label}</dt>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
 function LearningAreas({ marks, absent }) {
   return (
-    <section className="mr-areas" aria-labelledby="mr-areas-title">
-      <h2 id="mr-areas-title">Learning areas</h2>
-      <table className="xa-table">
+    <section className="ui-card has-rows" aria-labelledby="mr-areas-title">
+      <h2 className="ui-heading" id="mr-areas-title">
+        Learning areas
+      </h2>
+      <table className="ui-table">
         <thead>
           <tr>
-            <th scope="col" className="xa-left">Learning area</th>
-            <th scope="col">Exam mark</th>
-            <th scope="col">Points</th>
-            <th scope="col">Level</th>
+            <th scope="col">Learning area</th>
+            <th scope="col" className="is-number">
+              Exam mark
+            </th>
+            <th scope="col" className="is-number">
+              Points
+            </th>
+            <th scope="col" className="is-number">
+              Level
+            </th>
           </tr>
         </thead>
         <tbody>
           {marks.map((mark) => (
             <tr key={mark.subject}>
-              <th scope="row" className="xa-left">{mark.subject_name}</th>
-              <td className="xa-strong">{formatMark(mark.value)}</td>
-              <td>{mark.points ?? "–"}</td>
-              <td>{mark.grade ?? "–"}</td>
+              <th scope="row">{mark.subject_name}</th>
+              <td className="is-number xa-strong">{formatMark(mark.value)}</td>
+              <td className="is-number">{mark.points ?? "–"}</td>
+              <td className="is-number">{mark.grade ?? "–"}</td>
             </tr>
           ))}
           {absent.map((subject) => (
             <tr key={subject.subject}>
-              <th scope="row" className="xa-left">{subject.subject_name}</th>
-              <td className="xa-soft">Absent</td>
-              <td>–</td>
-              <td>–</td>
+              <th scope="row">{subject.subject_name}</th>
+              <td className="is-number xa-soft">Absent</td>
+              <td className="is-number">–</td>
+              <td className="is-number">–</td>
             </tr>
           ))}
         </tbody>
@@ -78,14 +96,16 @@ function LearningAreas({ marks, absent }) {
 
 function LevelKey({ levels }) {
   return (
-    <section aria-labelledby="mr-levels-title">
-      <h2 id="mr-levels-title">What the levels mean</h2>
-      <table className="xa-table mr-levels">
+    <section className="ui-card has-rows" aria-labelledby="mr-levels-title">
+      <h2 className="ui-heading" id="mr-levels-title">
+        What the levels mean
+      </h2>
+      <table className="ui-table">
         <thead>
           <tr>
-            <th scope="col" className="xa-left">Level</th>
-            <th scope="col" className="xa-left">Marks</th>
-            <th scope="col" className="xa-left">Points</th>
+            <th scope="col">Level</th>
+            <th scope="col">Marks</th>
+            <th scope="col">Points</th>
           </tr>
         </thead>
         <tbody>
@@ -93,15 +113,18 @@ function LevelKey({ levels }) {
             const group = levelGroup(level.grade);
             return (
               <tr key={level.grade}>
-                <th scope="row" className="xa-left">
+                <th scope="row">
                   <span className="mr-level">
-                    <i className={`mr-${group}`} aria-hidden="true" />
+                    <i
+                      className={`ui-dot ${LEVEL_TONES[group]}`}
+                      aria-hidden="true"
+                    />
                     {level.grade}
-                    <span>{LEVEL_NAMES[group]}</span>
+                    <span className="ui-soft">{LEVEL_NAMES[group]}</span>
                   </span>
                 </th>
-                <td className="xa-left">{levelRange(levels, index)}</td>
-                <td className="xa-left">{level.points}</td>
+                <td>{levelRange(levels, index)}</td>
+                <td>{level.points}</td>
               </tr>
             );
           })}
@@ -146,7 +169,7 @@ function Results({ result }) {
   );
 
   return (
-    <>
+    <div className="ui-stack">
       <Summary marks={marks} levels={levels} />
 
       <LevelLineChart
@@ -161,9 +184,9 @@ function Results({ result }) {
 
       <LearningAreas marks={marks} absent={absent} />
 
-      <div className="xa-split xa-after">
+      <div className="ui-row xa-lower">
         {exams.length > 1 && (
-          <div className="xa-split-main">
+          <div className="xa-main">
             <LevelLineChart
               title="My mean this year"
               items={exams.map((exam, index) => ({
@@ -181,15 +204,17 @@ function Results({ result }) {
             />
           </div>
         )}
-        <div className="xa-split-side mr-side">
-          <section aria-labelledby="mr-comment-title">
-            <h2 id="mr-comment-title">Comment from your class teacher</h2>
-            <p className="mr-comment">No comment yet.</p>
+        <div className="ui-stack xa-side">
+          <section className="ui-card" aria-labelledby="mr-comment-title">
+            <h2 className="ui-heading" id="mr-comment-title">
+              Comment from your class teacher
+            </h2>
+            <p className="ui-soft mr-comment">No comment yet.</p>
           </section>
           {levels.length > 0 && <LevelKey levels={levels} />}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -242,20 +267,23 @@ function StudentExamAnalytics({
   let content = null;
   if (loading || (selectedId && !result && !error)) {
     content = (
-      <div className="xa-skeleton" role="status" aria-label="Loading results">
-        <div />
-        <div />
-        <div />
-      </div>
+      <PageSkeleton
+        label="Loading results"
+        hasTitle={false}
+        cards={[110, 380, 480]}
+      />
     );
   } else if (result && (isCurrent || !error)) {
     // While another exam loads, the last one stays on screen, dimmed.
     content = (
-      <div className={isCurrent ? undefined : "is-stale"} aria-busy={!isCurrent}>
+      <div
+        className={isCurrent ? "ui-enter" : "is-stale"}
+        aria-busy={!isCurrent}
+      >
         {result.marks.length ? (
           <Results result={result} />
         ) : (
-          <section className="xa-empty">
+          <section className="ui-message">
             <h2>No marks yet</h2>
           </section>
         )}
@@ -263,26 +291,26 @@ function StudentExamAnalytics({
     );
   } else if (!error) {
     content = (
-      <section className="xa-empty">
+      <section className="ui-message">
         <h2>No results yet</h2>
       </section>
     );
   }
 
   return (
-    <div className="xa-page">
-      <header className="xa-header">
+    <div className="ui-page xa-page">
+      <header className="ui-header">
         <div className="mr-student">
-          <StudentAvatar name={user.full_name} photo={user.photo} size="large" />
+          <Avatar name={user.full_name} photo={user.photo} size="large" />
           <div>
-            <h1>{user.full_name}</h1>
-            {className && <p>{className}</p>}
+            <h1 className="ui-title">{user.full_name}</h1>
+            {className && <p className="ui-sub">{className}</p>}
           </div>
         </div>
         {options.length > 0 && (
-          <div className="xa-actions">
+          <div className="ui-actions">
             <CustomDropdown
-              className="xa-picker mr-picker"
+              className="xa-picker"
               label="Exam"
               value={selectedId}
               options={options}
@@ -290,7 +318,7 @@ function StudentExamAnalytics({
             />
             <button
               type="button"
-              className="xa-button xa-noprint"
+              className="ui-button xa-noprint"
               onClick={download}
               disabled={!hasMarks || downloading}
             >
@@ -301,7 +329,9 @@ function StudentExamAnalytics({
       </header>
 
       {(error || downloadError) && (
-        <p className="xa-alert" role="alert">{error || downloadError}</p>
+        <p className="ui-notice is-error" role="alert">
+          {error || downloadError}
+        </p>
       )}
       {content}
     </div>

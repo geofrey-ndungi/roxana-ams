@@ -1,0 +1,260 @@
+/* The line charts on the exam pages */
+
+.xc-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.xc-key span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.xc-key-now,
+.xc-key-before {
+  position: relative;
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent-ink);
+}
+
+.xc-key-now::after {
+  position: absolute;
+  top: -3px;
+  left: 7px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: inherit;
+  content: "";
+}
+
+.xc-key-before {
+  height: 2px;
+  background: var(--chart-soft);
+}
+
+.xc-key-average {
+  width: 24px;
+  border-top: 2px dashed var(--chart-class);
+}
+
+.xc-toggle {
+  color: var(--ink);
+}
+
+.xc-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.xc-chart {
+  position: relative;
+  padding-left: 32px;
+}
+
+.xc-tick {
+  position: absolute;
+  left: 0;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.xc-chart svg {
+  position: absolute;
+  top: 0;
+  left: 32px;
+  width: calc(100% - 32px);
+  clip-path: inset(0);
+  transition: clip-path 600ms var(--ease-out);
+}
+
+/* The lines draw from left to right when the page opens. */
+@starting-style {
+  .xc-chart svg {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+.xc-chart path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.xc-grid {
+  stroke: var(--line);
+}
+
+.xc-line {
+  stroke: var(--accent-ink);
+  stroke-width: 4;
+  transition: d 280ms var(--ease-out);
+}
+
+.xc-line.is-previous {
+  stroke: var(--chart-soft);
+  stroke-width: 2;
+}
+
+.xc-average {
+  opacity: 0;
+  stroke: var(--chart-class);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  transition:
+    opacity 180ms ease,
+    d 280ms var(--ease-out);
+}
+
+.xc-average.is-shown {
+  opacity: 1;
+}
+
+.xc-chart ul {
+  position: relative;
+  display: flex;
+  list-style: none;
+  text-align: center;
+}
+
+.xc-chart li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.xc-plot {
+  position: relative;
+}
+
+.xc-point {
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+  box-shadow: 0 0 0 3px var(--card);
+  transition: transform 280ms var(--ease-out);
+}
+
+.xc-value {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  transition: transform 280ms var(--ease-out);
+}
+
+.xc-label {
+  display: block;
+  padding: 8px 4px 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  overflow-wrap: break-word;
+}
+
+.xc-label span {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.xc-tip {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 50%;
+  width: 156px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--menu);
+  box-shadow: var(--shadow);
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 19px;
+  pointer-events: none;
+  backdrop-filter: blur(24px) saturate(180%);
+  transform: translateX(-50%);
+}
+
+.xc-chart li:first-child .xc-tip {
+  left: 0;
+  transform: none;
+}
+
+.xc-chart li:last-child .xc-tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.xc-tip span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.xc-tip b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* With the levels up the side instead of numbers */
+
+.xc-chart.has-levels {
+  padding-left: 48px;
+}
+
+.xc-chart.has-levels svg {
+  left: 48px;
+  width: calc(100% - 48px);
+}
+
+.has-levels .xc-tick {
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.has-levels .xc-tip {
+  bottom: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xc-chart svg,
+  .xc-line,
+  .xc-average,
+  .xc-point,
+  .xc-value {
+    transition: none;
+  }
+}
+
+@media print {
+  .xc-scroll {
+    overflow: visible;
+  }
+
+  .xc-toggle:not(:has(:checked)),
+  .xc-toggle input {
+    display: none;
+  }
+
+  .xc-card {
+    break-inside: avoid;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../../api/axios";
-import { StudentAvatar } from "../../components/StudentCard";
+import Avatar from "../../components/Avatar";
 import {
   examName,
   isMissing,
@@ -14,23 +14,6 @@ import ExamLineChart from "./ExamLineChart";
 // server doesn't make it flicker.
 const SKELETON_MS = 700;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function TrendSkeleton() {
-  return (
-    <div className="xa-band xa-trend-skeleton" aria-hidden="true">
-      <span className="xa-bone is-title" />
-      <svg viewBox="0 0 400 212" preserveAspectRatio="none">
-        <path className="xa-grid" d="M0 34H400M0 106H400M0 178H400" />
-        <path d="M30 150C75 140 85 118 115 112S165 124 200 98S250 62 285 72S340 60 370 48" />
-      </svg>
-      <div>
-        {[0, 1, 2, 3].map((item) => (
-          <span key={item} className="xa-bone" />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function Comparison({ student, subject, missing, index }) {
   const value = student.marks[subject.id];
@@ -56,7 +39,15 @@ function Comparison({ student, subject, missing, index }) {
   );
 }
 
-function ExamStudentReport({ student, analytics, examId, examLabel, position, missing, onBack }) {
+function ExamStudentReport({
+  student,
+  analytics,
+  examId,
+  examLabel,
+  position,
+  missing,
+  onBack,
+}) {
   const [exams, setExams] = useState(null);
   const [error, setError] = useState("");
   const rootRef = useRef(null);
@@ -82,7 +73,8 @@ function ExamStudentReport({ student, analytics, examId, examLabel, position, mi
       .catch((requestError) => {
         if (active) {
           setError(
-            requestError.response?.data?.detail || "Couldn't load earlier exams."
+            requestError.response?.data?.detail ||
+              "Couldn't load earlier exams."
           );
         }
       });
@@ -102,20 +94,26 @@ function ExamStudentReport({ student, analytics, examId, examLabel, position, mi
 
   return (
     <div className="xa-report" ref={rootRef}>
-      <div className="xa-actions xa-noprint">
-        <button type="button" className="xa-button" onClick={onBack}>
-          Back to all students
+      <div className="ui-actions xa-noprint">
+        <button type="button" className="ui-button" onClick={onBack}>
+          All students
         </button>
-        <button type="button" className="xa-button" onClick={() => window.print()}>
-          Print this report
+        <button
+          type="button"
+          className="ui-button"
+          onClick={() => window.print()}
+        >
+          Print
         </button>
       </div>
 
-      <header className="xa-report-head">
-        <StudentAvatar name={student.name} photo={student.photo} size="large" />
+      <header className="ui-header ui-identity">
+        <Avatar name={student.name} photo={student.photo} size="huge" />
         <div>
-          <h1 ref={headingRef} tabIndex={-1}>{student.name}</h1>
-          <p>
+          <h1 className="ui-title" ref={headingRef} tabIndex={-1}>
+            {student.name}
+          </h1>
+          <p className="ui-sub xa-sentence">
             {examLabel}.{" "}
             {isMissing(student.mean) ? (
               "No marks."
@@ -137,120 +135,155 @@ function ExamStudentReport({ student, analytics, examId, examLabel, position, mi
         </div>
       </header>
 
-      <div className="xa-split">
-        <section className="xa-split-main" aria-labelledby="xa-compare-title">
-          <div className="xa-section-head">
-            <h2 id="xa-compare-title">Compared with the class</h2>
-            <div className="xa-key">
-              <span>
-                <i className="xa-key-student" />
-                Student
-              </span>
-              <span>
-                <i className="xa-key-class" />
-                Class average
-              </span>
+      <div className="ui-stack">
+        <div className="ui-row xa-lower">
+          <section
+            className="ui-card xa-main"
+            aria-labelledby="xa-compare-title"
+          >
+            <div className="ui-card-head">
+              <h2 className="ui-heading" id="xa-compare-title">
+                Compared with the class
+              </h2>
+              <div className="xc-key">
+                <span>
+                  <i className="xa-key-student" />
+                  Student
+                </span>
+                <span>
+                  <i className="xa-key-class" />
+                  Class average
+                </span>
+              </div>
             </div>
-          </div>
-          <ul className="xa-compare">
-            {subjects.map((subject, index) => (
-              <Comparison
-                key={subject.id}
-                index={index}
-                student={student}
-                subject={subject}
-                missing={missing}
-              />
-            ))}
-          </ul>
-        </section>
-        {showTrend && (
-          <div className="xa-split-side">
-            {exams ? (
-              <ExamLineChart
-                title="Mean in each exam"
-                digits={1}
-                columnWidth={56}
-                items={exams.map((exam, index) => ({
-                  key: exam.id,
-                  label: shortNames[index],
-                  value: exam.mean,
-                }))}
-              />
-            ) : (
-              <TrendSkeleton />
-            )}
-          </div>
+            <ul className="xa-compare">
+              {subjects.map((subject, index) => (
+                <Comparison
+                  key={subject.id}
+                  index={index}
+                  student={student}
+                  subject={subject}
+                  missing={missing}
+                />
+              ))}
+            </ul>
+          </section>
+          {showTrend && (
+            <div className="xa-side">
+              {exams ? (
+                <ExamLineChart
+                  title="Mean in each exam"
+                  digits={1}
+                  columnWidth={56}
+                  items={exams.map((exam, index) => ({
+                    key: exam.id,
+                    label: shortNames[index],
+                    value: exam.mean,
+                  }))}
+                />
+              ) : (
+                <span
+                  className="ui-bone is-card"
+                  style={{ "--height": "330px" }}
+                />
+              )}
+            </div>
+          )}
+        </div>
+
+        {error && (
+          <p className="ui-notice is-error" role="alert">
+            {error}
+          </p>
         )}
-      </div>
 
-      {error && <p className="xa-alert" role="alert">{error}</p>}
-
-      {(exams ? exams.length > 0 : !error) && (
-        <section className="xa-year" aria-busy={!exams} aria-labelledby="xa-year-title">
-          <h2 id="xa-year-title">All exams this year</h2>
-          <div className="xa-scroll" tabIndex={0} role="region" aria-labelledby="xa-year-title">
-            <table
-              className="xa-table xa-year-table"
-              style={{ "--xa-min": `${360 + subjects.length * 80}px` }}
+        {(exams ? exams.length > 0 : !error) && (
+          <section
+            className="ui-card has-rows"
+            aria-busy={!exams}
+            aria-labelledby="xa-year-title"
+          >
+            <h2 className="ui-heading" id="xa-year-title">
+              All exams this year
+            </h2>
+            <div
+              className="ui-table-wrap"
+              tabIndex={0}
+              role="region"
+              aria-labelledby="xa-year-title"
             >
-              <thead>
-                <tr>
-                  <th scope="col" className="xa-left">Exam</th>
-                  {subjects.map((subject) => (
-                    <th key={subject.id} scope="col">{subject.name}</th>
-                  ))}
-                  {subjects.length > 1 && (
-                    <>
-                      <th scope="col">Total</th>
-                      <th scope="col">Mean</th>
-                    </>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {!exams &&
-                  [0, 1, 2].map((row) => (
-                    <tr key={row} className="xa-year-skeleton" aria-hidden="true">
-                      <th className="xa-left"><span className="xa-bone" /></th>
+              <table
+                className="ui-table xa-year"
+                style={{ "--xa-min": `${360 + subjects.length * 80}px` }}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Exam</th>
+                    {subjects.map((subject) => (
+                      <th key={subject.id} scope="col">
+                        {subject.name}
+                      </th>
+                    ))}
+                    {subjects.length > 1 && (
+                      <>
+                        <th scope="col">Total</th>
+                        <th scope="col">Mean</th>
+                      </>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {!exams &&
+                    [0, 1, 2].map((row) => (
+                      <tr key={row} aria-hidden="true">
+                        <th>
+                          <span className="ui-bone xa-bone" />
+                        </th>
+                        {subjects.map((subject) => (
+                          <td key={subject.id}>
+                            <span className="ui-bone xa-bone" />
+                          </td>
+                        ))}
+                        {subjects.length > 1 && (
+                          <>
+                            <td>
+                              <span className="ui-bone xa-bone" />
+                            </td>
+                            <td>
+                              <span className="ui-bone xa-bone" />
+                            </td>
+                          </>
+                        )}
+                      </tr>
+                    ))}
+                  {[...(exams ?? [])].reverse().map((exam) => (
+                    <tr key={exam.id}>
+                      <th scope="row">
+                        {examName(exam.title, exam.term_label)}
+                      </th>
                       {subjects.map((subject) => (
-                        <td key={subject.id}><span className="xa-bone" /></td>
+                        <td key={subject.id}>
+                          {!isMissing(exam.marks[subject.id])
+                            ? mark(exam.marks[subject.id])
+                            : exam.subjects.includes(subject.id)
+                              ? missing
+                              : "–"}
+                        </td>
                       ))}
                       {subjects.length > 1 && (
                         <>
-                          <td><span className="xa-bone" /></td>
-                          <td><span className="xa-bone" /></td>
+                          <td className="xa-soft">{mark(exam.total)}</td>
+                          <td className="xa-strong">{oneDecimal(exam.mean)}</td>
                         </>
                       )}
                     </tr>
                   ))}
-                {[...(exams ?? [])].reverse().map((exam, index) => (
-                  <tr key={exam.id} className="xa-year-row" style={{ "--i": index }}>
-                    <th scope="row" className="xa-left">
-                      {examName(exam.title, exam.term_label)}
-                    </th>
-                    {subjects.map((subject) => (
-                      <td key={subject.id}>
-                        {!isMissing(exam.marks[subject.id])
-                          ? mark(exam.marks[subject.id])
-                          : exam.subjects.includes(subject.id)
-                            ? missing
-                            : "–"}
-                      </td>
-                    ))}
-                    {subjects.length > 1 && (
-                      <>
-                        <td className="xa-soft">{mark(exam.total)}</td>
-                        <td className="xa-strong">{oneDecimal(exam.mean)}</td>
-                      </>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

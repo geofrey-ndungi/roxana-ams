@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
-import { isMissing, oneDecimal, smoothPath } from "./examAnalytics";
+import { smoothPath } from "../../utils/smoothPath";
+import { isMissing, oneDecimal } from "./examAnalytics";
+import "./ExamChart.css";
 
 const BOTTOM = 12;
 const STEP = 100;
@@ -92,41 +94,41 @@ export default function LevelLineChart({
     ].filter((row) => row && !isMissing(row[1]));
 
   return (
-    <section className="xa-band" aria-labelledby={titleId}>
-      <div className="xa-band-head mr-chart-head">
-        <h2 id={titleId}>{title}</h2>
-        <div className="xa-key">
+    <section className="ui-card xc-card" aria-labelledby={titleId}>
+      <div className="ui-card-head">
+        <h2 id={titleId} className="ui-heading">{title}</h2>
+        <div className="xc-key">
           {hasPrevious && (
             <>
               <span>
-                <i className="xa-key-now" />
+                <i className="xc-key-now" />
                 This exam
               </span>
               <span>
-                <i className="xa-key-before" />
+                <i className="xc-key-before" />
                 Last exam
               </span>
             </>
           )}
           {hasAverage && onToggleAverage && (
-            <label className="mr-toggle">
+            <label className="ui-check xc-toggle">
               <input type="checkbox" checked={showAverage} onChange={onToggleAverage} />
               Show class average
-              <i className="mr-key-average" />
+              <i className="xc-key-average" />
             </label>
           )}
           {hasAverage && !onToggleAverage && showAverage && (
             <span>
-              <i className="mr-key-average" />
+              <i className="xc-key-average" />
               Class average
             </span>
           )}
         </div>
       </div>
 
-      <div className="xa-band-scroll">
+      <div className="xc-scroll">
         <div
-          className="xa-chart mr-chart"
+          className="xc-chart has-levels"
           style={{ minWidth: 48 + items.length * columnWidth }}
         >
           {bands.map((band) => {
@@ -136,7 +138,7 @@ export default function LevelLineChart({
               bandHeight >= 16 && (
                 <span
                   key={band.grade}
-                  className="xa-tick"
+                  className="xc-tick"
                   aria-hidden="true"
                   style={{ top: bandTop + bandHeight / 2 - 9 }}
                 >
@@ -148,7 +150,7 @@ export default function LevelLineChart({
           {plainLines.map((line) => (
             <span
               key={line}
-              className="xa-tick"
+              className="xc-tick"
               aria-hidden="true"
               style={{ top: yOf(line) - 9 }}
             >
@@ -162,25 +164,25 @@ export default function LevelLineChart({
             aria-hidden="true"
           >
             {lines.map((line) => (
-              <path key={line} className="xa-grid" d={`M0 ${yOf(line)}H${width}`} />
+              <path key={line} className="xc-grid" d={`M0 ${yOf(line)}H${width}`} />
             ))}
             {/* d is also set in CSS so the lines can glide between exams. */}
             {paths.average && (
               <path
-                className={`mr-average ${showAverage ? "is-shown" : ""}`}
+                className={`xc-average ${showAverage ? "is-shown" : ""}`}
                 d={paths.average}
                 style={{ d: `path("${paths.average}")` }}
               />
             )}
             {paths.previous && (
               <path
-                className="xa-line is-previous"
+                className="xc-line is-previous"
                 d={paths.previous}
                 style={{ d: `path("${paths.previous}")` }}
               />
             )}
             <path
-              className="xa-line"
+              className="xc-line"
               d={paths.value}
               style={{ d: `path("${paths.value}")` }}
             />
@@ -193,15 +195,15 @@ export default function LevelLineChart({
               const tipHeight = rows.length * TIP_ROW + 12;
               return (
                 <li key={item.key} onPointerEnter={() => setActive(index)}>
-                  <div className="xa-plot" style={{ height }}>
+                  <div className="xc-plot" style={{ height }}>
                     <span
-                      className="xa-point"
+                      className="xc-point"
                       aria-hidden="true"
                       style={{ transform: `translateY(${y}px)` }}
                     />
                     {showValues && (
                       <b
-                        className="xa-value"
+                        className="xc-value"
                         aria-hidden="true"
                         style={{ transform: `translateY(${y - 34}px)` }}
                       >
@@ -210,7 +212,7 @@ export default function LevelLineChart({
                     )}
                     {active === index && (
                       <div
-                        className="xa-tip"
+                        className="xc-tip"
                         aria-hidden="true"
                         style={{
                           top:
@@ -228,12 +230,12 @@ export default function LevelLineChart({
                     )}
                   </div>
                   <span
-                    className={`xa-chart-label ${item.detail ? "has-detail" : ""}`}
+                    className={`xc-label ${item.detail ? "has-detail" : ""}`}
                   >
                     {item.label}
                     {item.detail && <span>{item.detail}</span>}
                   </span>
-                  <span className="mr-hidden">
+                  <span className="ui-hidden">
                     {rows
                       .map(([name, value]) => `${name} ${oneDecimal(value)}`)
                       .join(", ")}

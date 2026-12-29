@@ -4,301 +4,30 @@
   gap: 20px;
 }
 
-.mr-student .student-avatar {
-  width: 80px;
-  height: 80px;
-  flex-basis: 80px;
-  font-size: 22px;
+.mr-student > div {
+  min-width: 0;
 }
 
-.mr-student h1 {
-  margin-bottom: 2px;
-}
-
-.mr-student p {
-  color: var(--xa-muted);
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.xa-page .mr-picker {
-  width: 370px;
-}
-
-.xa-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.mr-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 56px;
-  margin: 32px 0 36px;
-  font-variant-numeric: tabular-nums;
-}
-
-.mr-summary > div {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.mr-summary dt {
-  color: var(--xa-muted);
-  font-size: 16px;
-}
-
-.mr-summary dd {
-  margin: 0;
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 46px;
-  letter-spacing: -0.02em;
-}
-
-/* Line charts with the levels up the side */
-
-.xa-band:has(.mr-chart) {
-  padding-top: 16px;
-}
-
-.xa-split-main .xa-band {
-  margin-bottom: 0;
-}
-
-.mr-chart-head {
-  min-height: 44px;
-}
-
-.mr-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.mr-toggle input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--xa-orange);
-}
-
-.mr-toggle input:focus-visible {
-  outline-color: var(--xa-orange);
-}
-
-.mr-key-average {
-  width: 24px;
-  border-top: 2px dashed #dde2ec;
-}
-
-.xa-chart.mr-chart {
-  padding-left: 48px;
-}
-
-.xa-chart.mr-chart svg {
-  left: 48px;
-  width: calc(100% - 48px);
-}
-
-.mr-chart .xa-tick {
-  font-size: 14px;
-  line-height: 18px;
-}
-
-.mr-chart .xa-grid {
-  stroke: #66718f;
-}
-
-.mr-chart .mr-average {
-  opacity: 0;
-  stroke: #dde2ec;
-  stroke-width: 2;
-  stroke-dasharray: 5 6;
-  transition:
-    opacity 180ms ease,
-    d 280ms var(--xa-ease-out);
-}
-
-.mr-chart .mr-average.is-shown {
-  opacity: 1;
-}
-
-.mr-chart .xa-chart-label {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.mr-chart .xa-chart-label.has-detail {
-  font-weight: 400;
-}
-
-.mr-chart .xa-chart-label span {
-  display: block;
-  color: #b9c4dc;
-}
-
-.mr-chart .xa-tip {
-  bottom: auto;
-  width: 150px;
-}
-
-.mr-chart li {
-  position: relative;
-}
-
-.mr-hidden {
-  position: absolute;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Tables */
-
-.mr-areas {
-  margin-top: 44px;
-}
-
-.mr-areas h2 {
-  margin-bottom: 10px;
-}
-
-.xa-page .mr-areas :is(th, td) {
-  height: 52px;
-}
-
-.xa-page .xa-table:not(.xa-marks) thead th {
-  vertical-align: middle;
-}
-
-.xa-page :is(.mr-areas, .mr-levels) thead th {
-  height: 36px;
-}
-
-.mr-areas thead .xa-left {
-  width: 46%;
-}
-
-.mr-side {
-  display: grid;
-  gap: 36px;
-}
-
-.xa-page .mr-side h2 {
-  margin-bottom: 4px;
-}
-
-.xa-page .mr-side .mr-comment {
+.mr-comment {
   margin-top: 6px;
-  padding-top: 14px;
-  border-top: 2px solid var(--xa-rule);
-  color: var(--xa-muted);
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.xa-page .mr-levels tbody :is(th, td) {
-  height: 42px;
-}
-
-.mr-levels thead th:first-child {
-  width: 50%;
 }
 
 .mr-level {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
-.mr-level span {
-  color: var(--xa-muted);
+.mr-level > span {
   font-weight: 400;
 }
 
-.mr-level i {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
-
-.mr-EE {
-  background: #dde4f2;
-}
-
-.mr-ME {
-  background: #eef2fa;
-}
-
-.mr-AE {
-  background: #fbeee3;
-}
-
-.mr-BE {
-  background: #f3dfd0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .xa-page :is(.mr-areas, .mr-levels) tbody tr:hover > * {
-    background: var(--xa-hover);
-  }
-}
-
 @media (max-width: 720px) {
-  .xa-page .mr-picker,
-  .mr-student + .xa-actions .xa-button {
-    width: 100%;
-  }
-
   .mr-student {
-    gap: 16px;
+    gap: 14px;
   }
 
-  .mr-student .student-avatar {
-    width: 64px;
-    height: 64px;
-    flex-basis: 64px;
-  }
-
-  .mr-summary {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin: 28px 0;
-  }
-
-  .mr-summary > div {
-    flex-direction: column-reverse;
-    gap: 0;
-  }
-
-  .mr-summary dd {
-    font-size: 34px;
-    line-height: 40px;
-  }
-
-  .mr-areas thead .xa-left {
-    width: 40%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mr-chart .mr-average {
-    transition: none;
-  }
-}
-
-@media print {
-  .mr-toggle:not(:has(:checked)),
-  .mr-toggle input {
-    display: none;
+  .mr-student + .ui-actions .ui-button {
+    width: 100%;
   }
 }
