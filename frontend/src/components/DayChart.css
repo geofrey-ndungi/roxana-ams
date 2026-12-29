@@ -1,0 +1,90 @@
+.day-chart {
+  padding-right: 36px;
+}
+
+.day-chart-plot {
+  position: relative;
+  height: 208px;
+}
+
+.day-chart svg {
+  display: block;
+  width: 100%;
+  height: 208px;
+  overflow: visible;
+}
+
+.day-chart path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.day-chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.day-chart-line {
+  stroke: var(--accent-ink);
+  stroke-width: 4;
+}
+
+.day-chart-tick {
+  position: absolute;
+  right: -36px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+/* The number above each point, and the point itself */
+.day-chart b {
+  position: absolute;
+  width: 60px;
+  margin: -34px 0 0 -30px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.day-chart b::after {
+  position: absolute;
+  top: 28px;
+  left: 24px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+  box-shadow: 0 0 0 3px var(--card);
+  content: "";
+}
+
+.day-chart b.is-dip {
+  margin-top: 12px;
+}
+
+.day-chart b.is-dip::after {
+  top: -18px;
+}
+
+.day-chart ul {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  list-style: none;
+  text-align: center;
+}
+
+.day-chart small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+}

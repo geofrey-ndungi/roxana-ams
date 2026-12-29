@@ -1,0 +1,139 @@
+.dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.dialog.is-wide {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.dialog.is-full {
+  width: min(1100px, calc(100vw - 32px));
+}
+
+.dialog[open] {
+  animation: dialog-in 240ms var(--ease-out);
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+  animation: ui-fade 180ms ease;
+}
+
+.dialog :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.dialog-body {
+  padding: 24px;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.dialog-head h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.dialog-head p {
+  margin-top: 2px;
+  color: var(--soft);
+}
+
+.dialog-close {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--soft);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+/* A 44px target around a small button */
+.dialog-close::after {
+  position: absolute;
+  inset: -7px;
+  content: "";
+}
+
+.dialog-close:active {
+  transform: scale(0.94);
+}
+
+.dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.dialog-foot > .is-start {
+  margin-right: auto;
+}
+
+/* Fields stacked in a dialog */
+.dialog-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dialog-close:hover:not(:disabled) {
+    background: var(--fill-hover);
+  }
+}
+
+@media (max-width: 560px) {
+  .dialog-body {
+    padding: 20px 16px;
+  }
+
+  .dialog-foot .ui-button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation-name: ui-fade;
+  }
+}
