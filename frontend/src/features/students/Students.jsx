@@ -3,6 +3,7 @@ import { ChevronRight, LayoutGrid, List } from "lucide-react";
 import { Link, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
+import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
 import Pager from "../../components/Pager";
 import SearchField from "../../components/SearchField";
@@ -242,20 +243,17 @@ function Students() {
               value={query}
               onChange={updateQuery}
             />
-            <select
-              className="ui-field"
-              aria-label="Class"
+            <CustomDropdown
+              fits
+              label="Class"
               value={classFilter}
-              onChange={(event) => updateClassFilter(event.target.value)}
-            >
-              <option value="all">All classes</option>
-              {classes.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-              <option value="unassigned">No class</option>
-            </select>
+              onChange={updateClassFilter}
+              options={[
+                { value: "all", label: "All classes" },
+                ...classes.map((name) => ({ value: name, label: name })),
+                { value: "unassigned", label: "No class" },
+              ]}
+            />
             <Segments label="View" options={VIEWS} value={view} onChange={setView} />
           </div>
 

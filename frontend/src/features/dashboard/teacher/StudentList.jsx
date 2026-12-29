@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Avatar from "../../../components/Avatar";
+import CustomDropdown from "../../../components/CustomDropdown";
 import SearchField from "../../../components/SearchField";
 import Segments from "../../../components/Segments";
 import { STATUSES } from "./attendance";
@@ -9,6 +10,11 @@ const FILTERS = [
   { value: "all", label: "All" },
   { value: "away", label: "Not present" },
 ];
+
+const STATUS_OPTIONS = Object.entries(STATUSES).map(([value, { label }]) => ({
+  value,
+  label,
+}));
 
 function EditStatus({ student, change, onChange }) {
   const status = change?.status ?? student.status ?? "PRESENT";
@@ -26,18 +32,14 @@ function EditStatus({ student, change, onChange }) {
           onChange={(event) => onChange({ status, reason: event.target.value })}
         />
       )}
-      <select
-        className="ui-field is-small"
-        aria-label={`Status of ${student.name}`}
+      <CustomDropdown
+        isSmall
+        fits
+        label={`Status of ${student.name}`}
         value={status}
-        onChange={(event) => onChange({ status: event.target.value, reason: "" })}
-      >
-        {Object.entries(STATUSES).map(([value, { label }]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
+        onChange={(value) => onChange({ status: value, reason: "" })}
+        options={STATUS_OPTIONS}
+      />
     </span>
   );
 }

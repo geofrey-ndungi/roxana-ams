@@ -5,6 +5,7 @@ import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import DayChart from "../../components/DayChart";
+import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
 import Pager from "../../components/Pager";
 import SearchField from "../../components/SearchField";
@@ -115,6 +116,8 @@ function StudentTable({ students, hasAttendance }) {
     </div>
   );
 }
+
+const PAGE_SIZES = [10, 25, 50].map((size) => ({ value: size, label: size }));
 
 function ClassProfile() {
   const { user } = useOutletContext();
@@ -356,21 +359,20 @@ function ClassProfile() {
                   total={visibleStudents.length}
                   onChange={setCurrentPage}
                 >
-                  <label>
+                  <div className="pager-rows">
                     Rows
-                    <select
-                      className="ui-field is-small"
+                    <CustomDropdown
+                      isSmall
+                      fits
+                      label="Rows on each page"
                       value={pageSize}
-                      onChange={(event) => {
-                        setPageSize(Number(event.target.value));
+                      onChange={(size) => {
+                        setPageSize(Number(size));
                         setCurrentPage(0);
                       }}
-                    >
-                      <option value={10}>10</option>
-                      <option value={25}>25</option>
-                      <option value={50}>50</option>
-                    </select>
-                  </label>
+                      options={PAGE_SIZES}
+                    />
+                  </div>
                 </Pager>
               )}
             </>

@@ -147,10 +147,6 @@
 
 /* The dialog for a new examination */
 
-.ui-field.ex-term {
-  width: 100%;
-}
-
 .ex-class-picker {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));

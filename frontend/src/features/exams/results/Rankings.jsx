@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CustomDropdown from "../../../components/CustomDropdown";
 
 const OVERALL = "overall";
 
@@ -27,18 +28,14 @@ function Rankings({ rankings }) {
       <div className="ui-card-head">
         <h2 className="ui-heading">Rankings</h2>
         {groups.size > 1 && (
-          <select
-            className="ui-field is-small"
-            aria-label="Choose ranking"
+          <CustomDropdown
+            isSmall
+            fits
+            label="Choose ranking"
             value={active}
-            onChange={(event) => setChosen(event.target.value)}
-          >
-            {[...groups].map(([key, { label }]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onChange={setChosen}
+            options={[...groups].map(([key, { label }]) => ({ value: key, label }))}
+          />
         )}
       </div>
       <div className="ui-table-wrap">

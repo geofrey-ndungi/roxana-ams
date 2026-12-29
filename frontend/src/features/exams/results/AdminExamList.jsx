@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react";
+import CustomDropdown from "../../../components/CustomDropdown";
 import PageSkeleton from "../../../components/PageSkeleton";
 import SearchField from "../../../components/SearchField";
 import { formatExamDate } from "./examHelpers";
@@ -114,29 +115,27 @@ function AdminExamList({
             value={filters.search}
             onChange={(search) => changeFilters({ search })}
           />
-          <select
-            className="ui-field"
-            aria-label="Year"
+          <CustomDropdown
+            fits
+            label="Year"
             value={filters.year}
-            onChange={(event) => changeFilters({ year: event.target.value })}
-          >
-            <option value="all">All years</option>
-            {years.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
-          <select
-            className="ui-field"
-            aria-label="Results"
+            onChange={(year) => changeFilters({ year })}
+            options={[
+              { value: "all", label: "All years" },
+              ...years.map((year) => ({ value: year, label: year })),
+            ]}
+          />
+          <CustomDropdown
+            fits
+            label="Results"
             value={filters.status}
-            onChange={(event) => changeFilters({ status: event.target.value })}
-          >
-            <option value="all">All results</option>
-            <option value="released">Released</option>
-            <option value="pending">Not released</option>
-          </select>
+            onChange={(status) => changeFilters({ status })}
+            options={[
+              { value: "all", label: "All results" },
+              { value: "released", label: "Released" },
+              { value: "pending", label: "Not released" },
+            ]}
+          />
         </div>
 
         {visibleGroups.length === 0 ? (

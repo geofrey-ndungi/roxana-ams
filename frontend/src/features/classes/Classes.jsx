@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, LayoutGrid, List } from "lucide-react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
+import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
 import SearchField from "../../components/SearchField";
 import Segments from "../../components/Segments";
@@ -292,29 +293,27 @@ function Classes() {
               value={query}
               onChange={setQuery}
             />
-            <select
-              className="ui-field"
-              aria-label="Grade"
+            <CustomDropdown
+              fits
+              label="Grade"
               value={gradeFilter}
-              onChange={(event) => setGradeFilter(event.target.value)}
-            >
-              <option value="all">All grades</option>
-              {grades.map((grade) => (
-                <option key={grade} value={grade}>
-                  {grade}
-                </option>
-              ))}
-            </select>
-            <select
-              className="ui-field"
-              aria-label="Class teacher"
+              onChange={setGradeFilter}
+              options={[
+                { value: "all", label: "All grades" },
+                ...grades.map((grade) => ({ value: grade, label: grade })),
+              ]}
+            />
+            <CustomDropdown
+              fits
+              label="Class teacher"
               value={teacherFilter}
-              onChange={(event) => setTeacherFilter(event.target.value)}
-            >
-              <option value="all">Any class teacher</option>
-              <option value="assigned">Has a class teacher</option>
-              <option value="unassigned">No class teacher</option>
-            </select>
+              onChange={setTeacherFilter}
+              options={[
+                { value: "all", label: "Any class teacher" },
+                { value: "assigned", label: "Has a class teacher" },
+                { value: "unassigned", label: "No class teacher" },
+              ]}
+            />
             <Segments label="View" options={VIEWS} value={view} onChange={setView} />
           </div>
 
