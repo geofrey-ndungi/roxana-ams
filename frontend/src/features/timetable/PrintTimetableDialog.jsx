@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { X, Download, ExternalLink, ArrowLeft, Printer } from "lucide-react";
-import logo from "../assets/logo.png"; // the same logo file the sidebar uses
-import CustomDropdown from "./CustomDropdown";
+import logo from "../../assets/logo.png"; // the same logo file the sidebar uses
+import CustomDropdown from "../../components/CustomDropdown";
 import "./PrintTimetableDialog.css";
 
 const STORAGE_KEY = "timetable-print-options";
@@ -145,7 +145,7 @@ function PrintTimetableDialog({
       }
 
       // The PDF code is loaded only now, so it doesn't slow the rest of the app
-      const { buildTimetablePdf } = await import("../utils/timetablePdf");
+      const { buildTimetablePdf } = await import("./timetablePdf");
       const blob = await buildTimetablePdf({
         periods,
         pages,

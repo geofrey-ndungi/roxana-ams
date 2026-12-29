@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
-import api from "../api/axios";
-import Breadcrumbs from "../components/Breadcrumbs";
-import { formatMonthDay, plural } from "../utils/format";
+import api from "../../api/axios";
+import Breadcrumbs from "../../components/Breadcrumbs";
+import { formatMonthDay, plural } from "../../utils/format";
 import "./MyAttendance.css";
 
 const statusInfo = {

@@ -10,10 +10,10 @@ import {
   Users,
 } from "lucide-react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
-import api from "../api/axios";
-import Breadcrumbs from "../components/Breadcrumbs";
-import classroomIcon from "../assets/teachers/class.svg";
-import studentsIcon from "../assets/teachers/people.svg";
+import api from "../../api/axios";
+import Breadcrumbs from "../../components/Breadcrumbs";
+import classroomIcon from "../../assets/teachers/class.svg";
+import studentsIcon from "../../assets/teachers/people.svg";
 import "./Classes.css";
 
 const classOrder = (left, right) =>

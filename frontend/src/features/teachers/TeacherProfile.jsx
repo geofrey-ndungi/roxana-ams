@@ -6,13 +6,13 @@ import {
   useOutletContext,
   useParams,
 } from "react-router-dom";
-import api from "../api/axios";
-import Breadcrumbs from "../components/Breadcrumbs";
-import backIcon from "../assets/teachers/arrow-left.svg";
-import userIcon from "../assets/teachers/user.svg";
-import mailIcon from "../assets/teachers/mail.svg";
-import phoneIcon from "../assets/teachers/phone.svg";
-import classIcon from "../assets/teachers/class.svg";
+import api from "../../api/axios";
+import Breadcrumbs from "../../components/Breadcrumbs";
+import backIcon from "../../assets/teachers/arrow-left.svg";
+import userIcon from "../../assets/teachers/user.svg";
+import mailIcon from "../../assets/teachers/mail.svg";
+import phoneIcon from "../../assets/teachers/phone.svg";
+import classIcon from "../../assets/teachers/class.svg";
 import "./Teachers.css";
 
 function ProfileSectionHeader({ title, description }) {

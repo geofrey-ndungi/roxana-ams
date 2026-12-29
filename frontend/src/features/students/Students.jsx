@@ -10,9 +10,9 @@ import {
   Users,
   Venus,
 } from "lucide-react";
-import api from "../api/axios";
-import Breadcrumbs from "../components/Breadcrumbs";
-import StudentCard, { StudentAvatar } from "../components/StudentCard";
+import api from "../../api/axios";
+import Breadcrumbs from "../../components/Breadcrumbs";
+import StudentCard, { StudentAvatar } from "../../components/StudentCard";
 import "./Students.css";
 
 const pageSize = 12;

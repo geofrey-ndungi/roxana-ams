@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import { Printer, X, Trash2 } from "lucide-react";
-import CustomDropdown from "../components/CustomDropdown";
-import PrintTimetableDialog from "../components/PrintTimetableDialog";
-import TimetableCalendar from "../components/TimetableCalendar";
-import { DAYS, timeLabel } from "../utils/timetable";
-import api from "../api/axios";
+import CustomDropdown from "../../components/CustomDropdown";
+import PrintTimetableDialog from "./PrintTimetableDialog";
+import TimetableCalendar from "./TimetableCalendar";
+import { DAYS, timeLabel } from "./timetable";
+import api from "../../api/axios";
 import "./Timetable.css";
 
 

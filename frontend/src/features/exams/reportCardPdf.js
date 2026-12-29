@@ -1,8 +1,8 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import logo from "../assets/logo.png";
-import regular from "../assets/fonts/Archivo-Regular.ttf?url";
-import semiBold from "../assets/fonts/Archivo-SemiBold.ttf?url";
+import logo from "../../assets/logo.png";
+import regular from "../../assets/fonts/Archivo-Regular.ttf?url";
+import semiBold from "../../assets/fonts/Archivo-SemiBold.ttf?url";
 import {
   absentSubjects,
   LEVEL_NAMES,

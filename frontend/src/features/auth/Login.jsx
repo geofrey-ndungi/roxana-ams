@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import api from "../api/axios";
+import api from "../../api/axios";
 import "./Login.css";
-import AppFooter from "../components/AppFooter";
-import Header from "../components/Header";
+import AppFooter from "../../layout/AppFooter";
+import Header from "../../layout/Header";
 
 function Login() {
   const navigate = useNavigate();

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import api from "../api/axios";
-import CustomDropdown from "../components/CustomDropdown";
-import { absentSubjects, examName, mark as formatMark } from "../utils/examAnalytics";
+import api from "../../api/axios";
+import CustomDropdown from "../../components/CustomDropdown";
+import { absentSubjects, examName, mark as formatMark } from "./examAnalytics";
 import "./ExamAnalytics.css";
 import "./ReportCards.css";
 
@@ -147,7 +147,7 @@ function ReportCards() {
     setBusy(true);
     setError("");
     try {
-      const { createReportCard } = await import("../utils/reportCardPdf");
+      const { createReportCard } = await import("./reportCardPdf");
       const { pdf, fileName } = await createReportCard({ name, result, marks });
       if (canPreview) {
         setCard({ url: URL.createObjectURL(pdf.output("blob")), fileName });

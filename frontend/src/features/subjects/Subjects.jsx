@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import api from "../api/axios";
-// import Header from "../components/Header";
-import SubjectCard from "../components/SubjectCard";
+import api from "../../api/axios";
+// import Header from "../../layout/Header";
+import SubjectCard from "./SubjectCard";
 import "./Subjects.css";
-import mathImage from "../assets/subjects/math.jpeg";
+import mathImage from "../../assets/subjects/math.jpeg";
 
 import { Search, Book } from "lucide-react";
 

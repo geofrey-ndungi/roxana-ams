@@ -8,7 +8,7 @@ import {
   Save,
   Info,
 } from "lucide-react";
-import api from "../api/axios";
+import api from "../../api/axios";
 import "./Attendance.css";
 
 const statusOptions = [

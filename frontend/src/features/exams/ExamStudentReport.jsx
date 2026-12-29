@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import api from "../api/axios";
-import { StudentAvatar } from "../components/StudentCard";
+import api from "../../api/axios";
+import { StudentAvatar } from "../../components/StudentCard";
 import {
   examName,
   isMissing,
   mark,
   oneDecimal,
   withoutSharedStart,
-} from "../utils/examAnalytics";
+} from "./examAnalytics";
 import ExamLineChart from "./ExamLineChart";
 
 // Keeps the skeleton up long enough to be seen, so a quick answer from the

@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Phone, Mail, ChevronDown } from "lucide-react";
 import { Navigate, useOutletContext, useParams } from "react-router-dom";
-import api from "../api/axios";
-// import Header from "../components/Header";
+import api from "../../api/axios";
+// import Header from "../../layout/Header";
 import "./StudentProfile.css";
 
 // The ring is an SVG circle with radius 40. Its edge length

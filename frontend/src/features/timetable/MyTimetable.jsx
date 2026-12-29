@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
-import api from "../api/axios";
-import TimetableCalendar from "../components/TimetableCalendar";
-import { plural } from "../utils/format";
+import api from "../../api/axios";
+import TimetableCalendar from "./TimetableCalendar";
+import { plural } from "../../utils/format";
 import "./MyTimetable.css";
 import { Printer } from "lucide-react";
-import PrintTimetableDialog from "../components/PrintTimetableDialog";
+import PrintTimetableDialog from "./PrintTimetableDialog";
 
 function PageShell({ children }) {
   return (

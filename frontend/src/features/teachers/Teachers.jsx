@@ -10,14 +10,14 @@ import {
   X,
 } from "lucide-react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
-import api from "../api/axios";
-import Breadcrumbs from "../components/Breadcrumbs";
-import peopleIcon from "../assets/teachers/people.svg";
-import searchIcon from "../assets/teachers/search.svg";
-import chevronIcon from "../assets/teachers/chevron-right.svg";
-import warningIcon from "../assets/teachers/warning.svg";
-import refreshIcon from "../assets/teachers/refresh.svg";
-import loadingRefreshIcon from "../assets/teachers/refresh-loading.svg";
+import api from "../../api/axios";
+import Breadcrumbs from "../../components/Breadcrumbs";
+import peopleIcon from "../../assets/teachers/people.svg";
+import searchIcon from "../../assets/teachers/search.svg";
+import chevronIcon from "../../assets/teachers/chevron-right.svg";
+import warningIcon from "../../assets/teachers/warning.svg";
+import refreshIcon from "../../assets/teachers/refresh.svg";
+import loadingRefreshIcon from "../../assets/teachers/refresh-loading.svg";
 import "./Teachers.css";
 import "./TeachersDirectory.css";
 

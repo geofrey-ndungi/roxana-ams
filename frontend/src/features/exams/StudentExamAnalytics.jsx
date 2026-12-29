@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import CustomDropdown from "../components/CustomDropdown";
-import { StudentAvatar } from "../components/StudentCard";
+import CustomDropdown from "../../components/CustomDropdown";
+import { StudentAvatar } from "../../components/StudentCard";
 import {
   absentSubjects,
   examName,
@@ -11,7 +11,7 @@ import {
   mark as formatMark,
   summarise,
   withoutSharedStart,
-} from "../utils/examAnalytics";
+} from "./examAnalytics";
 import LevelLineChart from "./LevelLineChart";
 import "./ExamAnalytics.css";
 import "./StudentExamAnalytics.css";
@@ -224,7 +224,7 @@ function StudentExamAnalytics({
     setDownloading(true);
     setDownloadError("");
     try {
-      const { createReportCard } = await import("../utils/reportCardPdf");
+      const { createReportCard } = await import("./reportCardPdf");
       const { pdf, fileName } = await createReportCard({
         name: user.full_name,
         result,

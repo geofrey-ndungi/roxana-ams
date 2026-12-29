@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { isMissing, oneDecimal, smoothPath } from "../utils/examAnalytics";
+import { isMissing, oneDecimal, smoothPath } from "./examAnalytics";
 
 const BOTTOM = 12;
 const STEP = 100;

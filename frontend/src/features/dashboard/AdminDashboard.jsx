@@ -11,8 +11,8 @@ import {
   Building2,
   BookOpen,
 } from "lucide-react";
-import api from "../api/axios";
-import { downloadCsv } from "../utils/format";
+import api from "../../api/axios";
+import { downloadCsv } from "../../utils/format";
 import "./AdminDashboard.css";
 
 // Django's own admin site, where classes and teachers are managed for now.

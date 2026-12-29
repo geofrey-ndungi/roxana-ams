@@ -10,8 +10,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import api from "../api/axios";
-import CustomDropdown from "../components/CustomDropdown";
+import api from "../../api/axios";
+import CustomDropdown from "../../components/CustomDropdown";
 import "./TeacherDashboard.css";
 
 // One place that describes each status: its label, chip colour,

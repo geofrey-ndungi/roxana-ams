@@ -14,9 +14,9 @@ import {
   Users,
   Venus,
 } from "lucide-react";
-import api from "../api/axios";
-import Breadcrumbs from "../components/Breadcrumbs";
-import { downloadCsv } from "../utils/format";
+import api from "../../api/axios";
+import Breadcrumbs from "../../components/Breadcrumbs";
+import { downloadCsv } from "../../utils/format";
 import "./ClassProfile.css";
 
 // Django's own admin site, where classes and teachers are edited for now.

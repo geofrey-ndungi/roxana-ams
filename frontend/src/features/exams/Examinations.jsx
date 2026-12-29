@@ -12,12 +12,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import api from "../api/axios";
-import Breadcrumbs from "../components/Breadcrumbs";
-import { StudentAvatar } from "../components/StudentCard";
+import api from "../../api/axios";
+import Breadcrumbs from "../../components/Breadcrumbs";
+import { StudentAvatar } from "../../components/StudentCard";
 import StudentExamAnalytics from "./StudentExamAnalytics";
-import addIcon from "../assets/examinations/add.svg";
-import searchIcon from "../assets/examinations/search.svg";
+import addIcon from "../../assets/examinations/add.svg";
+import searchIcon from "../../assets/examinations/search.svg";
 import "./Examinations.css";
 
 const errorMessage = (error, fallback) =>

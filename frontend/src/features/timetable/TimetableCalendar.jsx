@@ -7,7 +7,7 @@ import {
   SUBJECT_TINTS,
   toMinutes,
   timeLabel,
-} from "../utils/timetable";
+} from "./timetable";
 import "./TimetableCalendar.css";
 
 const EVENT_VERTICAL_INSET = 5;
