@@ -6,7 +6,8 @@ function Header({ isLoggedIn, onLogout }) {
   return (
     <header className="site-header">
       <span className="site-logo">
-        <img src={logo} alt="" />
+        {/* The sign in page shows the crest itself */}
+        {isLoggedIn && <img src={logo} alt="" />}
         Roxana School
       </span>
 

@@ -28,6 +28,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  margin: 0 -12px; /* the words line up with the page edge, not their padding */
 }
 
 .site-header nav a {

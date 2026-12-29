@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../../api/axios";
+import logo from "../../assets/logo.png";
 import "./Login.css";
 import AppFooter from "../../layout/AppFooter";
 import Header from "../../layout/Header";
@@ -48,7 +48,9 @@ function Login() {
       <Header isLoggedIn={false} />
 
       <main className="login-main">
-        <h1 className="ui-title">Academic Management System</h1>
+        <img className="login-crest" src={logo} alt="" />
+        <h1>Sign in</h1>
+        <p className="login-subtitle">Academic Management System</p>
 
         {sessionExpired && (
           <p className="login-notice" role="status">
@@ -56,56 +58,54 @@ function Login() {
           </p>
         )}
 
-        <form className="ui-card" onSubmit={handleSubmit}>
-          <label className="ui-label">
-            Username
-            <input
-              className="ui-field"
-              name="username"
-              type="text"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? "login-error" : undefined}
-              value={username}
-              onChange={(e) => {
-                setUsername(e.target.value);
-                setError("");
-              }}
-            />
-          </label>
-
-          <div className="ui-label">
-            <label htmlFor="password">Password</label>
-            <div className="login-password">
-              <input
-                id="password"
-                className="ui-field"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                required
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "login-error" : undefined}
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError("");
-                }}
-              />
+        <form onSubmit={handleSubmit}>
+          <div className={`login-fields ${error ? "has-error" : ""}`}>
+            <div className="login-row">
+              <label>
+                Username
+                <input
+                  name="username"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "login-error" : undefined}
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    setError("");
+                  }}
+                />
+              </label>
+            </div>
+            <div className="login-row">
+              <label>
+                Password
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "login-error" : undefined}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError("");
+                  }}
+                />
+              </label>
               <button
                 type="button"
-                className="ui-icon-button"
+                className="login-show"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? (
-                  <EyeOff size={20} strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <Eye size={20} strokeWidth={1.75} aria-hidden="true" />
-                )}
+                {showPassword ? "Hide" : "Show"}
               </button>
             </div>
           </div>
@@ -118,7 +118,7 @@ function Login() {
 
           <button
             type="submit"
-            className="ui-button is-primary"
+            className="ui-button is-blue"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
           >
@@ -126,7 +126,7 @@ function Login() {
           </button>
         </form>
 
-        <Link className="ui-link" to="/forgot-password">
+        <Link className="login-forgot" to="/forgot-password">
           Forgot password?
         </Link>
       </main>
