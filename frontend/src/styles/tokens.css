@@ -1,0 +1,130 @@
+/*
+ * Every colour, corner and curve in the app comes from here.
+ * Dark mode only changes these values, so pages need no dark rules of their own.
+ */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, sans-serif;
+
+  /* Surfaces */
+  --page: #f5f5f7;
+  --card: #ffffff;
+  --card-hover: #f7f7f9;
+  --fill: #e6e6eb; /* buttons and fields */
+  --fill-hover: #dadae0;
+  --thumb: #ffffff; /* the raised part of a segmented control */
+  --track: #ececf0; /* empty part of a bar, skeletons */
+  --menu: rgb(255 255 255 / 88%);
+
+  /* Text */
+  --ink: #1d1d1f;
+  --soft: #66666b;
+
+  /* Lines */
+  --line: #e5e5ea;
+  --line-strong: #d5d5dc;
+
+  /* Sidebar */
+  --side: #ededf2;
+  --side-hover: #e2e2e8;
+  --side-active: #dcdce3;
+
+  /* Accent: "accent" fills buttons, "accent-ink" is for text and chart lines */
+  --accent: #9e5221;
+  --accent-hover: #824217;
+  --on-accent: #ffffff;
+  --accent-ink: #9e5221;
+  --blue: #0066cc; /* icons, links and focus rings */
+  --blue-fill: #0066cc; /* blue buttons, the same in dark mode */
+  --blue-fill-hover: #0055ad;
+
+  /* States */
+  --green: #34c759;
+  --orange: #ff9500;
+  --cyan: #0a84ff;
+  --red: #ff3b30;
+  --danger: #b3202c; /* red that is readable as text */
+  --danger-hover: #941722;
+  --success: #17703f;
+
+  /* One per subject: dots, and tinted backgrounds on the timetable */
+  --subject-0: #5856d6;
+  --subject-1: #34c759;
+  --subject-2: #ff9500;
+  --subject-3: #af52de;
+  --subject-4: #0a84ff;
+  --subject-5: #ff3b30;
+  --subject-6: #30b0c7;
+  --subject-7: #8e8e93;
+
+  /* Charts */
+  --chart-soft: #a6a6b0;
+  --chart-class: #6e6e76;
+
+  --shadow: 0 0 0 0.5px rgb(0 0 0 / 12%), 0 12px 36px rgb(0 0 0 / 16%);
+  --scrim: rgb(0 0 0 / 32%);
+
+  --radius-card: 18px;
+  --radius-field: 11px;
+  --radius-small: 9px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --page: #161617;
+  --card: #212123;
+  --card-hover: #2a2a2d;
+  --fill: #343438;
+  --fill-hover: #414146;
+  --thumb: #5b5b61;
+  --track: #38383c;
+  --menu: rgb(44 44 47 / 90%);
+
+  --ink: #f5f5f7;
+  --soft: #a5a5ab;
+
+  --line: #353539;
+  --line-strong: #46464b;
+
+  --side: #1e1e20;
+  --side-hover: #2c2c2f;
+  --side-active: #3a3a3e;
+
+  --accent: #a85a28;
+  --accent-hover: #bb6830;
+  --accent-ink: #e59a63;
+  --blue: #4da3ff;
+
+  --green: #30d158;
+  --orange: #ff9f0a;
+  --cyan: #409cff;
+  --red: #ff6961;
+  --danger: #ff8d87;
+  --danger-hover: #ffaaa5;
+  --success: #5fd98a;
+
+  --chart-soft: #7c7c84;
+  --chart-class: #b4b4bb;
+
+  --shadow: 0 0 0 0.5px rgb(255 255 255 / 18%), 0 12px 36px rgb(0 0 0 / 55%);
+  --scrim: rgb(0 0 0 / 55%);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --menu: #ffffff;
+    --soft: #48484d;
+    --line: #b9b9c0;
+  }
+
+  :root[data-theme="dark"] {
+    --menu: #2c2c2f;
+    --soft: #d0d0d6;
+    --line: #6a6a70;
+  }
+}

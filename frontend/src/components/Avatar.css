@@ -1,0 +1,73 @@
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--ink);
+  font-weight: 600;
+  object-fit: cover;
+}
+
+.avatar.is-small {
+  --size: 38px;
+  font-size: 13px;
+}
+
+.avatar.is-medium {
+  --size: 56px;
+  font-size: 18px;
+}
+
+.avatar.is-large {
+  --size: 80px;
+  font-size: 22px;
+}
+
+.avatar.is-huge {
+  --size: 112px;
+  font-size: 28px;
+}
+
+.avatar[data-tint="0"] {
+  background: #fbe3d2;
+  color: #82390f;
+}
+
+.avatar[data-tint="1"] {
+  background: #dbe8f7;
+  color: #0f4a80;
+}
+
+.avatar[data-tint="2"] {
+  background: #dcecd9;
+  color: #24561f;
+}
+
+.avatar[data-tint="3"] {
+  background: #f7dfe6;
+  color: #8a1f44;
+}
+
+.avatar[data-tint="4"] {
+  background: #e8e1f5;
+  color: #4a3585;
+}
+
+.avatar[data-tint="5"] {
+  background: #d9eeee;
+  color: #0b5156;
+}
+
+.avatar[data-tint="6"] {
+  background: #fbedc8;
+  color: #6b4700;
+}
+
+.avatar[data-tint="7"] {
+  background: #e4e6ec;
+  color: #363f58;
+}

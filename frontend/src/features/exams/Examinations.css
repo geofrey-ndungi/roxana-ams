@@ -1,0 +1,167 @@
+/* The examination results pages, for admins and teachers */
+
+.ex-list {
+  min-width: 720px;
+}
+
+.ex-row-actions {
+  white-space: nowrap;
+}
+
+.ex-list .ex-row-actions {
+  text-align: right;
+}
+
+.ex-classes {
+  min-width: 620px;
+}
+
+/* The button in the first cell opens the row, wherever you click it */
+.ex-classes tbody th button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.ex-classes tbody tr {
+  cursor: pointer;
+}
+
+.ex-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ex-progress progress {
+  width: 96px;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  appearance: none;
+  background: var(--track);
+}
+
+.ex-progress progress::-webkit-progress-bar {
+  background: var(--track);
+}
+
+.ex-progress progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--accent-ink);
+}
+
+.ex-progress progress::-moz-progress-bar {
+  border-radius: 3px;
+  background: var(--accent-ink);
+}
+
+/* One class */
+
+.ex-subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 18px 24px;
+  margin-top: 14px;
+  list-style: none;
+}
+
+.ex-subjects li {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.ex-subjects b {
+  font-weight: 600;
+}
+
+.ex-subjects span {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.ex-marks {
+  min-width: var(--min);
+}
+
+.ex-marks :is(th, td):not(:first-child) {
+  text-align: center;
+}
+
+.ex-marks :is(th, td):first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: var(--card);
+}
+
+.ex-total {
+  font-weight: 600;
+}
+
+.ex-row-bone {
+  height: 20px;
+  margin: 18px 0;
+}
+
+.ex-rankings th:first-child {
+  width: 80px;
+}
+
+.ex-results {
+  min-width: 440px;
+}
+
+/* Entering marks */
+
+.ex-picker.custom-dropdown {
+  width: 370px;
+  max-width: 100%;
+}
+
+.ex-submitted {
+  padding: 6px 0 14px;
+}
+
+.ex-entry input {
+  width: 92px;
+  text-align: center;
+  appearance: textfield;
+}
+
+.ex-entry input::-webkit-inner-spin-button {
+  display: none;
+}
+
+/* Stays in view, so a long class can be saved from anywhere */
+.ex-entry-actions {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+/* The dialog for a new examination */
+
+.ui-field.ex-term {
+  width: 100%;
+}
+
+.ex-class-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0 16px;
+  min-width: 0;
+  border: 0;
+}
+
+.ex-class-picker legend {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+}

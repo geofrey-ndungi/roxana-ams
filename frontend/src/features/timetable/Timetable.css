@@ -1,0 +1,35 @@
+/* Used by the editor and by the read-only week */
+.tt-card {
+  padding: 8px 24px 20px;
+}
+
+.tt-card.is-loading .cal-wrap {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.tt-picker {
+  width: 160px;
+}
+
+.tt-notice {
+  margin-bottom: 20px;
+}
+
+.tt-hint {
+  margin: -8px 0 0 28px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+@media (max-width: 720px) {
+  .tt-card {
+    padding: 4px 0 16px;
+  }
+
+  .tt-picker {
+    flex: 1 1 130px;
+    width: auto;
+  }
+}

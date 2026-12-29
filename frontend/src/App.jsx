@@ -1,24 +1,24 @@
 import { useEffect } from "react";
-import Login from "./pages/Login";
-import Subjects from "./pages/Subjects";
+import Login from "./features/auth/Login";
+import Subjects from "./features/subjects/Subjects";
 import { Route, Routes, useNavigate } from "react-router-dom";
-import ProtectedRoute from "./components/ProtectedRoute";
-import Attendance from "./pages/Attendance";
-import StudentProfile from "./pages/StudentProfile";
-import AppLayout from "./components/AppLayout";
-import RoleHome from "./components/RoleHome";
-import Dashboard from "./pages/Dashboard";
-import MyAttendance from "./pages/MyAttendance";
-import TimetableHome from "./pages/TimetableHome";
-import Examinations from "./pages/Examinations";
-import ReportCards from "./pages/ReportCards";
-import ExamAnalytics from "./pages/ExamAnalytics";
-import NavigationProgress from "./components/NavigationProgress";
-import Students from "./pages/Students";
-import Teachers from "./pages/Teachers";
-import TeacherProfile from "./pages/TeacherProfile";
-import Classes from "./pages/Classes";
-import ClassProfile from "./pages/ClassProfile";
+import ProtectedRoute from "./layout/ProtectedRoute";
+import Attendance from "./features/attendance/Attendance";
+import StudentProfile from "./features/students/StudentProfile";
+import AppLayout from "./layout/AppLayout";
+import RoleHome from "./layout/RoleHome";
+import Dashboard from "./features/dashboard/Dashboard";
+import MyAttendance from "./features/attendance/MyAttendance";
+import TimetableHome from "./features/timetable/TimetableHome";
+import Examinations from "./features/exams/Examinations";
+import ReportCards from "./features/exams/ReportCards";
+import ExamAnalytics from "./features/exams/ExamAnalytics";
+import NavigationProgress from "./layout/NavigationProgress";
+import Students from "./features/students/Students";
+import Teachers from "./features/teachers/Teachers";
+import TeacherProfile from "./features/teachers/TeacherProfile";
+import Classes from "./features/classes/Classes";
+import ClassProfile from "./features/classes/ClassProfile";
 
 
 

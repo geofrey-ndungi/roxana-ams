@@ -1,0 +1,46 @@
+.cp-columns {
+  align-items: flex-start;
+}
+
+.cp-students {
+  flex: 2 1 560px;
+}
+
+.cp-side {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+
+.cp-table {
+  min-width: 560px;
+}
+
+.cp-low {
+  color: var(--danger);
+}
+
+.cp-teacher {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.cp-teacher > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cp-teacher p {
+  color: var(--soft);
+}
+
+.cp-subjects dt {
+  color: var(--ink);
+}
+
+.cp-subjects dd {
+  color: var(--soft);
+  font-weight: 400;
+}

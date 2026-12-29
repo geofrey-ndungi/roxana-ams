@@ -1,0 +1,138 @@
+import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import api from "../../api/axios";
+import logo from "../../assets/logo.png";
+import "./Login.css";
+import AppFooter from "../../layout/AppFooter";
+import Header from "../../layout/Header";
+
+function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [sessionExpired, setSessionExpired] = useState(
+    Boolean(location.state?.sessionExpired),
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSessionExpired(false);
+    setIsSubmitting(true);
+
+    try {
+      const response = await api.post("/token/", { username, password });
+      localStorage.setItem("access_token", response.data.access);
+      localStorage.setItem("refresh_token", response.data.refresh);
+      navigate("/");
+    } catch (err) {
+      setError(
+        err.response?.status === 400 || err.response?.status === 401
+          ? "Invalid username or password."
+          : "Unable to sign in. Check your connection and try again.",
+      );
+      setPassword("");
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="login">
+      <Header isLoggedIn={false} />
+
+      <main className="login-main">
+        <img className="login-crest" src={logo} alt="" />
+        <h1>Sign in</h1>
+        <p className="login-subtitle">Academic Management System</p>
+
+        {sessionExpired && (
+          <p className="login-notice" role="status">
+            Your session has timed out. Please sign in again.
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <div className={`login-fields ${error ? "has-error" : ""}`}>
+            <div className="login-row">
+              <label>
+                Username
+                <input
+                  name="username"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "login-error" : undefined}
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    setError("");
+                  }}
+                />
+              </label>
+            </div>
+            <div className="login-row">
+              <label>
+                Password
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "login-error" : undefined}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError("");
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="login-show"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className="ui-error" id="login-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="ui-button is-blue"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+          >
+            {isSubmitting ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+
+        <Link className="login-forgot" to="/forgot-password">
+          Forgot password?
+        </Link>
+      </main>
+      <AppFooter />
+    </div>
+  );
+}
+
+export default Login;

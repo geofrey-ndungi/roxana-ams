@@ -1,0 +1,27 @@
+.st-table {
+  min-width: 720px;
+}
+
+.st-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--soft);
+  text-align: center;
+}
+
+.st-card h2 {
+  margin-top: 12px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.st-pager {
+  margin-top: 12px;
+}
+
+.st-pager .pager {
+  border-top: 0;
+}

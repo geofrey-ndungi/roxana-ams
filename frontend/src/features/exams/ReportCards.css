@@ -1,0 +1,23 @@
+.xa-page .rc-student {
+  width: 230px;
+}
+
+.rc-frame {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 260px);
+  min-height: 240px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--track);
+}
+
+@media (max-width: 720px) {
+  .xa-page .rc-student {
+    width: 100%;
+  }
+
+  .xa-page > .ui-header .ui-button {
+    width: 100%;
+  }
+}

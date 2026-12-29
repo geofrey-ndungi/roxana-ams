@@ -1,0 +1,231 @@
+.cal-wrap {
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal {
+  min-width: 760px;
+}
+
+.cal-head,
+.cal-body {
+  display: grid;
+  grid-template-columns: 60px repeat(5, minmax(0, 1fr));
+}
+
+/* Day names and dates */
+
+.cal-head {
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.cal-dayhead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+}
+
+.cal-dayname {
+  color: var(--soft);
+}
+
+.cal-daynum {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.cal-today .cal-dayname {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cal-today .cal-daynum {
+  background: var(--red);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .cal-today .cal-daynum {
+  color: #1d1d1f;
+}
+
+/* The hours stay in view when a small screen scrolls sideways */
+
+.cal-body {
+  position: relative;
+}
+
+.cal-corner,
+.cal-axis {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: var(--card);
+}
+
+.cal-hour {
+  position: absolute;
+  right: 12px;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 16px;
+  transform: translateY(-50%);
+}
+
+.cal-hour-start {
+  transform: translateY(4px);
+}
+
+.cal-hour-end {
+  transform: translateY(-100%);
+}
+
+.cal-hour-hidden {
+  visibility: hidden;
+}
+
+.cal-col {
+  position: relative;
+  border-left: 1px solid var(--line);
+}
+
+.cal-period-rule {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+
+/* Assembly, breaks and lunch */
+.cal-band {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--page);
+  color: var(--soft);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* An empty period */
+.cal-slot {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+}
+
+.cal-slot-plus {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: var(--blue);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 140ms ease;
+}
+
+button.cal-slot {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+button.cal-slot:focus-visible {
+  outline-offset: -3px;
+}
+
+button.cal-slot:focus-visible .cal-slot-plus {
+  opacity: 1;
+}
+
+/* A lesson, tinted with its subject's colour */
+.cal-event {
+  position: absolute;
+  right: 4px;
+  left: 4px;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tint) 20%, var(--card));
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 16px;
+  text-align: left;
+}
+
+button.cal-event {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.cal-event span {
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-event-subject {
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+/* The line at the current time */
+.cal-now {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: 2px;
+  background: var(--red);
+  pointer-events: none;
+}
+
+.cal-now::before {
+  position: absolute;
+  top: -4px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  content: "";
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.cal-slot:hover {
+    background: var(--card-hover);
+  }
+
+  button.cal-slot:hover .cal-slot-plus {
+    opacity: 1;
+  }
+
+  button.cal-event:hover {
+    background: color-mix(in srgb, var(--tint) 32%, var(--card));
+  }
+}

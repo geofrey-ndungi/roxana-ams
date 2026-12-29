@@ -175,7 +175,7 @@ function CustomDropdown({
               disabled={option.disabled}
             >
               <span>{option.label}</span>
-              {selected && <Check size={15} aria-hidden="true" />}
+              {selected && <Check size={16} aria-hidden="true" />}
             </button>
           );
         })}

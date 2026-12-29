@@ -1,0 +1,33 @@
+.mr-student {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.mr-student > div {
+  min-width: 0;
+}
+
+.mr-comment {
+  margin-top: 6px;
+}
+
+.mr-level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mr-level > span {
+  font-weight: 400;
+}
+
+@media (max-width: 720px) {
+  .mr-student {
+    gap: 14px;
+  }
+
+  .mr-student + .ui-actions .ui-button {
+    width: 100%;
+  }
+}

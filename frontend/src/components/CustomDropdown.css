@@ -6,28 +6,23 @@
 
 .custom-dropdown-trigger {
   display: flex;
-  width: 100%;
-  min-width: 0;
-  height: 40px;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
   padding: 0 12px;
-  border: 1px solid #d3d8df;
-  border-radius: 8px;
-  background: #fff;
-  color: #202124;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--fill);
+  color: var(--ink);
   font: inherit;
+  font-size: 15px;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    box-shadow 150ms ease;
-}
-
-.custom-dropdown-trigger:hover:not(:disabled) {
-  border-color: #aeb8c6;
+  transition: background-color 140ms ease;
 }
 
 .custom-dropdown-trigger > span,
@@ -38,28 +33,23 @@
   white-space: nowrap;
 }
 
-.custom-dropdown-trigger > span.is-placeholder {
-  color: #667085;
+.custom-dropdown-trigger > .is-placeholder,
+.custom-dropdown-trigger > svg {
+  color: var(--soft);
 }
 
 .custom-dropdown-trigger > svg {
-  flex: 0 0 auto;
-  transition: transform 160ms ease;
+  flex: none;
+  transition: transform 180ms var(--ease-out);
 }
 
 .custom-dropdown-trigger.is-open > svg {
   transform: rotate(180deg);
 }
 
-.custom-dropdown-trigger:focus-visible {
-  outline: 2px solid #1a63d0;
-  outline-offset: 2px;
-}
-
 .custom-dropdown-trigger:disabled {
-  background: #f3f4f6;
-  color: #8a93a3;
-  cursor: not-allowed;
+  cursor: default;
+  opacity: 0.5;
 }
 
 .custom-dropdown-menu {
@@ -70,84 +60,80 @@
   display: grid;
   width: max-content;
   min-width: 100%;
-  max-width: min(360px, calc(100vw - 32px));
-  max-height: min(260px, calc(100vh - 100px));
-  gap: 3px;
+  max-width: min(380px, calc(100vw - 32px));
+  max-height: min(320px, calc(100vh - 100px));
+  padding: 6px;
   overflow-y: auto;
-  padding: 4px;
-  border: 1px solid #d3d8df;
-  border-radius: 9px;
-  background: #fff;
-  box-shadow: 0 10px 24px rgba(21, 32, 54, 0.16);
+  overscroll-behavior: contain;
+  border-radius: 13px;
+  background: var(--menu);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(24px) saturate(180%);
   opacity: 0;
-  pointer-events: none;
-  transform: translateY(-5px) scale(0.98);
+  transform: scale(0.97);
   transform-origin: top left;
   visibility: hidden;
   transition:
-    opacity 150ms ease,
-    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 180ms;
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out),
+    visibility 120ms;
 }
 
 .custom-dropdown-menu.is-open {
   opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
+  transform: none;
   visibility: visible;
+  transition-duration: 170ms, 170ms, 0s;
 }
 
 .custom-dropdown-option {
   display: flex;
-  width: 100%;
-  min-height: 36px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 7px 9px;
+  gap: 16px;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  color: #202124;
+  color: var(--ink);
   font: inherit;
+  font-size: 15px;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color 130ms ease,
-    color 130ms ease;
 }
 
-.custom-dropdown-option:hover,
 .custom-dropdown-option.is-active {
-  background: #f1f3f4;
+  background: var(--fill);
 }
 
 .custom-dropdown-option.is-selected {
-  color: #174c9c;
   font-weight: 600;
 }
 
 .custom-dropdown-option > svg {
-  flex: 0 0 auto;
+  flex: none;
+  color: var(--blue);
 }
 
 .custom-dropdown-option:disabled {
-  color: #8a93a3;
-  cursor: not-allowed;
-  opacity: 0.7;
+  cursor: default;
+  opacity: 0.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .custom-dropdown-trigger:hover:not(:disabled) {
+    background: var(--fill-hover);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .custom-dropdown-trigger,
-  .custom-dropdown-trigger > svg,
-  .custom-dropdown-menu,
-  .custom-dropdown-option {
-    transition: none;
+  .custom-dropdown-menu {
+    transform: none;
   }
 
-  .custom-dropdown-trigger.is-open > svg,
-  .custom-dropdown-menu,
-  .custom-dropdown-menu.is-open {
-    transform: none;
+  .custom-dropdown-trigger > svg {
+    transition: none;
   }
 }

@@ -1,0 +1,39 @@
+.sj-list {
+  list-style: none;
+}
+
+.sj-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sj-list div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sj-list h2 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.sj-list p {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+/* The same colour the subject has on the timetable */
+.sj-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--subject) 18%, var(--card));
+  color: color-mix(in srgb, var(--subject) 60%, var(--ink));
+  font-size: 21px;
+  font-weight: 700;
+}

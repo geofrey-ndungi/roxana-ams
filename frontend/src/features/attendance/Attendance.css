@@ -1,0 +1,121 @@
+/* Date */
+
+.at-date {
+  display: flex;
+  align-items: center;
+  border-radius: 22px;
+  background: var(--fill);
+}
+
+.at-date-text {
+  position: relative;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The browser's own calendar opens from here */
+.at-date-text input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.at-date .ui-icon-button:hover:not(:disabled) {
+  background: var(--fill-hover);
+}
+
+.at-error {
+  margin-bottom: 16px;
+}
+
+/* Register */
+
+.at-rows {
+  transition: opacity 140ms ease;
+}
+
+.at-rows.is-loading {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.at-name {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.at-reason {
+  flex: 0 1 240px;
+}
+
+.at-rows .ui-segments button {
+  padding: 0 14px;
+}
+
+.at-rows .ui-dot {
+  width: 8px;
+  height: 8px;
+}
+
+/* Floats over the end of the list */
+.at-bar {
+  position: sticky;
+  z-index: 10;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 10px 10px 10px 24px;
+  border-radius: 32px;
+  background: var(--menu);
+  box-shadow: var(--shadow);
+  font-weight: 500;
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.at-saved {
+  color: var(--success);
+}
+
+@media (max-width: 860px) {
+  .at-rows .ui-list-line {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 0 12px;
+  }
+
+  .at-name,
+  .at-reason,
+  .at-rows .ui-segments {
+    flex: 1 1 100%;
+  }
+
+  .at-rows > li {
+    align-items: flex-start;
+  }
+
+  .at-rows .avatar {
+    margin-top: 10px;
+  }
+
+  .at-name {
+    line-height: 38px;
+  }
+
+  .at-rows .ui-segments button {
+    gap: 4px;
+    padding: 0 4px;
+  }
+}

@@ -1,0 +1,91 @@
+import { useState, useEffect, useLayoutEffect } from "react";
+import { Outlet } from "react-router-dom";
+import api from "../api/axios";
+import AppFooter from "./AppFooter";
+import Header from "./Header";
+import Sidebar from "./Sidebar";
+import WorkspaceBar from "./WorkspaceBar";
+import { studentNav, teacherNav, adminNav } from "./navConfig";
+
+// Which sidebar links each role gets
+const navByRole = {
+  STUDENT: studentNav,
+  TEACHER: teacherNav,
+  ADMIN: adminNav,
+};
+
+function AppLayout({ onLogout }) {
+  const [user, setUser] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [theme, setTheme] = useState(() =>
+    localStorage.getItem("roxana-appearance") === "dark" ? "dark" : "light",
+  );
+
+  // tokens.css reads the theme from <html>. The login page is always light.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("roxana-appearance", theme);
+    return () => {
+      delete document.documentElement.dataset.theme;
+    };
+  }, [theme]);
+
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const response = await api.get("/profile/me/");
+        setUser(response.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoaded(true);
+      }
+    };
+
+    loadUser();
+  }, []);
+
+  if (!loaded) return null;
+
+  const role = user?.role;
+  const nav = navByRole[role];
+
+  // Students, teachers and admins get a sidebar, each with their own links.
+  if (nav) {
+    let subtitle = user.school_class || "No class yet";
+    if (role === "TEACHER") subtitle = "Class Teacher";
+    if (role === "ADMIN") subtitle = "Administrator";
+
+    return (
+      <div className="app-shell" data-theme={theme}>
+        <Sidebar
+          user={user}
+          subtitle={subtitle}
+          mainItems={nav.main}
+          schoolItems={nav.school}
+          sectionTitle={nav.sectionTitle}
+          theme={theme}
+          onThemeChange={setTheme}
+          onLogout={onLogout}
+        />
+        <main className="app-main">
+          <WorkspaceBar user={user} />
+          <Outlet context={{ user }} />
+          <AppFooter />
+        </main>
+      </div>
+    );
+  }
+
+  // Any other role keeps the top Header for now.
+  return (
+    <>
+      <Header isLoggedIn={true} onLogout={onLogout} />
+      <WorkspaceBar user={user} showAccount />
+      <Outlet context={{ user }} />
+      <AppFooter />
+    </>
+  );
+}
+
+export default AppLayout;

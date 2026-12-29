@@ -1,0 +1,87 @@
+.ad-side {
+  flex: 1 1 300px;
+}
+
+.ad-main {
+  flex: 2 1 480px;
+}
+
+.ad-lower {
+  align-items: flex-start;
+}
+
+.ad-today {
+  display: flex;
+  flex-direction: column;
+}
+
+.ad-today .attendance-ring {
+  flex: 1;
+}
+
+.ad-today > p {
+  margin-top: 8px;
+}
+
+.ad-main > .ui-heading {
+  margin-bottom: 8px;
+}
+
+.ad-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ad-filters .custom-dropdown {
+  width: 172px;
+}
+
+.ad-filters .custom-dropdown-trigger {
+  height: 36px;
+  border-radius: 10px;
+}
+
+.ad-classes {
+  min-width: 640px;
+}
+
+.ad-attention {
+  list-style: none;
+}
+
+.ad-attention li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ad-attention li:last-child {
+  border-bottom: 0;
+}
+
+.ad-attention b {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.ad-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .ad-side,
+  .ad-main {
+    flex: 1 1 100%;
+  }
+}

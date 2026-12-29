@@ -1,0 +1,179 @@
+.workspace-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  min-height: 68px;
+  padding: 11px 40px;
+  color: var(--soft);
+}
+
+.workspace-search {
+  position: relative;
+  z-index: 25;
+  flex: 0 1 380px;
+  margin-right: auto;
+}
+
+.workspace-search-field {
+  width: 100%;
+  height: 44px;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: var(--radius-field);
+}
+
+.workspace-search-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(65vh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform-origin: 40px 0;
+  animation: workspace-results 170ms var(--ease-out);
+}
+
+@keyframes workspace-results {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.workspace-search-results > p {
+  padding: 12px 10px;
+  color: var(--soft);
+}
+
+.workspace-search-results .workspace-search-error {
+  color: var(--danger);
+}
+
+.workspace-search-skeleton-row {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 10px;
+}
+
+.workspace-search-skeleton-row .ui-bone {
+  width: 48%;
+  height: 10px;
+}
+
+.workspace-search-skeleton-row .ui-bone + .ui-bone {
+  width: 28%;
+  height: 8px;
+}
+
+.workspace-search-results section + section {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.workspace-search-results h2 {
+  padding: 8px 10px 4px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.workspace-search-results ul {
+  list-style: none;
+}
+
+.workspace-search-results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 42px;
+  padding: 6px 10px;
+}
+
+.workspace-search-results li small {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-academic-year {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.workspace-language {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.workspace-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.workspace-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+}
+
+@media (max-width: 1023px) {
+  .workspace-bar {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+
+  .workspace-academic-year {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-bar {
+    min-height: 0;
+    padding: 12px 16px 0;
+  }
+
+  .workspace-search {
+    flex: 1;
+  }
+
+  .workspace-language,
+  .workspace-controls:not(:has(.workspace-account)) {
+    display: none;
+  }
+
+  /* Students have no search, so nothing is left to show on a phone. */
+  .workspace-bar:not(:has(.workspace-search, .workspace-account)) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-search-results {
+    animation-name: ui-fade;
+  }
+}
+
+@media print {
+  .workspace-bar {
+    display: none;
+  }
+}

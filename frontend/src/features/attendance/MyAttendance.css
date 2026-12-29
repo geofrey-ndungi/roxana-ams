@@ -1,0 +1,76 @@
+.sa-months {
+  display: flex;
+  margin-right: -12px;
+}
+
+.sa-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.sa-weekday {
+  padding: 0 0 8px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.sa-day {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 84px;
+  padding: 8px 8px 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sa-day b {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.sa-day.is-quiet b {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.sa-day[aria-current] b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -1px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .sa-day[aria-current] b {
+  color: #1d1d1f;
+}
+
+@media (max-width: 860px) {
+  .sa-day {
+    align-items: center;
+    min-height: 60px;
+    padding: 6px 0 10px;
+  }
+
+  .sa-weekday {
+    text-align: center;
+  }
+
+  .sa-day[aria-current] b {
+    margin: -1px 0;
+  }
+
+  /* Only the dot fits. The word stays for screen readers. */
+  .sa-day .ui-status > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

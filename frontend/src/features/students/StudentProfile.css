@@ -1,0 +1,36 @@
+.sp-half {
+  flex: 1 1 320px;
+}
+
+.sp-missing {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.sp-attendance {
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-attendance .attendance-ring {
+  flex: 1;
+}
+
+.sp-guardian {
+  min-height: 64px;
+}
+
+.sp-guardian p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sp-guardian b {
+  display: block;
+  font-weight: 500;
+}
+
+.sp-contact {
+  display: flex;
+  flex: none;
+}
