@@ -1,199 +1,76 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Grid2X2,
-  List,
-  Mars,
-  Search,
-  UserCheck,
-  Users,
-  Venus,
-  X,
-} from "lucide-react";
+import { ChevronRight, LayoutGrid, List } from "lucide-react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
-import Breadcrumbs from "../../components/Breadcrumbs";
-import peopleIcon from "../../assets/teachers/people.svg";
-import searchIcon from "../../assets/teachers/search.svg";
-import chevronIcon from "../../assets/teachers/chevron-right.svg";
-import warningIcon from "../../assets/teachers/warning.svg";
-import refreshIcon from "../../assets/teachers/refresh.svg";
-import loadingRefreshIcon from "../../assets/teachers/refresh-loading.svg";
+import Avatar from "../../components/Avatar";
+import PageSkeleton from "../../components/PageSkeleton";
+import SearchField from "../../components/SearchField";
+import Segments from "../../components/Segments";
+import { plural } from "../../utils/format";
 import "./Teachers.css";
-import "./TeachersDirectory.css";
 
-// "grade 5" -> "Grade 5", so every class tag looks the same.
+const VIEWS = [
+  { value: "list", label: "List view", Icon: List },
+  { value: "cards", label: "Card view", Icon: LayoutGrid },
+];
+
+// "grade 5" -> "Grade 5", so every class name looks the same.
 const formatClass = (name) => name.charAt(0).toUpperCase() + name.slice(1);
 
-const initialsOf = (name) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+const classesOf = (teacher) =>
+  (teacher.class_teacher_classes || []).map(formatClass).join(", ");
 
-// The same name always gets the same colour.
-const toneOf = (name) =>
-  [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4;
-
-// Reads teacher.gender ("MALE", "male", "M", "FEMALE", "F"...). If your API
-// uses another field or other values, change only this function.
-const genderOf = (teacher) => {
-  const value = String(teacher.gender || "").trim().toLowerCase();
-  if (value === "male" || value === "m") return "male";
-  if (value === "female" || value === "f") return "female";
-  return null;
-};
-
-function Avatar({ name, large = false }) {
+function TeacherTable({ teachers }) {
   return (
-    <span
-      className={`teachers-avatar teachers-tone-${toneOf(name)} ${large ? "is-large" : ""}`}
-      aria-hidden="true"
-    >
-      {initialsOf(name)}
-    </span>
-  );
-}
-
-function StatCard({ icon: Icon, tone, label, value }) {
-  return (
-    <div className="teachers-stat">
-      <span className={`teachers-stat-icon teachers-tone-${tone}`}>
-        <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <span className="teachers-stat-copy">
-        <strong>{value}</strong>
-        <span>{label}</span>
-      </span>
+    <div className="ui-table-wrap">
+      <table className="ui-table tc-table has-links">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Class teacher of</th>
+            <th scope="col">Email</th>
+            <th scope="col">Phone</th>
+            <th scope="col">
+              <span className="ui-hidden">Open</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {teachers.map((teacher) => (
+            <tr key={teacher.id}>
+              <th scope="row">
+                <span className="ui-person">
+                  <Avatar name={teacher.name} photo={teacher.photo} />
+                  <Link className="ui-open" to={`/teachers/${teacher.id}`}>
+                    {teacher.name}
+                  </Link>
+                </span>
+              </th>
+              <td>{classesOf(teacher) || "–"}</td>
+              <td>{teacher.email || "–"}</td>
+              <td>{teacher.phone_number || "–"}</td>
+              <td className="is-arrow">
+                <ChevronRight size={16} aria-hidden="true" />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function TeacherClassNames({ teacher }) {
-  const classes = teacher.class_teacher_classes || [];
-  if (!classes.length) {
-    return <span className="teacher-unassigned">Not assigned</span>;
-  }
-
+function TeacherCards({ teachers }) {
   return (
-    <span className="teacher-class-tags">
-      {classes.map((className) => (
-        <span className="teacher-class-tag" key={className}>
-          {formatClass(className)}
-        </span>
+    <div className="ui-tiles">
+      {teachers.map((teacher) => (
+        <Link className="ui-card tc-card" key={teacher.id} to={`/teachers/${teacher.id}`}>
+          <Avatar name={teacher.name} photo={teacher.photo} size="large" />
+          <h2>{teacher.name}</h2>
+          {classesOf(teacher) && <p>Class teacher, {classesOf(teacher)}</p>}
+          <p>{teacher.phone_number || teacher.email}</p>
+        </Link>
       ))}
-    </span>
-  );
-}
-
-function TeacherContact({ teacher }) {
-  if (!teacher.email && !teacher.phone_number) {
-    return <span className="teachers-faint">No contact added</span>;
-  }
-  return (
-    <>
-      {teacher.email && <span>{teacher.email}</span>}
-      {teacher.phone_number && <span>{teacher.phone_number}</span>}
-    </>
-  );
-}
-
-function TeacherCard({ teacher }) {
-  return (
-    <Link className="teacher-card" to={`/teachers/${teacher.id}`}>
-      <span className="teacher-card-top">
-        <span className="teacher-card-who">
-          <Avatar name={teacher.name} large />
-          <span className="teacher-card-name">{teacher.name}</span>
-        </span>
-        <span className="teacher-card-open" aria-hidden="true">
-          <img src={chevronIcon} alt="" />
-        </span>
-      </span>
-      <span className="teacher-card-contact">
-        <TeacherContact teacher={teacher} />
-      </span>
-      <span className="teacher-card-assignment">
-        <span className="teacher-card-assignment-label">
-          Class-teacher assignment
-        </span>
-        <TeacherClassNames teacher={teacher} />
-      </span>
-    </Link>
-  );
-}
-
-function TeacherSkeleton() {
-  return (
-    <section
-      className="teachers-directory teachers-directory-loading"
-      aria-label="Teacher directory"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="teachers-loading-intro">
-        <img src={loadingRefreshIcon} alt="" />
-        <strong>Loading teachers</strong>
-        <span>Fetching the latest directory records.</span>
-      </div>
-      <div className="teachers-skeleton-list" aria-hidden="true">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div className="teachers-skeleton-row" key={index}>
-            <span />
-            <span />
-            <span />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function TeacherStatus({ error, query, onRetry, onClearSearch }) {
-  if (error) {
-    return (
-      <div className="teachers-status" role="alert">
-        <span className="teachers-status-icon is-error">
-          <img src={warningIcon} alt="" />
-        </span>
-        <h2>Couldn’t load teachers</h2>
-        <p>{error}</p>
-        <button className="teachers-primary-button" type="button" onClick={onRetry}>
-          <img src={refreshIcon} alt="" />
-          Try again
-        </button>
-      </div>
-    );
-  }
-
-  if (!query) {
-    return (
-      <div className="teachers-status">
-        <span className="teachers-status-icon">
-          <img src={peopleIcon} alt="" />
-        </span>
-        <h2>No teachers yet</h2>
-        <p>Teacher records will appear here once they’re added to Roxana AMS.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="teachers-status">
-      <span className="teachers-status-icon">
-        <img src={searchIcon} alt="" />
-      </span>
-      <h2>No teachers match “{query}”</h2>
-      <p>Try a different name, email, phone number, or class.</p>
-      <button
-        className="teachers-primary-button"
-        type="button"
-        onClick={onClearSearch}
-      >
-        Clear search
-      </button>
     </div>
   );
 }
@@ -253,14 +130,6 @@ function Teachers() {
     );
   }, [query, teachers]);
 
-  const classTeacherCount = teachers.filter(
-    (teacher) => teacher.is_class_teacher,
-  ).length;
-  const maleCount = teachers.filter((t) => genderOf(t) === "male").length;
-  const femaleCount = teachers.filter((t) => genderOf(t) === "female").length;
-  // Only show the gender cards when the API really sends a gender.
-  const hasGender = teachers.some((t) => genderOf(t));
-
   const retryLoading = () => {
     setError("");
     setLoading(true);
@@ -269,146 +138,77 @@ function Teachers() {
 
   if (!isAdmin) return <Navigate to="/" replace />;
 
-  const showTools = !error && teachers.length > 0;
-  const showStatus = error || !teachers.length || !visibleTeachers.length;
-  const stat = (value) => (loading ? "—" : value);
+  if (loading) {
+    return (
+      <div className="ui-page">
+        <PageSkeleton label="Loading teachers" cards={[420]} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="ui-page">
+        <div className="ui-message" role="alert">
+          <h2>Teachers didn’t load</h2>
+          <p>{error}</p>
+          <button type="button" className="ui-button" onClick={retryLoading}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const classTeacherCount = teachers.filter(
+    (teacher) => teacher.is_class_teacher,
+  ).length;
 
   return (
-    <main className="teachers-page teachers-list-page">
-      <Breadcrumbs items={[{ label: "Teachers", current: true }]} />
-
-      <header className="teachers-heading">
-        <div className="teachers-heading-copy">
-          <h1>Teachers</h1>
+    <div className="ui-page ui-enter">
+      <header className="ui-header">
+        <div>
+          <h1 className="ui-title">Teachers</h1>
+          <p className="ui-sub">
+            {plural(teachers.length, "teacher")},{" "}
+            {plural(classTeacherCount, "class teacher")}
+          </p>
         </div>
       </header>
 
-      <div className="teachers-summary" aria-label="Teacher counts">
-        <StatCard icon={Users} tone="0" label="Teachers" value={stat(teachers.length)} />
-        <StatCard icon={UserCheck} tone="1" label="Class teachers" value={stat(classTeacherCount)} />
-        {(loading || hasGender) && (
-          <>
-            <StatCard icon={Mars} tone="3" label="Male teachers" value={stat(maleCount)} />
-            <StatCard icon={Venus} tone="2" label="Female teachers" value={stat(femaleCount)} />
-          </>
-        )}
-      </div>
-
-      {loading ? (
-        <TeacherSkeleton />
+      {teachers.length === 0 ? (
+        <div className="ui-message">
+          <h2>No teachers yet</h2>
+        </div>
       ) : (
-        <section
-          className="teachers-directory"
-          aria-label="Teacher directory"
-          aria-live="polite"
-        >
-          <div className="teachers-directory-heading">
-            <h2>Teacher directory</h2>
-            {!error && (
-              <span>
-                {visibleTeachers.length}{" "}
-                {visibleTeachers.length === 1 ? "teacher" : "teachers"}
-              </span>
-            )}
-
-            {showTools && (
-              <>
-                <label className="teachers-find">
-                  <Search size={16} aria-hidden="true" />
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search name, email, phone or class"
-                    aria-label="Search by name, email, phone, or class"
-                  />
-                  {query && (
-                    <button
-                      type="button"
-                      className="teachers-find-clear"
-                      aria-label="Clear search"
-                      onClick={() => setQuery("")}
-                    >
-                      <X size={16} aria-hidden="true" />
-                    </button>
-                  )}
-                </label>
-                <div
-                  className="teachers-view-toggle"
-                  role="group"
-                  aria-label="Directory view"
-                >
-                  <button
-                    type="button"
-                    className={view === "list" ? "is-active" : ""}
-                    aria-label="List view"
-                    aria-pressed={view === "list"}
-                    onClick={() => setView("list")}
-                  >
-                    <List size={17} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className={view === "cards" ? "is-active" : ""}
-                    aria-label="Card view"
-                    aria-pressed={view === "cards"}
-                    onClick={() => setView("cards")}
-                  >
-                    <Grid2X2 size={17} aria-hidden="true" />
-                  </button>
-                </div>
-              </>
-            )}
+        <>
+          <div className="ui-toolbar">
+            <SearchField
+              label="Search teachers"
+              placeholder="Name, email, phone or class"
+              value={query}
+              onChange={setQuery}
+            />
+            <Segments label="View" options={VIEWS} value={view} onChange={setView} />
           </div>
 
-          {showStatus ? (
-            <TeacherStatus
-              error={error}
-              query={teachers.length ? query.trim() : ""}
-              onRetry={retryLoading}
-              onClearSearch={() => setQuery("")}
-            />
-          ) : (
-            <div className={`teachers-results teachers-results-${view}`}>
-              <div className="teachers-card-grid">
-                {visibleTeachers.map((teacher) => (
-                  <TeacherCard key={teacher.id} teacher={teacher} />
-                ))}
-              </div>
-              <div className="teachers-table">
-                <div className="teachers-table-header">
-                  <span>Teacher</span>
-                  <span>Contact</span>
-                  <span>Class-teacher assignment</span>
-                  <span className="teachers-table-open" aria-hidden="true" />
-                </div>
-                {visibleTeachers.map((teacher) => (
-                  <Link
-                    className="teachers-table-row"
-                    key={teacher.id}
-                    to={`/teachers/${teacher.id}`}
-                  >
-                    <span className="teachers-table-name">
-                      <Avatar name={teacher.name} />
-                      <span>{teacher.name}</span>
-                    </span>
-                    <span className="teachers-table-contact">
-                      <TeacherContact teacher={teacher} />
-                    </span>
-                    <span className="teachers-table-classes">
-                      <TeacherClassNames teacher={teacher} />
-                    </span>
-                    <span className="teachers-table-open" aria-hidden="true">
-                      <img src={chevronIcon} alt="" />
-                    </span>
-                  </Link>
-                ))}
-              </div>
+          {visibleTeachers.length === 0 ? (
+            <div className="ui-message" role="status">
+              <h2>No teachers found</h2>
+              <button type="button" className="ui-button" onClick={() => setQuery("")}>
+                Clear search
+              </button>
             </div>
+          ) : view === "list" ? (
+            <section className="ui-card has-rows" aria-label="Teachers">
+              <TeacherTable teachers={visibleTeachers} />
+            </section>
+          ) : (
+            <TeacherCards teachers={visibleTeachers} />
           )}
-        </section>
+        </>
       )}
-    </main>
+    </div>
   );
 }
 
