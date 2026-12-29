@@ -259,7 +259,7 @@ function ReportCards() {
             )}
             <button
               type="button"
-              className="ui-button is-blue"
+              className="ui-button is-primary"
               onClick={openReportCard}
               disabled={!isCurrent || !marks.length || busy}
             >

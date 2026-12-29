@@ -322,7 +322,7 @@ function Attendance() {
         </p>
         <button
           type="button"
-          className="ui-button is-blue"
+          className="ui-button is-primary"
           onClick={handleSave}
           disabled={saving || loadingDay}
           aria-busy={saving}

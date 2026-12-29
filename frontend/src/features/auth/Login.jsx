@@ -123,7 +123,7 @@ function Login() {
 
           <button
             type="submit"
-            className="ui-button is-blue"
+            className="ui-button is-primary"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
           >

@@ -28,14 +28,11 @@
   --side-hover: #e2e2e8;
   --side-active: #dcdce3;
 
-  /* Accent: "accent" fills buttons, "accent-ink" is for text and chart lines */
-  --accent: #9e5221;
-  --accent-hover: #824217;
-  --on-accent: #ffffff;
-  --accent-ink: #9e5221;
+  /* Anything you can press is blue. Copper is for charts and highlights. */
   --blue: #0066cc; /* icons, links and focus rings */
-  --blue-fill: #0066cc; /* blue buttons, the same in dark mode */
+  --blue-fill: #0066cc; /* main buttons, the same in dark mode */
   --blue-fill-hover: #0055ad;
+  --accent-ink: #9e5221;
 
   /* States */
   --green: #34c759;
@@ -93,8 +90,6 @@
   --side-hover: #2c2c2f;
   --side-active: #3a3a3e;
 
-  --accent: #a85a28;
-  --accent-hover: #bb6830;
   --accent-ink: #e59a63;
   --blue: #4da3ff;
 

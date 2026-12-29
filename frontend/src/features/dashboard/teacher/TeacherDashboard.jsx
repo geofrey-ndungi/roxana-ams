@@ -174,7 +174,7 @@ function ClassDashboard({ data, onStudentsChange }) {
               </button>
               <button
                 type="button"
-                className="ui-button is-blue"
+                className="ui-button is-primary"
                 disabled={students.length === 0}
                 onClick={() => setChanges({})}
               >

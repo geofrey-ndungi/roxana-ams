@@ -198,11 +198,6 @@
 }
 
 .ui-button.is-primary {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.ui-button.is-blue {
   background: var(--blue-fill);
   color: #ffffff;
 }
@@ -265,7 +260,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-ink);
+  color: var(--blue);
   font: inherit;
   font-weight: 500;
   text-align: left;
@@ -384,7 +379,7 @@ select.ui-field {
   flex: none;
   width: 18px;
   height: 18px;
-  accent-color: var(--accent);
+  accent-color: var(--blue-fill);
 }
 
 /* Segmented control: the raised thumb slides to the chosen option */
@@ -800,10 +795,6 @@ a.ui-card {
   }
 
   .ui-button.is-primary:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-
-  .ui-button.is-blue:hover:not(:disabled) {
     background: var(--blue-fill-hover);
   }
 

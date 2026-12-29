@@ -399,7 +399,7 @@
 .theme-choice:has(:checked) .theme-preview {
   box-shadow:
     0 0 0 2px var(--card),
-    0 0 0 4px var(--accent-ink);
+    0 0 0 4px var(--blue);
 }
 
 .sidebar .theme-choice:has(:focus-visible) .theme-preview {
@@ -425,7 +425,7 @@
   height: 8px;
   margin-bottom: 4px;
   border-radius: var(--radius-small);
-  background: #9e5221;
+  background: #0066cc;
 }
 
 .theme-preview b:last-of-type {
