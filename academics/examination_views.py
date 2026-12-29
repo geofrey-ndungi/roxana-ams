@@ -22,13 +22,14 @@ from .models import (
 )
 
 
-def grade_for_percentage(school_class_name, percentage):
+def _level_bands(school_class_name):
+    """(lowest percentage, grade, points) for each level, highest first."""
     match = re.search(r"\bgrade\s*([4-9])\b", school_class_name, re.IGNORECASE)
     if not match:
-        return None, None
+        return []
 
     grade = int(match.group(1))
-    bands = (
+    return (
         [
             (80, "EE", 4),
             (65, "ME", 3),
@@ -47,6 +48,12 @@ def grade_for_percentage(school_class_name, percentage):
             (0, "BE2", 1),
         ]
     )
+
+
+def grade_for_percentage(school_class_name, percentage):
+    bands = _level_bands(school_class_name)
+    if not bands:
+        return None, None
     for minimum, label, points in bands:
         if percentage >= minimum:
             return label, points
@@ -956,6 +963,7 @@ class ExaminationResultsView(APIView):
                 "enrollment": mark.enrollment_id,
                 "student_id": mark.enrollment.student_id,
                 "student_name": _name(mark.enrollment.student),
+                "admission_number": mark.enrollment.student.admission_number,
                 "subject": exam_subject.subject_id,
                 "subject_name": exam_subject.subject.name,
                 "score": str(mark.score),
@@ -998,6 +1006,12 @@ class ExaminationResultsView(APIView):
         response = {
             "examination": _exam_data(examination, user),
             "marks": results,
+            "levels": [
+                {"grade": grade, "minimum": minimum, "points": points}
+                for minimum, grade, points in _level_bands(
+                    examination.school_class.name
+                )
+            ],
         }
         if user.role == "STUDENT":
             response["student_analytics"] = {
@@ -1077,6 +1091,64 @@ def _previous_percentages(examination, student_ids, subject_ids):
     return previous
 
 
+def _year_so_far(examination, enrollment, subject_ids):
+    """A student's marks in each exam of the year, up to and including this one, oldest first."""
+    marks = (
+        ExaminationMark.objects.filter(
+            Q(examination_subject__examination=examination)
+            | Q(
+                examination_subject__examination__term__start_date__lt=examination.term.start_date
+            )
+            | Q(
+                examination_subject__examination__term__start_date=examination.term.start_date,
+                examination_subject__examination__created_at__lt=examination.created_at,
+            ),
+            Q(examination_subject__examination=examination)
+            | Q(examination_subject__examination__released_at__isnull=False),
+            enrollment__student=enrollment.student_id,
+            enrollment__academic_year=examination.term.academic_year,
+            examination_subject__subject__in=subject_ids,
+        )
+        .select_related("examination_subject__examination__term__academic_year")
+        .order_by(
+            "examination_subject__examination__term__start_date",
+            "examination_subject__examination__created_at",
+        )
+    )
+    exams = {}
+    for mark in marks:
+        exam = mark.examination_subject.examination
+        row = exams.setdefault(
+            exam.id,
+            {
+                "id": exam.id,
+                "title": exam.title,
+                "term_label": (
+                    f"{exam.term.get_name_display()} {exam.term.academic_year.year}"
+                ),
+                "subjects": [],
+                "marks": {},
+            },
+        )
+        row["marks"][mark.examination_subject.subject_id] = float(
+            mark.score / mark.examination_subject.max_score * 100
+        )
+
+    # The subjects each exam had, to tell a missed paper from one that wasn't set.
+    papers = ExaminationSubject.objects.filter(
+        examination__in=exams, subject__in=subject_ids
+    ).values_list("examination_id", "subject_id")
+    for exam_id, subject_id in papers:
+        exams[exam_id]["subjects"].append(subject_id)
+
+    for row in exams.values():
+        scores = row["marks"].values()
+        row["total"] = round(sum(scores), 2)
+        row["mean"] = round(sum(scores) / len(scores), 2)
+        row["marks"] = {key: round(value, 2) for key, value in row["marks"].items()}
+    return list(exams.values())
+
+
 class ExaminationAnalyticsView(APIView):
     def get(self, request):
         user = request.user
@@ -1107,6 +1179,25 @@ class ExaminationAnalyticsView(APIView):
                 assigned = ExaminationSubject.objects.filter(examination=examination)
         else:
             assigned = ExaminationSubject.objects.filter(examination=examination)
+
+        enrollment_id = request.query_params.get("student")
+        if enrollment_id is not None:
+            if not enrollment_id.isdigit():
+                return Response({"detail": "Choose a valid student."}, status=400)
+            enrollment = get_object_or_404(
+                Enrollment.objects.filter(
+                    Q(
+                        school_class=examination.school_class,
+                        academic_year=examination.term.academic_year,
+                    )
+                    | Q(examination_marks__examination_subject__examination=examination)
+                ).distinct(),
+                pk=enrollment_id,
+            )
+            subject_ids = list(assigned.values_list("subject_id", flat=True))
+            return Response(
+                {"exams": _year_so_far(examination, enrollment, subject_ids)}
+            )
 
         marks = ExaminationMark.objects.filter(
             examination_subject__in=assigned

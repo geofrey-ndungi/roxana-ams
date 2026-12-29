@@ -657,6 +657,16 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertTrue(all("subject_rank" not in row for row in student_results.data["marks"]))
         student_history = student_results.data["student_analytics"]["history"]
         self.assertEqual(len(student_history), 1)
+        levels = student_results.data["levels"]
+        self.assertEqual(levels[0]["points"], len(levels))
+        self.assertEqual(levels[-1]["minimum"], 0)
+        for mark in student_results.data["marks"]:
+            level = next(
+                row for row in levels if float(mark["percentage"]) >= row["minimum"]
+            )
+            self.assertEqual(
+                (level["grade"], level["points"]), (mark["grade"], mark["points"])
+            )
         current_history = student_history[0]
         self.assertEqual(current_history["student_average_percentage"], "85.00")
         self.assertEqual(current_history["class_average_percentage"], "85.00")
@@ -681,6 +691,11 @@ class ExaminationReleaseWorkflowTests(TestCase):
             {"Mathematics"},
         )
         self.assertNotIn("student_analytics", teacher_results.data)
+        self.assertEqual(teacher_results.data["levels"], levels)
+        self.assertEqual(
+            {row["admission_number"] for row in teacher_results.data["marks"]},
+            {self.student_one.admission_number, self.student_two.admission_number},
+        )
         ranking_types = {row["type"] for row in teacher_results.data["rankings"]}
         self.assertEqual(ranking_types, {"SUBJECT", "CLASS"})
         self.assertTrue(
@@ -782,3 +797,31 @@ class ExaminationReleaseWorkflowTests(TestCase):
         # Nothing to compare the first exam with.
         _, students = students_seen_by(self.math_teacher, first)
         self.assertIsNone(students[one.id]["deviation"])
+
+        # One student's year: released exams up to the chosen one, oldest first.
+        def year_seen_by(user, exam, student):
+            self.client.force_authenticate(user)
+            return self.client.get(
+                "/api/examination-analytics/", {"examination": exam.id, "student": student}
+            )
+
+        exams = year_seen_by(self.math_teacher, second, one.id).data["exams"]
+        self.assertEqual([exam["title"] for exam in exams], ["First", "Second"])
+        self.assertEqual([exam["mean"] for exam in exams], [70.0, 80.0])
+        self.assertEqual([exam["total"] for exam in exams], [140.0, 160.0])
+        exams = year_seen_by(self.math_teacher, first, one.id).data["exams"]
+        self.assertEqual([exam["title"] for exam in exams], ["First"])
+
+        # A paper the student missed is still listed as set.
+        exams = year_seen_by(self.math_teacher, second, two.id).data["exams"]
+        self.assertEqual(len(exams), 1)
+        self.assertEqual(exams[0]["marks"], {self.math.id: 50.0})
+        self.assertEqual(set(exams[0]["subjects"]), {self.math.id, self.science.id})
+
+        # The same limits apply to one student as to the class.
+        exams = year_seen_by(self.science_teacher, second, one.id).data["exams"]
+        self.assertEqual([exam["marks"] for exam in exams],
+                         [{self.science.id: 80.0}, {self.science.id: 90.0}])
+        self.assertEqual(year_seen_by(self.math_teacher, second, 999999).status_code, 404)
+        self.assertEqual(year_seen_by(self.math_teacher, second, "x").status_code, 400)
+        self.assertEqual(year_seen_by(self.student_one, second, one.id).status_code, 403)

@@ -1036,6 +1036,24 @@ function Examinations() {
       .includes(studentSearch.trim().toLocaleLowerCase())
   );
 
+  if (isStudent) {
+    return (
+      <StudentExamAnalytics
+        user={user}
+        examinations={examinations}
+        selectedId={selectedId}
+        result={results}
+        resultExamId={resultsExamId}
+        loading={examinationsLoading}
+        error={error}
+        onExamChange={(value) => {
+          setSelectedIdState(value);
+          setError("");
+        }}
+      />
+    );
+  }
+
   return (
     <div
       className={`ex-page ${isAdmin ? "ex-admin-page" : ""} ${
@@ -2002,12 +2020,6 @@ function Examinations() {
       )}
       {notice && <div className="ex-alert ex-alert-success" role="status">{notice}</div>}
 
-      {isStudent && (
-        <Breadcrumbs
-          items={[{ label: "Student Analysis", current: true }]}
-        />
-      )}
-
       {selectedExam && !isStudent && (
         <section className="ex-exam-selection">
           <label className="ex-select-label">
@@ -2036,26 +2048,6 @@ function Examinations() {
             <span>{selectedExam.term_label}</span>
           </div>
         </section>
-      )}
-
-      {isStudent && (selectedExam || examinationsLoading) && (
-        <StudentExamAnalytics
-          examinations={examinations}
-          selectedExam={selectedExam}
-          selectedId={selectedId}
-          result={visibleResults}
-          loading={
-            examinationsLoading ||
-            (resultsExamId !== String(selectedId) && !error)
-          }
-          onExamChange={(value) => {
-            setSelectedIdState(value);
-            setSubjectId("");
-            setMarkSubjectId(null);
-            setStudentSearch("");
-            setError("");
-          }}
-        />
       )}
 
       {isAdmin && selectedExam && (

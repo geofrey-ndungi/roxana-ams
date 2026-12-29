@@ -32,7 +32,7 @@ export const studentNav = {
       section: "Daily operations",
       children: [
         { label: "Results", icon: ClipboardCheck, to: "/examinations/results" },
-        { label: "Report Cards", icon: ScrollText, to: "/examinations/report-cards" },
+        { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
       ],
     },
     { label: "Messages", icon: Mail, soon: true, section: "Daily operations" },
@@ -56,7 +56,7 @@ export const teacherNav = {
       section: "Daily operations",
       children: [
         { label: "Results", icon: ClipboardCheck, to: "/examinations/results" },
-        { label: "Report Cards", icon: ScrollText, to: "/examinations/report-cards" },
+        { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
         { label: "Analytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
       ],
     },
@@ -82,7 +82,7 @@ export const adminNav = {
       section: "Daily operations",
       children: [
         { label: "Results", icon: ClipboardCheck, to: "/examinations/results" },
-        { label: "Report Cards", icon: ScrollText, to: "/examinations/report-cards" },
+        { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
         { label: "Analytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
       ],
     },

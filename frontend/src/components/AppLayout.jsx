@@ -76,7 +76,7 @@ function AppLayout({ onLogout }) {
   return (
     <>
       <Header isLoggedIn={true} onLogout={onLogout} />
-      <WorkspaceBar user={user} />
+      <WorkspaceBar user={user} showAccount />
       <Outlet context={{ user }} />
       <AppFooter />
     </>

@@ -5,7 +5,6 @@ import {
   ChevronRight,
   LogOut,
   Menu,
-  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Settings2,
@@ -13,16 +12,20 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import "@fontsource/playfair-display/latin-700.css";
+import "@fontsource-variable/archivo/wdth.css";
 import logo from "../assets/logo.png";
-import AppearanceDialog from "./AppearanceDialog";
 import "./Sidebar.css";
 
+// None of these have a page yet, so they show as coming soon.
 const settingsOptions = [
   { label: "Notifications", Icon: Bell },
-  { label: "Roles & Permissions", Icon: ShieldCheck },
-  { label: "Grading Configuration", Icon: SlidersHorizontal },
-  { label: "Appearance", Icon: Palette },
+  { label: "Roles and permissions", Icon: ShieldCheck, adminOnly: true },
+  { label: "Grading", Icon: SlidersHorizontal, adminOnly: true },
+];
+
+const themes = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
 ];
 
 const COLLAPSED_KEY = "roxana-sidebar-collapsed";
@@ -43,8 +46,6 @@ function Sidebar({
   );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
-  const [activeSetting, setActiveSetting] = useState(null);
   const settingsRef = useRef(null);
   const settingsButtonRef = useRef(null);
   const location = useLocation();
@@ -76,10 +77,6 @@ function Sidebar({
         delete indicator.dataset.placed;
         return;
       }
-      indicator.classList.toggle(
-        "is-child",
-        target.classList.contains("nav-child"),
-      );
       indicator.style.height = `${target.offsetHeight}px`;
       indicator.style.transform = `translateY(${target.offsetTop}px)`;
       if (!indicator.dataset.placed) {
@@ -161,31 +158,6 @@ function Sidebar({
     };
   }, [settingsOpen]);
 
-  useEffect(() => {
-    if (!appearanceOpen) return undefined;
-
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        setAppearanceOpen(false);
-        settingsButtonRef.current?.focus();
-      }
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [appearanceOpen]);
-
-  const closeAppearance = () => {
-    setAppearanceOpen(false);
-    settingsButtonRef.current?.focus();
-  };
-
   const getInitials = (name) => {
     if (!name) return "?";
     const parts = name.trim().split(" ");
@@ -195,7 +167,7 @@ function Sidebar({
   };
 
   const renderIcon = ({ icon: Icon }) => (
-    <Icon className="nav-icon" size={18} strokeWidth={1.75} aria-hidden="true" />
+    <Icon className="nav-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
   );
 
   const renderItem = (item) => {
@@ -220,8 +192,8 @@ function Sidebar({
             <span className="sidebar-label">{item.label}</span>
             <ChevronRight
               className="nav-group-chevron"
-              size={15}
-              strokeWidth={2}
+              size={16}
+              strokeWidth={1.75}
               aria-hidden="true"
             />
           </button>
@@ -301,10 +273,7 @@ function Sidebar({
       <span className="sidebar-crest">
         <img src={logo} alt="" />
       </span>
-      <span className="sidebar-wordmark sidebar-label">
-        <strong>Roxana</strong>
-        <span>School</span>
-      </span>
+      <span className="sidebar-wordmark sidebar-label">Roxana School</span>
     </div>
   );
 
@@ -355,9 +324,9 @@ function Sidebar({
             data-tooltip="Expand sidebar"
           >
             {collapsed ? (
-              <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden="true" />
+              <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden="true" />
+              <PanelLeftClose size={20} strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
           <button
@@ -400,7 +369,7 @@ function Sidebar({
             >
               <Settings2
                 className="nav-icon"
-                size={18}
+                size={20}
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
@@ -412,29 +381,38 @@ function Sidebar({
               role="group"
               aria-label="Settings options"
             >
-              {settingsOptions.map(({ label, Icon }) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={`settings-option ${
-                    activeSetting === label ? "selected" : ""
-                  }`}
-                  aria-pressed={activeSetting === label}
-                  onClick={() => {
-                    if (label === "Appearance") {
-                      settingsButtonRef.current?.focus();
-                    }
-                    setActiveSetting(label);
-                    setSettingsOpen(false);
-                    if (label === "Appearance") setAppearanceOpen(true);
-                  }}
-                >
-                  <span className="settings-option-label">
-                    <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                    <span>{label}</span>
-                  </span>
-                </button>
-              ))}
+              <fieldset className="theme-picker">
+                <legend>Theme</legend>
+                {themes.map(({ value, label }) => (
+                  <label key={value} className="theme-choice">
+                    <input
+                      type="radio"
+                      name="theme"
+                      value={value}
+                      checked={theme === value}
+                      onChange={() => onThemeChange(value)}
+                    />
+                    <span className={`theme-preview is-${value}`} aria-hidden="true">
+                      <i />
+                      <b />
+                      <b />
+                      <b />
+                    </span>
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+              <ul className="settings-list">
+                {settingsOptions
+                  .filter((option) => !option.adminOnly || user?.role === "ADMIN")
+                  .map(({ label, Icon }) => (
+                    <li key={label} className="settings-option">
+                      <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{label}</span>
+                      <span className="settings-soon">Soon</span>
+                    </li>
+                  ))}
+              </ul>
               {/* The collapsed footer has no room for the log out button */}
               {collapsed && (
                 <button
@@ -442,10 +420,8 @@ function Sidebar({
                   className="settings-option settings-logout"
                   onClick={onLogout}
                 >
-                  <span className="settings-option-label">
-                    <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Log out</span>
-                  </span>
+                  <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Log out</span>
                 </button>
               )}
             </div>
@@ -475,7 +451,7 @@ function Sidebar({
               title="Log out"
               aria-label="Log out"
             >
-              <LogOut size={17} strokeWidth={1.75} aria-hidden="true" />
+              <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -488,13 +464,6 @@ function Sidebar({
           {tooltip.label}
         </span>
       </aside>
-      {appearanceOpen && (
-        <AppearanceDialog
-          theme={theme}
-          onThemeChange={onThemeChange}
-          onClose={closeAppearance}
-        />
-      )}
     </>
   );
 }

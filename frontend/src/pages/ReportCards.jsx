@@ -1,17 +1,92 @@
-import { useEffect, useMemo, useState } from "react";
-import { Download, Printer, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import api from "../api/axios";
-import "./Examinations.css";
+import CustomDropdown from "../components/CustomDropdown";
+import { absentSubjects, examName, mark as formatMark } from "../utils/examAnalytics";
+import "./ExamAnalytics.css";
+import "./ReportCards.css";
+
+// Most phones can't show a PDF inside a page, so they download it instead.
+const canPreview = navigator.pdfViewerEnabled !== false;
+
+function Marks({ exam, marks }) {
+  return (
+    <table className="xa-table rc-table">
+      <thead>
+        <tr>
+          <th scope="col" className="xa-left">Learning area</th>
+          <th scope="col">Mark</th>
+          <th scope="col">Level</th>
+          <th scope="col">Points</th>
+        </tr>
+      </thead>
+      <tbody>
+        {marks.map((mark) => (
+          <tr key={mark.subject}>
+            <th scope="row" className="xa-left">{mark.subject_name}</th>
+            <td className="xa-strong">{formatMark(mark.percentage)}%</td>
+            <td>{mark.grade ?? "–"}</td>
+            <td>{mark.points ?? "–"}</td>
+          </tr>
+        ))}
+        {absentSubjects(exam, marks).map((subject) => (
+          <tr key={subject.subject}>
+            <th scope="row" className="xa-left">{subject.subject_name}</th>
+            <td className="xa-soft">Absent</td>
+            <td>–</td>
+            <td>–</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Preview({ card, onClose }) {
+  const dialogRef = useRef(null);
+  const frameRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog ref={dialogRef} className="rc-dialog" aria-label="Report card" onCancel={onClose}>
+      <header>
+        <button type="button" className="xa-button" onClick={onClose}>
+          Close
+        </button>
+        <div className="xa-actions">
+          <button
+            type="button"
+            className="xa-button"
+            onClick={() => {
+              frameRef.current.contentWindow.focus();
+              frameRef.current.contentWindow.print();
+            }}
+          >
+            Print
+          </button>
+          <a className="xa-button is-main" href={card.url} download={card.fileName}>
+            Download
+          </a>
+        </div>
+      </header>
+      <iframe ref={frameRef} src={`${card.url}#toolbar=0&view=FitH`} title={card.fileName} />
+    </dialog>
+  );
+}
 
 function ReportCards() {
   const { user } = useOutletContext();
-  const [examinations, setExaminations] = useState([]);
+  const isStudent = user?.role === "STUDENT";
+  const [examinations, setExaminations] = useState(null);
   const [examinationId, setExaminationId] = useState("");
   const [result, setResult] = useState(null);
-  const [resultExamId, setResultExamId] = useState("");
-  const [studentId, setStudentId] = useState("");
-  const [pdfUrl, setPdfUrl] = useState("");
+  const [studentChoice, setStudentChoice] = useState("");
+  const [card, setCard] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -19,8 +94,9 @@ function ReportCards() {
     api
       .get("/examinations/")
       .then((response) => {
-        setExaminations(response.data);
-        setExaminationId(String(response.data[0]?.id || ""));
+        const released = response.data.filter((exam) => exam.released_at);
+        setExaminations(released);
+        setExaminationId(String(released[0]?.id ?? ""));
       })
       .catch((requestError) => {
         setError(
@@ -33,237 +109,144 @@ function ReportCards() {
     if (!examinationId) return;
     let active = true;
     api
-      .get("/examination-results/", {
-        params: { examination: examinationId },
-      })
+      .get("/examination-results/", { params: { examination: examinationId } })
       .then((response) => {
-        if (!active) return;
-        setResult(response.data);
-        setResultExamId(String(examinationId));
-        const firstStudent = response.data.marks[0]?.student_id;
-        setStudentId(String(user?.role === "STUDENT" ? user.id : firstStudent || ""));
+        if (active) setResult(response.data);
       })
       .catch((requestError) => {
         if (active) {
           setError(
-            requestError.response?.data?.detail ||
-              "Couldn't load this report card."
+            requestError.response?.data?.detail || "Couldn't load this report card."
           );
         }
       });
     return () => {
       active = false;
     };
-  }, [examinationId, user?.id, user?.role]);
+  }, [examinationId]);
 
-  const selectedExam = useMemo(
-    () => examinations.find((exam) => String(exam.id) === String(examinationId)),
-    [examinations, examinationId]
-  );
-  const visibleResult =
-    resultExamId === String(examinationId) ? result : null;
+  // While another exam loads, the last one stays on screen, dimmed.
+  const isCurrent = String(result?.examination.id) === examinationId;
   const students = useMemo(() => {
-    const unique = new Map();
-    visibleResult?.marks.forEach((mark) => {
-      unique.set(String(mark.student_id), mark.student_name);
-    });
-    return [...unique.entries()].map(([id, name]) => ({ id, name }));
-  }, [visibleResult]);
-  const studentMarks = visibleResult?.marks.filter(
-    (mark) => String(mark.student_id) === String(studentId)
-  ) || [];
+    const names = new Map(
+      result?.marks.map((mark) => [String(mark.student_id), mark.student_name])
+    );
+    return [...names]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [result]);
+  const student =
+    students.find((item) => item.value === studentChoice) ?? students[0];
+  const marks =
+    result?.marks.filter((mark) => String(mark.student_id) === student?.value) ?? [];
 
-  useEffect(() => {
-    return () => {
-      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    };
-  }, [pdfUrl]);
+  const name = isStudent ? user.full_name : student?.label;
+  const className = result?.examination.class_name ?? user?.school_class;
 
-  const createPdf = async () => {
-    if (!studentMarks.length) {
-      setError("There are no marks to print for this student.");
-      return;
-    }
+  const openReportCard = async () => {
     setBusy(true);
     setError("");
     try {
-      const { jsPDF } = await import("jspdf");
-      const { default: autoTable } = await import("jspdf-autotable");
-      const doc = new jsPDF();
-      const studentName = students.find((student) => student.id === String(studentId))?.name;
-      const average =
-        studentMarks.reduce((sum, mark) => sum + Number(mark.percentage), 0) /
-        studentMarks.length;
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(18);
-      doc.text("Roxana School", 105, 22, { align: "center" });
-      doc.setFontSize(14);
-      doc.text("Examination Report Card", 105, 31, { align: "center" });
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.text(`Student: ${studentName}`, 16, 45);
-      doc.text(`Class: ${selectedExam.class_name}`, 16, 52);
-      doc.text(`Examination: ${selectedExam.title}`, 16, 59);
-      doc.text(`Term: ${selectedExam.term_label}`, 16, 66);
-
-      autoTable(doc, {
-        startY: 76,
-        head: [["Subject", "Mark", "Percentage", "Grade", "Points"]],
-        body: studentMarks.map((mark) => [
-          mark.subject_name,
-          `${mark.score} / ${mark.max_score}`,
-          `${mark.percentage}%`,
-          mark.grade || "—",
-          mark.points ?? "—",
-        ]),
-        theme: "grid",
-        headStyles: { fillColor: [30, 45, 77] },
-        styles: { fontSize: 10, cellPadding: 3 },
-      });
-
-      const finalY = doc.lastAutoTable.finalY || 80;
-      doc.setFont("helvetica", "bold");
-      doc.text(`Average: ${average.toFixed(2)}%`, 16, finalY + 12);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.text(
-        "This report card contains no class or subject rankings.",
-        16,
-        finalY + 22
-      );
-
-      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-      setPdfUrl(URL.createObjectURL(doc.output("blob")));
-    } catch (requestError) {
-      setError("Couldn't create the report card PDF.");
-      console.error(requestError);
+      const { createReportCard } = await import("../utils/reportCardPdf");
+      const { pdf, fileName } = await createReportCard({ name, result, marks });
+      if (canPreview) {
+        setCard({ url: URL.createObjectURL(pdf.output("blob")), fileName });
+      } else {
+        pdf.save(fileName);
+      }
+    } catch (pdfError) {
+      console.error(pdfError);
+      setError("Couldn't create the report card. Please try again.");
     } finally {
       setBusy(false);
     }
   };
 
-  const closePdf = () => setPdfUrl("");
+  const closeReportCard = () => {
+    URL.revokeObjectURL(card.url);
+    setCard(null);
+  };
+
+  let content = null;
+  if (result && (isCurrent || !error)) {
+    content = (
+      <div className={isCurrent ? undefined : "is-stale"} aria-busy={!isCurrent}>
+        {marks.length ? (
+          <Marks exam={result.examination} marks={marks} />
+        ) : (
+          <section className="xa-empty">
+            <h2>No marks yet</h2>
+          </section>
+        )}
+      </div>
+    );
+  } else if (examinations?.length === 0) {
+    content = (
+      <section className="xa-empty">
+        <h2>No report cards yet</h2>
+      </section>
+    );
+  } else if (!error) {
+    content = (
+      <div className="xa-skeleton" role="status" aria-label="Loading report card">
+        <div />
+        <div />
+      </div>
+    );
+  }
 
   return (
-    <div className="ex-page">
-      <header className="ex-header">
+    <div className="xa-page">
+      <header className="xa-header rc-header">
         <div>
           <h1>Report cards</h1>
-          <p>Preview and print a student report card without rankings.</p>
+          <p>{[name, className].filter(Boolean).join(", ")}</p>
         </div>
-      </header>
-
-      {error && <div className="ex-alert ex-alert-error" role="alert">{error}</div>}
-
-      <section className="ex-card">
-        <div className="ex-form ex-report-controls">
-          <label>
-            Examination
-            <select
+        {examinations?.length > 0 && (
+          <div className="xa-actions">
+            <CustomDropdown
+              className="xa-picker rc-exam"
+              label="Exam"
               value={examinationId}
-              onChange={(event) => {
-                setExaminationId(event.target.value);
+              options={examinations.map((exam) => ({
+                value: String(exam.id),
+                label: [
+                  examName(exam.title, exam.term_label),
+                  !isStudent && exam.class_name,
+                ]
+                  .filter(Boolean)
+                  .join(", "),
+              }))}
+              onChange={(value) => {
+                setExaminationId(value);
                 setError("");
               }}
+            />
+            {!isStudent && (
+              <CustomDropdown
+                className="xa-picker rc-student"
+                label="Student"
+                placeholder="No students"
+                value={student?.value ?? ""}
+                options={students}
+                onChange={setStudentChoice}
+              />
+            )}
+            <button
+              type="button"
+              className="xa-button is-main"
+              onClick={openReportCard}
+              disabled={!isCurrent || !marks.length || busy}
             >
-              {examinations.map((exam) => (
-                <option key={exam.id} value={exam.id}>
-                  {exam.title} · {exam.class_name} · {exam.term_label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {user?.role !== "STUDENT" && (
-            <label>
-              Student
-              <select
-                value={studentId}
-                onChange={(event) => setStudentId(event.target.value)}
-              >
-                {students.map((student) => (
-                  <option key={student.id} value={student.id}>{student.name}</option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
+              {canPreview ? "Preview report card" : "Download report card"}
+            </button>
+          </div>
+        )}
+      </header>
 
-        {selectedExam && !selectedExam.released_at && (
-          <p className="ex-locked-note">Results must be released before report cards are available.</p>
-        )}
-
-        {selectedExam?.released_at && studentMarks.length > 0 && (
-          <>
-            <div className="ex-card-heading ex-report-heading">
-              <div>
-                <h2>{students.find((student) => student.id === String(studentId))?.name}</h2>
-                <p>{selectedExam?.class_name} · {selectedExam?.term_label}</p>
-              </div>
-              <button
-                className="ex-button ex-button-primary"
-                onClick={createPdf}
-                disabled={busy}
-              >
-                {busy ? "Creating PDF…" : "Preview report card"}
-              </button>
-            </div>
-            <div className="ex-table-wrap">
-              <table className="ex-table">
-                <thead>
-                  <tr><th>Subject</th><th>Mark</th><th>Percentage</th><th>Grade</th><th>Points</th></tr>
-                </thead>
-                <tbody>
-                  {studentMarks.map((mark) => (
-                    <tr key={mark.subject}>
-                      <td>{mark.subject_name}</td>
-                      <td>{mark.score} / {mark.max_score}</td>
-                      <td>{mark.percentage}%</td>
-                      <td>{mark.grade || "—"}</td>
-                      <td>{mark.points ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-        {selectedExam?.released_at && visibleResult && !studentMarks.length && (
-          <p className="ex-empty-inline">No report card marks are available for this student.</p>
-        )}
-        {!examinations.length && (
-          <p className="ex-empty-inline">No published examinations are available yet.</p>
-        )}
-      </section>
-
-      {pdfUrl && (
-        <div className="ex-pdf-overlay">
-          <section className="ex-pdf-dialog" role="dialog" aria-modal="true" aria-label="Report card preview">
-            <header>
-              <h2>Report card PDF</h2>
-              <button className="ex-icon-button" onClick={closePdf} aria-label="Close preview">
-                <X size={19} />
-              </button>
-            </header>
-            <iframe src={pdfUrl} title="Report card PDF preview" />
-            <footer>
-              <a className="ex-button ex-button-light" href={pdfUrl} download="roxana-report-card.pdf">
-                <Download size={16} /> Download
-              </a>
-              <button
-                className="ex-button ex-button-primary"
-                onClick={() => {
-                  const frame = document.querySelector(".ex-pdf-dialog iframe");
-                  frame?.contentWindow?.focus();
-                  frame?.contentWindow?.print();
-                }}
-              >
-                <Printer size={16} /> Print
-              </button>
-            </footer>
-          </section>
-        </div>
-      )}
+      {error && <p className="xa-alert" role="alert">{error}</p>}
+      {content}
+      {card && <Preview card={card} onClose={closeReportCard} />}
     </div>
   );
 }

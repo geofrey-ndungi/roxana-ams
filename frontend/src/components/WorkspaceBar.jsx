@@ -7,12 +7,12 @@ import "./WorkspaceBar.css";
 const emptyResults = { students: [], teachers: [], classes: [] };
 const maxResults = 6;
 
-function WorkspaceBar({ user }) {
+function WorkspaceBar({ user, showAccount = false }) {
   const canSearch = user?.role === "ADMIN" || user?.role === "TEACHER";
   const searchLabel =
     user?.role === "ADMIN"
       ? "Search students, teachers, and classes"
-      : "Search students";
+      : "Search all students";
   const accountName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
     user?.username ||
@@ -193,15 +193,17 @@ function WorkspaceBar({ user }) {
           <span>English</span>
           <img src={languageDropdownIcon} alt="" />
         </div>
-        <div
-          className="workspace-account"
-          aria-label={`Signed in as ${accountName}`}
-        >
-          <span>{accountName}</span>
-          <span className="workspace-account-avatar" aria-hidden="true">
-            {accountInitial}
-          </span>
-        </div>
+        {showAccount && (
+          <div
+            className="workspace-account"
+            aria-label={`Signed in as ${accountName}`}
+          >
+            <span>{accountName}</span>
+            <span className="workspace-account-avatar" aria-hidden="true">
+              {accountInitial}
+            </span>
+          </div>
+        )}
       </div>
     </header>
   );

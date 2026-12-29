@@ -362,64 +362,6 @@
   font-size: 0.85rem;
 }
 
-.ex-report-controls {
-  max-width: 700px;
-  margin-bottom: 1.4rem;
-}
-
-.ex-report-heading {
-  margin-top: 1rem;
-}
-
-.ex-pdf-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: rgba(27, 39, 64, 0.45);
-}
-
-.ex-pdf-dialog {
-  display: flex;
-  width: min(950px, 100%);
-  height: min(88vh, 900px);
-  flex-direction: column;
-  padding: 1rem;
-  border-radius: 14px;
-  background: #fff;
-}
-
-.ex-pdf-dialog header,
-.ex-pdf-dialog footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding-bottom: 0.8rem;
-}
-
-.ex-pdf-dialog header h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.ex-pdf-dialog iframe {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  border: 1px solid var(--ex-border);
-  border-radius: 7px;
-  background: #f2f4f7;
-}
-
-.ex-pdf-dialog footer {
-  justify-content: flex-end;
-  padding: 0.8rem 0 0;
-}
-
 .ex-icon-button {
   display: grid;
   width: 34px;

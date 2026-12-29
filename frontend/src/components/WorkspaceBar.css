@@ -3,16 +3,16 @@
   top: 0;
   z-index: 25;
   display: flex;
-  min-height: 60px;
-  align-items: center;
-  gap: 24px;
-  padding: 10px 20px;
-  background: #e8ecf2;
-  color: #202124;
+  box-sizing: border-box;
   min-height: 70px;
-  
+  align-items: center;
+  gap: 20px;
+  padding: 11px 40px;
+  border-bottom: 1px solid #dde2ec;
+  background: #ffffff;
+  color: #121a2e;
+  font-family: "Archivo Variable", "Segoe UI", sans-serif;
 }
-
 
 .workspace-sr-only {
   position: absolute;
@@ -26,47 +26,46 @@
 
 .workspace-search {
   position: relative;
-  width: min(440px, 100%);
-  flex: 1 1 320px;
+  flex: 0 1 380px;
   margin-right: auto;
 }
 
 .workspace-search-field {
   position: relative;
   display: flex;
-  height: 40px;
+  height: 44px;
   align-items: center;
 }
 
 .workspace-search-field img {
   position: absolute;
-  left: 12px;
-  width: 16px;
-  height: 16px;
+  left: 14px;
+  width: 18px;
+  height: 18px;
   pointer-events: none;
 }
 
 .workspace-search-field input {
   width: 100%;
-  height: 40px;
-  padding: 0 14px 0 38px;
-  border: 1px solid #dfe3e9;
-  border-radius: 6px;
+  height: 44px;
+  padding: 0 14px 0 42px;
+  border: 1px solid transparent;
+  border-radius: 4px;
   outline: none;
-  background: #fff;
-  color: #202124;
+  background: #f0f3f9;
+  color: #121a2e;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .workspace-search-field input::placeholder {
-  color: #5f6368;
+  color: #525d75;
   opacity: 1;
 }
 
 .workspace-search-field input:focus {
-  border-color: #1a73e8;
-  box-shadow: 0 0 0 1px #1a73e8;
+  border-color: #242b3f;
+  box-shadow: 0 0 0 1px #242b3f;
 }
 
 .workspace-search-results {
@@ -78,8 +77,8 @@
   max-height: min(65vh, 480px);
   overflow: auto;
   padding: 8px;
-  border: 1px solid #e0e3e7;
-  border-radius: 10px;
+  border: 1px solid #dde2ec;
+  border-radius: 4px;
   background: #fff;
   box-shadow: 0 8px 24px rgb(32 33 36 / 16%);
 }
@@ -190,8 +189,8 @@
 
 .workspace-academic-year {
   margin-left: auto;
-  color: #5f6368;
-  font-size: 12px;
+  color: #525d75;
+  font-size: 15px;
   line-height: 20px;
   white-space: nowrap;
 }
@@ -205,14 +204,13 @@
 
 .workspace-language {
   display: flex;
-  min-height: 36px;
+  min-height: 44px;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: #fff;
-  color: #202124;
-  font-size: 14px;
+  padding: 0 0 0 8px;
+  color: #121a2e;
+  font-size: 15px;
+  font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
 }
@@ -248,15 +246,23 @@
 }
 
 .app-shell[data-theme="dark"] .workspace-bar {
+  border-bottom-color: #353535;
   background: #1c1c1c;
   color: #eee;
 }
 
-.app-shell[data-theme="dark"] .workspace-search-field input,
-.app-shell[data-theme="dark"] .workspace-language {
-  border-color: #444;
+.app-shell[data-theme="dark"] .workspace-search-field input {
   background: #2a2a2a;
   color: #eee;
+}
+
+.app-shell[data-theme="dark"] .workspace-search-field input::placeholder {
+  color: #aeb2ba;
+}
+
+.app-shell[data-theme="dark"] .workspace-search-field input:focus {
+  border-color: #a9b9dc;
+  box-shadow: 0 0 0 1px #a9b9dc;
 }
 
 .app-shell[data-theme="dark"] .workspace-search-results {
@@ -290,6 +296,7 @@
   }
 }
 
+.app-shell[data-theme="dark"] .workspace-language,
 .app-shell[data-theme="dark"] .workspace-search-results li,
 .app-shell[data-theme="dark"] .workspace-account {
   color: #eee;
@@ -344,6 +351,11 @@
   }
 
   .workspace-language {
+    display: none;
+  }
+
+  /* Students have no search, so nothing is left to show on a phone. */
+  .workspace-bar:not(:has(.workspace-search, .workspace-account)) {
     display: none;
   }
 }
