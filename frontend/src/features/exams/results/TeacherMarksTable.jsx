@@ -1,7 +1,5 @@
-import searchIcon from "../../../assets/examinations/search.svg";
-import ExamDropdown from "./ExamDropdown";
-import RankingsTable from "./RankingsTable";
-import { filterRankings } from "./examHelpers";
+import SearchField from "../../../components/SearchField";
+import { formatMark } from "./examHelpers";
 
 function TeacherMarksTable({
   subjects,
@@ -20,88 +18,71 @@ function TeacherMarksTable({
         .toLowerCase()
         .includes(studentSearch.trim().toLowerCase())
   );
-  const rankings = filterRankings(result.rankings, activeSubjectId);
 
   return (
-    <section className="ex-card ex-results-card">
-      <div className="ex-results-toolbar">
-        <div className="ex-results-title">
-          <h2>Marks and grades</h2>
-          <label className="ex-subject-filter">
-            <span className="sr-only">Filter by subject</span>
-            <ExamDropdown
-              className="ex-select-control"
-              label="Filter by subject"
-              placeholder="No subjects"
-              value={activeSubjectId}
-              options={[
-                ...(subjects.length > 1
-                  ? [{ value: "", label: "All subjects" }]
-                  : []),
-                ...subjects.map((subject) => ({
-                  value: String(subject.subject),
-                  label: subject.subject_name,
-                })),
-              ]}
-              onChange={onSubjectChange}
-            />
-          </label>
-        </div>
-        <label className="ex-search">
-          <img src={searchIcon} alt="" />
-          <span className="sr-only">Search students</span>
-          <input
-            type="search"
-            placeholder="Search students"
+    <section className="ui-card has-rows">
+      <div className="ui-card-head">
+        <h2 className="ui-heading">Marks</h2>
+        <div className="ui-actions">
+          <SearchField
+            label="Search students"
             value={studentSearch}
-            onChange={(event) => onStudentSearchChange(event.target.value)}
+            onChange={onStudentSearchChange}
           />
-        </label>
+          {subjects.length > 0 && (
+            <select
+              className="ui-field is-small"
+              aria-label="Subject"
+              value={activeSubjectId}
+              onChange={(event) => onSubjectChange(event.target.value)}
+            >
+              {subjects.length > 1 && <option value="">All subjects</option>}
+              {subjects.map((subject) => (
+                <option key={subject.id} value={String(subject.subject)}>
+                  {subject.subject_name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
-      <div className="ex-table-wrap">
-        <table className="ex-table">
-          <thead>
-            <tr>
-              <th>Student</th>
-              {!activeSubjectId && <th>Subject</th>}
-              <th>Score / 100</th>
-              <th>Grade</th>
-              <th>Points</th>
-            </tr>
-          </thead>
-          <tbody>
-            {marks.map((mark) => (
-              <tr key={`${mark.enrollment}-${mark.subject}`}>
-                <td>{mark.student_name}</td>
-                {!activeSubjectId && <td>{mark.subject_name}</td>}
-                <td>{mark.score}</td>
-                <td>
-                  <span
-                    className={`ex-grade ${
-                      mark.grade?.startsWith("EE") ? "ex-grade-high" : ""
-                    }`}
-                  >
-                    {mark.grade}
-                  </span>
-                </td>
-                <td>{mark.points}</td>
-              </tr>
-            ))}
-            {marks.length === 0 && (
+      {marks.length === 0 ? (
+        <p className="ui-empty" role="status">
+          {studentSearch ? "No students found." : "No marks yet."}
+        </p>
+      ) : (
+        <div className="ui-table-wrap">
+          <table className="ui-table ex-results">
+            <thead>
               <tr>
-                <td colSpan={activeSubjectId ? 4 : 5}>
-                  {studentSearch
-                    ? "No students match your search."
-                    : "No marks are available yet."}
-                </td>
+                <th scope="col">Student</th>
+                {!activeSubjectId && <th scope="col">Subject</th>}
+                <th scope="col" className="is-number">
+                  Mark
+                </th>
+                <th scope="col" className="is-number">
+                  Level
+                </th>
+                <th scope="col" className="is-number">
+                  Points
+                </th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <RankingsTable rankings={rankings} />
+            </thead>
+            <tbody>
+              {marks.map((mark) => (
+                <tr key={`${mark.enrollment}-${mark.subject}`}>
+                  <th scope="row">{mark.student_name}</th>
+                  {!activeSubjectId && <td>{mark.subject_name}</td>}
+                  <td className="is-number ex-total">{formatMark(mark.score)}</td>
+                  <td className="is-number">{mark.grade || "–"}</td>
+                  <td className="is-number">{mark.points ?? "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

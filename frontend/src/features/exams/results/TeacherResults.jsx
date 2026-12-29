@@ -1,5 +1,8 @@
 import { useState } from "react";
-import ExamDropdown from "./ExamDropdown";
+import CustomDropdown from "../../../components/CustomDropdown";
+import PageSkeleton from "../../../components/PageSkeleton";
+import { examName } from "../examAnalytics";
+import Rankings from "./Rankings";
 import TeacherMarksEntry from "./TeacherMarksEntry";
 import TeacherMarksTable from "./TeacherMarksTable";
 import useExamAction from "./useExamAction";
@@ -41,76 +44,79 @@ function TeacherResults() {
   };
 
   return (
-    <div className="ex-page">
-      <header className="ex-header">
-        <h1>Examination results</h1>
+    <div className="ui-page">
+      <header className="ui-header">
+        <div>
+          <h1 className="ui-title">Examination results</h1>
+          {selectedExam && <p className="ui-sub">{selectedExam.class_name}</p>}
+        </div>
+        {selectedExam && (
+          <CustomDropdown
+            className="ex-picker"
+            label="Examination"
+            value={selectedId}
+            options={examinations.map((exam) => ({
+              value: String(exam.id),
+              label: `${examName(exam.title, exam.term_label)}, ${exam.class_name}`,
+            }))}
+            onChange={changeExam}
+          />
+        )}
       </header>
 
       {error && (
-        <div className="ex-alert ex-alert-error" role="alert">{error}</div>
+        <p className="ui-notice is-error" role="alert">
+          {error}
+        </p>
       )}
       {notice && (
-        <div className="ex-alert ex-alert-success" role="status">{notice}</div>
-      )}
-
-      {selectedExam && (
-        <section className="ex-exam-selection">
-          <label className="ex-select-label">
-            <span>Examination</span>
-            <ExamDropdown
-              className="ex-select-control"
-              label="Examination"
-              value={selectedId}
-              options={examinations.map((exam) => ({
-                value: String(exam.id),
-                label: `${exam.title} · ${exam.class_name} · ${exam.term_label}`,
-              }))}
-              onChange={changeExam}
-            />
-          </label>
-          <div className="ex-exam-meta">
-            <span>{selectedExam.class_name}</span>
-            <span className="ex-meta-divider" aria-hidden="true" />
-            <span>{selectedExam.term_label}</span>
-          </div>
-        </section>
-      )}
-
-      {selectedExam?.subjects.length > 0 && (
-        <TeacherMarksEntry
-          exam={selectedExam}
-          subjectId={entrySubjectId}
-          onSubjectChange={setEntrySubjectId}
-          busy={busy}
-          runAction={runAction}
-          showNotice={showNotice}
-          onSubmitted={reload}
-          onError={setError}
-        />
-      )}
-
-      {selectedExam?.subjects.length === 0 && (
-        <p className="ex-note">
-          You are the class teacher for this class, but no subject marks are assigned to you.
+        <p className="ui-notice" role="status">
+          {notice}
         </p>
       )}
 
-      {result && resultExamId === String(selectedId) && (
-        <TeacherMarksTable
-          subjects={selectedExam?.subjects || []}
-          result={result}
-          subjectId={tableSubjectId}
-          onSubjectChange={setTableSubjectId}
-          studentSearch={studentSearch}
-          onStudentSearchChange={setStudentSearch}
-        />
+      {!selectedExam && loading && (
+        <PageSkeleton label="Loading examinations" hasTitle={false} cards={[160, 480]} />
+      )}
+      {!selectedExam && !loading && !error && (
+        <div className="ui-message">
+          <h2>No examinations yet</h2>
+        </div>
       )}
 
-      {!selectedExam && !loading && !error && (
-        <section className="ex-empty">
-          <h2>No examinations yet</h2>
-          <p>No examinations have been assigned to your classes.</p>
-        </section>
+      {selectedExam && (
+        <div className="ui-stack">
+          {selectedExam.subjects.length > 0 ? (
+            <TeacherMarksEntry
+              exam={selectedExam}
+              subjectId={entrySubjectId}
+              onSubjectChange={setEntrySubjectId}
+              busy={busy}
+              runAction={runAction}
+              showNotice={showNotice}
+              onSubmitted={reload}
+              onError={setError}
+            />
+          ) : (
+            <section className="ui-card">
+              <p>You don’t teach a subject in {selectedExam.class_name}.</p>
+            </section>
+          )}
+
+          {result && resultExamId === String(selectedId) && (
+            <>
+              <TeacherMarksTable
+                subjects={selectedExam.subjects}
+                result={result}
+                subjectId={tableSubjectId}
+                onSubjectChange={setTableSubjectId}
+                studentSearch={studentSearch}
+                onStudentSearchChange={setStudentSearch}
+              />
+              <Rankings rankings={result.rankings || []} />
+            </>
+          )}
+        </div>
       )}
     </div>
   );

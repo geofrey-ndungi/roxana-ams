@@ -13,12 +13,10 @@ function Examinations() {
   if (user?.role === "STUDENT") return <StudentResults user={user} />;
 
   return (
-    <div className="ex-page">
-      <header className="ex-header">
-        <h1>Examination results</h1>
-      </header>
-      <div className="ex-alert ex-alert-error" role="alert">
-        Couldn't load your account.
+    <div className="ui-page">
+      <div className="ui-message" role="alert">
+        <h2>Your account didn’t load</h2>
+        <p>Refresh the page to try again.</p>
       </div>
     </div>
   );

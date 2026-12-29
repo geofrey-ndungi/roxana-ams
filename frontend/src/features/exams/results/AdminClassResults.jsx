@@ -1,24 +1,10 @@
-import { useId } from "react";
-import { ChevronDown } from "lucide-react";
-import { StudentAvatar } from "../../../components/StudentCard";
-import searchIcon from "../../../assets/examinations/search.svg";
-import AdminRankings from "./AdminRankings";
-import AdminResultsBreadcrumb from "./AdminResultsBreadcrumb";
-import ExamDropdown from "./ExamDropdown";
+import Avatar from "../../../components/Avatar";
+import Breadcrumbs from "../../../components/Breadcrumbs";
+import SearchField from "../../../components/SearchField";
+import { plural } from "../../../utils/format";
+import { examName } from "../examAnalytics";
+import Rankings from "./Rankings";
 import { formatExamDate, formatMark, isExamComplete } from "./examHelpers";
-
-function SubjectGrid({ subjects }) {
-  return (
-    <div className="ex-admin-subject-grid">
-      {subjects.map((subject) => (
-        <article key={subject.id}>
-          <strong title={subject.subject_name}>{subject.subject_name}</strong>
-          <span title={subject.teacher_name}>{subject.teacher_name}</span>
-        </article>
-      ))}
-    </div>
-  );
-}
 
 // Marks as enrollment -> subject -> mark, for quick lookups in the table.
 const groupMarksByEnrollment = (marks) => {
@@ -31,6 +17,39 @@ const groupMarksByEnrollment = (marks) => {
   return grouped;
 };
 
+function Subjects({ exam }) {
+  // Whatever is still missing comes first.
+  const subjects = [...exam.subjects].sort((a, b) => a.submitted - b.submitted);
+
+  return (
+    <section className="ui-card">
+      <h2 className="ui-heading">
+        Subjects
+        <span>
+          {exam.submitted_count} of {exam.subject_count} submitted
+        </span>
+      </h2>
+      {subjects.length === 0 ? (
+        <p className="ui-empty">This class has no subjects on its timetable yet.</p>
+      ) : (
+        <ul className="ex-subjects">
+          {subjects.map((subject) => (
+            <li key={subject.id}>
+              <b>{subject.subject_name}</b>
+              <span>{subject.teacher_name}</span>
+              <span
+                className={`ui-status ${subject.submitted ? "is-green" : "is-orange"}`}
+              >
+                {subject.submitted ? "Submitted" : "Not submitted"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function AdminClassResults({
   exam,
   result,
@@ -39,28 +58,17 @@ function AdminClassResults({
   busy,
   studentSearch,
   onStudentSearchChange,
-  mobileSubjectId,
-  onMobileSubjectChange,
-  showSubmitted,
-  onToggleSubmitted,
-  onNavigate,
+  onBackToList,
+  onBackToExam,
   onRelease,
 }) {
-  const submittedPanelId = useId();
   const { subjects } = exam;
   const isComplete = isExamComplete(exam);
-  const pendingSubjects = subjects.filter((subject) => !subject.submitted);
-  const submittedSubjects = subjects.filter((subject) => subject.submitted);
   const maxTotal = subjects.reduce(
     (sum, subject) => sum + Number(subject.max_score || 100),
     0
   );
   const marksByEnrollment = groupMarksByEnrollment(result?.marks || []);
-  const activeMobileSubjectId =
-    mobileSubjectId || String(subjects[0]?.subject || "");
-  const activeMobileSubject = subjects.find(
-    (subject) => String(subject.subject) === activeMobileSubjectId
-  );
   const students = roster.filter((student) =>
     student.student_name
       .toLocaleLowerCase()
@@ -69,252 +77,112 @@ function AdminClassResults({
 
   return (
     <>
-      <AdminResultsBreadcrumb
-        screen="class"
-        selectedExam={exam}
-        onNavigate={onNavigate}
+      <Breadcrumbs
+        items={[
+          { label: "Examination results", onClick: onBackToList },
+          { label: exam.title, onClick: onBackToExam },
+          { label: exam.class_name, current: true },
+        ]}
       />
-      <header className="ex-admin-detail-heading ex-admin-class-heading">
-        <h1>{exam.class_name}</h1>
-        <p>
-          {exam.title} · {exam.term_label}{" "}
-          <span aria-hidden="true">•</span>{" "}
-          {exam.student_count} students
-        </p>
+      <header className="ui-header">
+        <div>
+          <h1 className="ui-title">{exam.class_name}</h1>
+          <p className="ui-sub">
+            {examName(exam.title, exam.term_label)},{" "}
+            {plural(exam.student_count, "student")}
+          </p>
+        </div>
+        {exam.released_at ? (
+          <span className="ui-status is-green">
+            Released {formatExamDate(exam.released_at)}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="ui-button is-primary"
+            disabled={!isComplete || busy}
+            title={isComplete ? undefined : "Some subjects aren’t submitted yet"}
+            onClick={onRelease}
+          >
+            Release results
+          </button>
+        )}
       </header>
 
-      <section className="ex-admin-release-card">
-        <div>
-          <h2>
-            {exam.released_at
-              ? "Results released"
-              : isComplete
-                ? `All ${exam.subject_count} subjects submitted`
-                : `${exam.submitted_count} of ${exam.subject_count} subjects submitted`}
-          </h2>
-          <p>
-            {exam.released_at
-              ? `Results were released on ${formatExamDate(
-                  exam.released_at
-                )}.`
-              : isComplete
-                ? "All subject marks are in and ready to release."
-                : pendingSubjects.length
-                  ? `Results can be released once the other ${
-                      pendingSubjects.length
-                    } ${pendingSubjects.length === 1 ? "is" : "are"} in.`
-                  : "No subject submissions are available for this class yet."}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="ex-button ex-release-button"
-          disabled={
-            Boolean(exam.released_at) ||
-            !isComplete ||
-            busy
-          }
-          onClick={onRelease}
-        >
-          {exam.released_at
-            ? "Results released"
-            : "Release results"}
-        </button>
-      </section>
+      <div className="ui-stack">
+        <Subjects exam={exam} />
 
-      <section className="ex-admin-submissions-card">
-        <div className="ex-admin-card-heading">
-          <h2>Subject submissions</h2>
-        </div>
-        {subjects.length ? (
-          <>
-            <section className="ex-admin-submission-group">
-              <h3 className="ex-admin-submission-group-heading">
-                Pending ({pendingSubjects.length})
-              </h3>
-              <SubjectGrid subjects={pendingSubjects} />
-            </section>
-            <section className="ex-admin-submission-group ex-admin-submitted-group">
-              <h3 className="ex-admin-submission-group-heading">
-                <button
-                  type="button"
-                  className="ex-admin-submission-toggle"
-                  aria-expanded={showSubmitted}
-                  aria-controls={submittedPanelId}
-                  disabled={!submittedSubjects.length}
-                  onClick={onToggleSubmitted}
-                >
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={
-                      showSubmitted ? "is-expanded" : ""
-                    }
-                  />
-                  <span>
-                    Submitted ({submittedSubjects.length})
-                  </span>
-                </button>
-              </h3>
-              <div
-                id={submittedPanelId}
-                className={`ex-admin-submission-panel ${
-                  showSubmitted ? "is-open" : ""
-                }`}
-                aria-hidden={!showSubmitted}
-              >
-                <div className="ex-admin-submission-panel-inner">
-                  <SubjectGrid subjects={submittedSubjects} />
-                </div>
-              </div>
-            </section>
-          </>
-        ) : (
-          <p className="ex-admin-no-subjects">
-            No subject assignments are available for this class.
-          </p>
-        )}
-      </section>
-
-      <section className="ex-admin-marks-card">
-        <div className="ex-admin-marks-heading">
-          <h2>Student marks</h2>
-          <label className="ex-search ex-admin-student-search">
-            <img src={searchIcon} alt="" />
-            <span className="sr-only">Search students</span>
-            <input
-              type="search"
-              placeholder="Search students"
+        <section className="ui-card has-rows">
+          <div className="ui-card-head">
+            <h2 className="ui-heading">Student marks</h2>
+            <SearchField
+              label="Search students"
               value={studentSearch}
-              onChange={(event) => onStudentSearchChange(event.target.value)}
+              onChange={onStudentSearchChange}
             />
-          </label>
-        </div>
-        <label className="ex-admin-mobile-subject">
-          <span className="sr-only">Choose subject</span>
-          <ExamDropdown
-            className="ex-admin-mobile-subject-dropdown"
-            label="Choose subject"
-            placeholder="No subjects"
-            value={activeMobileSubjectId}
-            options={subjects.map((subject) => ({
-              value: String(subject.subject),
-              label: `Subject: ${subject.subject_name}`,
-            }))}
-            onChange={onMobileSubjectChange}
-          />
-        </label>
-        <div className="ex-admin-table-wrap">
-          <table className="ex-admin-table ex-admin-marks-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                {subjects.map((subject) => (
-                  <th key={subject.id} className="ex-admin-desktop-subject">
-                    {subject.subject_name}
-                  </th>
-                ))}
-                <th className="ex-admin-mobile-mark-heading">
-                  Mark / {activeMobileSubject?.max_score || "100"}
-                </th>
-                {isComplete && (
-                  <th className="ex-admin-total-heading">Total</th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {rosterLoading ? (
-                <tr>
-                  <td colSpan={subjects.length + 2}>
-                    Loading student marks…
-                  </td>
-                </tr>
-              ) : students.map((student) => {
-                const studentMarks =
-                  marksByEnrollment.get(String(student.enrollment)) ||
-                  new Map();
-                const total = subjects.reduce(
-                  (sum, subject) =>
-                    sum + Number(studentMarks.get(String(subject.subject))?.score || 0),
-                  0
-                );
-                return (
-                  <tr key={student.enrollment}>
-                    <td>
-                      <div className="ex-admin-student-identity">
-                        <StudentAvatar
-                          name={student.student_name}
-                          photo={student.photo}
-                          size="small"
-                        />
-                        <span className="ex-admin-student-name">
-                          {student.student_name}
-                        </span>
-                      </div>
-                    </td>
+          </div>
+          {rosterLoading ? (
+            <div role="status" aria-label="Loading student marks">
+              {[0, 1, 2, 3, 4].map((row) => (
+                <span key={row} className="ui-bone ex-row-bone" />
+              ))}
+            </div>
+          ) : students.length === 0 ? (
+            <p className="ui-empty" role="status">
+              {studentSearch ? "No students found." : "No student marks yet."}
+            </p>
+          ) : (
+            <div className="ui-table-wrap" tabIndex={0} role="region" aria-label="Student marks">
+              <table
+                className="ui-table ex-marks"
+                style={{ "--min": `${300 + subjects.length * 92}px` }}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Student</th>
                     {subjects.map((subject) => (
-                      <td
-                        key={subject.id}
-                        className="ex-admin-desktop-subject"
-                      >
-                        {studentMarks.has(String(subject.subject))
-                          ? formatMark(
-                              studentMarks.get(String(subject.subject)).score
-                            )
-                          : "—"}
-                      </td>
+                      <th key={subject.id} scope="col">
+                        {subject.subject_name}
+                      </th>
                     ))}
-                    <td className="ex-admin-mobile-mark">
-                      {studentMarks.has(activeMobileSubjectId)
-                        ? formatMark(
-                            studentMarks.get(activeMobileSubjectId).score
-                          )
-                        : "—"}
-                    </td>
-                    {isComplete && (
-                      <td className="ex-admin-total">
-                        {formatMark(total)}/{formatMark(maxTotal)}
-                      </td>
-                    )}
+                    {isComplete && <th scope="col">Total / {formatMark(maxTotal)}</th>}
                   </tr>
-                );
-              })}
-              {!rosterLoading && students.length === 0 && (
-                <tr>
-                  <td colSpan={subjects.length + 2}>
-                    {studentSearch
-                      ? "No students match your search."
-                      : subjects.length
-                        ? "No students are enrolled in this class."
-                        : "No student marks are available."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <p className="ex-admin-marks-note">
-          {isComplete
-            ? `All marks submitted · Totals are out of ${formatMark(maxTotal)}.`
-            : "Not submitted · Totals appear when all subjects are submitted."}
-        </p>
-        <AdminRankings rankings={result?.rankings || []} subjects={subjects} />
-      </section>
+                </thead>
+                <tbody>
+                  {students.map((student) => {
+                    const marks =
+                      marksByEnrollment.get(String(student.enrollment)) || new Map();
+                    const total = subjects.reduce(
+                      (sum, subject) =>
+                        sum + Number(marks.get(String(subject.subject))?.score || 0),
+                      0
+                    );
+                    return (
+                      <tr key={student.enrollment}>
+                        <th scope="row">
+                          <span className="ui-person">
+                            <Avatar name={student.student_name} photo={student.photo} />
+                            {student.student_name}
+                          </span>
+                        </th>
+                        {subjects.map((subject) => (
+                          <td key={subject.id}>
+                            {marks.has(String(subject.subject))
+                              ? formatMark(marks.get(String(subject.subject)).score)
+                              : "–"}
+                          </td>
+                        ))}
+                        {isComplete && <td className="ex-total">{formatMark(total)}</td>}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-      <div className="ex-admin-navigation-actions">
-        <button
-          type="button"
-          className="ex-admin-pill-button"
-          onClick={() => onNavigate("classes")}
-        >
-          Back to {exam.title}
-        </button>
-        <button
-          type="button"
-          className="ex-admin-pill-button ex-admin-pill-light"
-          onClick={() => onNavigate("list")}
-        >
-          All exams
-        </button>
+        <Rankings rankings={result?.rankings || []} />
       </div>
     </>
   );

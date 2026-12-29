@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { LockKeyhole } from "lucide-react";
 import api from "../../../api/axios";
-import ExamDropdown from "./ExamDropdown";
+import Avatar from "../../../components/Avatar";
 import { errorMessage } from "./examHelpers";
 
 const scoresByEnrollment = (students) =>
   Object.fromEntries(
-    students.map((student) => [student.enrollment, student.score])
+    students.map(({ enrollment, score }) => [
+      enrollment,
+      // "49.00" is shown as "49"
+      String(score ?? "").trim() ? String(Number(score)) : "",
+    ])
   );
 
 function TeacherMarksEntry({
@@ -80,90 +83,99 @@ function TeacherMarksEntry({
       setScores(scoresByEnrollment(response.data.students));
     });
 
+  const isFilled = (student) =>
+    String(visibleScores[student.enrollment] ?? "").trim() !== "";
+  const filled = visibleRoster.filter(isFilled).length;
+
   return (
-    <section className="ex-card ex-teacher-marks">
-      <div className="ex-card-heading">
-        <div>
-          <h2>Enter subject marks</h2>
-          <p>Submit a mark for every student when the subject is complete.</p>
-        </div>
-        <LockKeyhole size={19} />
-      </div>
-      <label className="ex-mark-subject-label">
-        Subject
-        <ExamDropdown
-          className="ex-select-control"
-          label="Subject"
-          placeholder="Choose your subject"
+    <section className="ui-card has-rows">
+      <div className="ui-card-head">
+        <h2 className="ui-heading">
+          Enter marks
+          {visibleRoster.length > 0 && !assignment?.submitted && (
+            <span>
+              {filled} of {visibleRoster.length}
+            </span>
+          )}
+        </h2>
+        <select
+          className="ui-field is-small"
+          aria-label="Subject"
           value={subjectId}
-          options={exam.subjects.map((subject) => ({
-            value: String(subject.id),
-            label: `${subject.subject_name}${
-              subject.submitted ? " · Submitted" : ""
-            }`,
-          }))}
-          onChange={onSubjectChange}
-        />
-      </label>
-      {assignment &&
-        (assignment.submitted ? (
-          <p className="ex-locked-note">
-            <LockKeyhole size={16} /> Marks submitted; this subject is locked.
-          </p>
-        ) : (
-          <>
-            <div className="ex-table-wrap ex-mark-table">
-              <table className="ex-table">
-                <thead>
-                  <tr><th>Student</th><th>Score / 100</th></tr>
-                </thead>
-                <tbody>
-                  {visibleRoster.map((student) => (
-                    <tr key={student.enrollment}>
-                      <td>{student.student_name}</td>
-                      <td>
-                        <input
-                          className="ex-score-input"
-                          type="number"
-                          min="0"
-                          max="100"
-                          step="0.01"
-                          value={visibleScores[student.enrollment] ?? ""}
-                          onChange={(event) =>
-                            setScores((current) => ({
-                              ...current,
-                              [student.enrollment]: event.target.value,
-                            }))
-                          }
-                          aria-label={`Mark for ${student.student_name}`}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                  {visibleRoster.length === 0 && (
-                    <tr><td colSpan="2">No students are enrolled in this class.</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div className="ex-button-row">
-              <button
-                className="ex-button ex-button-light"
-                onClick={handleSaveDraft}
-                disabled={busy || !visibleRoster.length}
-              >
-                Save draft
-              </button>
-              <button
-                className="ex-button ex-button-primary"
-                onClick={handleSubmitMarks}
-                disabled={busy || !visibleRoster.length}
-              >
-                Submit marks
-              </button>
-            </div>
-          </>
-        ))}
+          onChange={(event) => onSubjectChange(event.target.value)}
+        >
+          <option value="" disabled>
+            Choose a subject
+          </option>
+          {exam.subjects.map((subject) => (
+            <option key={subject.id} value={String(subject.id)}>
+              {subject.subject_name}
+              {subject.submitted ? ", submitted" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {assignment?.submitted && (
+        <p className="ex-submitted">
+          <span className="ui-status is-green">
+            {assignment.subject_name} is submitted and locked
+          </span>
+        </p>
+      )}
+      {assignment && !assignment.submitted && isRosterCurrent && (
+        <>
+          {visibleRoster.length === 0 ? (
+            <p className="ui-empty">No students in this class yet.</p>
+          ) : (
+            <ul className="ui-list ex-entry">
+              {visibleRoster.map((student) => (
+                <li key={student.enrollment}>
+                  <Avatar name={student.student_name} photo={student.photo} />
+                  <label className="ui-list-line">
+                    <span>{student.student_name}</span>
+                    <input
+                      className="ui-field"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      placeholder="–"
+                      value={visibleScores[student.enrollment] ?? ""}
+                      onChange={(event) =>
+                        setScores((current) => ({
+                          ...current,
+                          [student.enrollment]: event.target.value,
+                        }))
+                      }
+                      aria-label={`Mark for ${student.student_name}, out of 100`}
+                    />
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="ui-actions ex-entry-actions">
+            <button
+              type="button"
+              className="ui-button"
+              onClick={handleSaveDraft}
+              disabled={busy || !visibleRoster.length}
+            >
+              Save draft
+            </button>
+            <button
+              type="button"
+              className="ui-button is-primary"
+              onClick={handleSubmitMarks}
+              disabled={busy || !visibleRoster.length}
+            >
+              Submit marks
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

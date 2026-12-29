@@ -1,10 +1,9 @@
-function ExamNotFound({ title, message, onBack }) {
+function ExamNotFound({ onBack }) {
   return (
-    <section className="ex-admin-empty ex-admin-list-card">
-      <h2>{title}</h2>
-      <p>{message}</p>
-      <button type="button" className="ex-admin-pill-button" onClick={onBack}>
-        Back to exam list
+    <section className="ui-message">
+      <h2>Examination not found</h2>
+      <button type="button" className="ui-button" onClick={onBack}>
+        All examinations
       </button>
     </section>
   );

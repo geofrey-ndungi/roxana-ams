@@ -1,7 +1,6 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import searchIcon from "../../../assets/examinations/search.svg";
-import AdminResultsBreadcrumb from "./AdminResultsBreadcrumb";
-import ExamFilterMenu from "./ExamFilterMenu";
+import { Pencil, Trash2 } from "lucide-react";
+import PageSkeleton from "../../../components/PageSkeleton";
+import SearchField from "../../../components/SearchField";
 import { formatExamDate } from "./examHelpers";
 
 const matchesFilters = (group, { search, year, status }) =>
@@ -11,6 +10,66 @@ const matchesFilters = (group, { search, year, status }) =>
   (year === "all" || group.year === year) &&
   (status === "all" || group.isReleased === (status === "released"));
 
+function ExamTable({ groups, busy, onOpen, onEdit, onDelete }) {
+  return (
+    <div className="ui-table-wrap">
+      <table className="ui-table ex-list">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Term</th>
+            <th scope="col">Created</th>
+            <th scope="col">Results</th>
+            <th scope="col">
+              <span className="ui-hidden">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map((group) => (
+            <tr key={group.key}>
+              <th scope="row">
+                <button type="button" className="ui-open" onClick={() => onOpen(group)}>
+                  {group.title}
+                </button>
+              </th>
+              <td>{group.term}</td>
+              <td>{formatExamDate(group.createdAt)}</td>
+              <td>
+                <span className={`ui-status ${group.isReleased ? "is-green" : "is-orange"}`}>
+                  {group.isReleased ? "Released" : "Not released"}
+                </span>
+              </td>
+              <td className="ex-row-actions">
+                <button
+                  type="button"
+                  className="ui-icon-button"
+                  disabled={busy}
+                  title="Edit"
+                  aria-label={`Edit ${group.title}`}
+                  onClick={() => onEdit(group)}
+                >
+                  <Pencil size={17} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="ui-icon-button is-danger"
+                  disabled={busy}
+                  title="Delete"
+                  aria-label={`Delete ${group.title}`}
+                  onClick={() => onDelete(group)}
+                >
+                  <Trash2 size={17} aria-hidden="true" />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function AdminExamList({
   groups,
   loading,
@@ -18,7 +77,6 @@ function AdminExamList({
   busy,
   filters,
   onFiltersChange,
-  onNavigate,
   onRetry,
   onCreate,
   onOpen,
@@ -32,146 +90,90 @@ function AdminExamList({
   const changeFilters = (changes) =>
     onFiltersChange({ ...filters, ...changes });
 
+  let content;
+  if (loading && groups.length === 0) {
+    content = <PageSkeleton label="Loading examinations" hasTitle={false} cards={[420]} />;
+  } else if (groups.length === 0) {
+    content = (
+      <div className="ui-message">
+        <h2>{failed ? "Examinations didn’t load" : "No examinations yet"}</h2>
+        {failed && (
+          <button type="button" className="ui-button" onClick={onRetry}>
+            Try again
+          </button>
+        )}
+      </div>
+    );
+  } else {
+    content = (
+      <>
+        <div className="ui-toolbar">
+          <SearchField
+            label="Search examinations"
+            placeholder="Name or term"
+            value={filters.search}
+            onChange={(search) => changeFilters({ search })}
+          />
+          <select
+            className="ui-field"
+            aria-label="Year"
+            value={filters.year}
+            onChange={(event) => changeFilters({ year: event.target.value })}
+          >
+            <option value="all">All years</option>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+          <select
+            className="ui-field"
+            aria-label="Results"
+            value={filters.status}
+            onChange={(event) => changeFilters({ status: event.target.value })}
+          >
+            <option value="all">All results</option>
+            <option value="released">Released</option>
+            <option value="pending">Not released</option>
+          </select>
+        </div>
+
+        {visibleGroups.length === 0 ? (
+          <div className="ui-message" role="status">
+            <h2>No examinations found</h2>
+            <button
+              type="button"
+              className="ui-button"
+              onClick={() => changeFilters({ search: "", year: "all", status: "all" })}
+            >
+              Clear search
+            </button>
+          </div>
+        ) : (
+          <section className="ui-card has-rows" aria-label="Examinations">
+            <ExamTable
+              groups={visibleGroups}
+              busy={busy}
+              onOpen={onOpen}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          </section>
+        )}
+      </>
+    );
+  }
+
   return (
     <>
-      <AdminResultsBreadcrumb screen="list" onNavigate={onNavigate} />
-      <header className="ex-admin-heading">
-        <div>
-          <h1>Examination results</h1>
-        </div>
-        <button
-          type="button"
-          className="ex-button ex-create-button ex-admin-create"
-          onClick={onCreate}
-        >
-          <Plus size={16} strokeWidth={2} aria-hidden="true" />
+      <header className="ui-header">
+        <h1 className="ui-title">Examination results</h1>
+        <button type="button" className="ui-button is-primary" onClick={onCreate}>
           New examination
         </button>
       </header>
-
-      <section className="ex-admin-filters" aria-label="Filter examinations">
-        <label className="ex-admin-search ex-admin-list-search">
-          <img src={searchIcon} alt="" />
-          <span className="sr-only">Search exams</span>
-          <input
-            type="search"
-            placeholder="Search exams"
-            value={filters.search}
-            onChange={(event) => changeFilters({ search: event.target.value })}
-          />
-        </label>
-        <ExamFilterMenu years={years} filters={filters} onChange={changeFilters} />
-      </section>
-
-      <section className="ex-admin-list-card" aria-label="Past examinations">
-        {loading ? (
-          <div className="ex-admin-loading" role="status">
-            <h2>Loading examinations…</h2>
-            <p>Fetching exam dates and release status.</p>
-            <div className="ex-admin-skeleton-list" aria-hidden="true">
-              {Array.from({ length: 4 }, (_, index) => (
-                <span key={index} />
-              ))}
-            </div>
-          </div>
-        ) : groups.length === 0 && failed ? (
-          <div className="ex-admin-empty">
-            <h2>Could not load examinations</h2>
-            <p>Check your connection and try again.</p>
-            <button
-              type="button"
-              className="ex-admin-pill-button"
-              onClick={onRetry}
-            >
-              Try again
-            </button>
-          </div>
-        ) : groups.length === 0 ? (
-          <div className="ex-admin-empty">
-            <h2>No past exams yet</h2>
-            <p>Past examinations will appear here when they are available.</p>
-            <p>There are no results to review or release.</p>
-          </div>
-        ) : visibleGroups.length === 0 ? (
-          <div className="ex-admin-empty ex-admin-filter-empty">
-            <h2>No matching examinations</h2>
-            <p>Try a different search or filter.</p>
-          </div>
-        ) : (
-          <>
-            <div className="ex-admin-table-wrap">
-              <table className="ex-admin-table">
-                <thead>
-                  <tr>
-                    <th>Exam name</th>
-                    <th>Academic year / term</th>
-                    <th>Date created</th>
-                    <th>Status</th>
-                    <th className="ex-admin-actions-cell">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleGroups.map((group) => (
-                    <tr key={group.key}>
-                      <td>
-                        <button
-                          type="button"
-                          className="ex-admin-link"
-                          onClick={() => onOpen(group)}
-                        >
-                          {group.title}
-                        </button>
-                      </td>
-                      <td>{group.term}</td>
-                      <td>{formatExamDate(group.createdAt)}</td>
-                      <td>
-                        <span
-                          className={`ex-admin-status ${
-                            group.isReleased ? "is-released" : "is-pending"
-                          }`}
-                        >
-                          {group.isReleased
-                            ? "Results released"
-                            : "Pending"}
-                        </span>
-                      </td>
-                      <td className="ex-admin-actions-cell">
-                        <div className="ex-admin-icon-actions">
-                          <button
-                            type="button"
-                            className="ex-admin-icon-button"
-                            disabled={busy}
-                            title="Edit exam"
-                            aria-label={`Edit ${group.title}`}
-                            onClick={() => onEdit(group)}
-                          >
-                            <Pencil size={18} strokeWidth={1.9} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className="ex-admin-icon-button is-danger"
-                            disabled={busy}
-                            title="Delete exam"
-                            aria-label={`Delete ${group.title}`}
-                            onClick={() => onDelete(group)}
-                          >
-                            <Trash2 size={18} strokeWidth={1.9} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="ex-admin-list-footer">
-              {visibleGroups.length} of {groups.length} examinations
-            </p>
-          </>
-        )}
-      </section>
+      {content}
     </>
   );
 }

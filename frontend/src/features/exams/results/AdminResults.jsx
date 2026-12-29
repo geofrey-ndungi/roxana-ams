@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../../../api/axios";
+import PageSkeleton from "../../../components/PageSkeleton";
+import { plural } from "../../../utils/format";
+import { examName } from "../examAnalytics";
 import AdminClassResults from "./AdminClassResults";
 import AdminExamClasses from "./AdminExamClasses";
 import AdminExamList from "./AdminExamList";
-import AdminResultsBreadcrumb from "./AdminResultsBreadcrumb";
 import ConfirmDialog from "./ConfirmDialog";
 import ExamFormDialog from "./ExamFormDialog";
 import ExamNotFound from "./ExamNotFound";
@@ -43,8 +45,6 @@ function AdminResults() {
     status: "all",
   });
   const [studentSearch, setStudentSearch] = useState("");
-  const [mobileSubjectId, setMobileSubjectId] = useState("");
-  const [showSubmitted, setShowSubmitted] = useState(false);
 
   // "form", "release-exam", "release-class" or null. A confirmation can open
   // on top of the form, so it is separate.
@@ -65,12 +65,16 @@ function AdminResults() {
         );
       })
       .catch((requestError) => {
-        setError(errorMessage(requestError, "Couldn't load classes and terms."));
+        setError(
+          errorMessage(requestError, "Couldn't load classes and terms.")
+        );
       });
   }, [setError]);
 
   const groups = useMemo(() => groupExaminations(examinations), [examinations]);
-  const routeExam = examinations.find((exam) => String(exam.id) === routeExamId);
+  const routeExam = examinations.find(
+    (exam) => String(exam.id) === routeExamId
+  );
   const selectedGroup =
     routeExam &&
     groups.find((group) => group.key === getExamGroupKey(routeExam));
@@ -101,34 +105,16 @@ function AdminResults() {
     }
   }, [loading, routeExamId, routeClassExamId, routeExam, classExam, navigate]);
 
-  useEffect(() => {
-    if (!dialog && !confirmation) return;
-    const handleKeyDown = (event) => {
-      if (event.key !== "Escape" || busy) return;
-      if (confirmation) {
-        setConfirmation(null);
-      } else {
-        setDialog(null);
-        setEditingGroup(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [dialog, confirmation, busy]);
-
   const openList = () => navigate(EXAM_RESULTS_PATH);
   const openGroup = (group) => {
     if (group) navigate(`${EXAM_RESULTS_PATH}/${group.exams[0].id}`);
   };
-  const changeScreen = (nextScreen) =>
-    nextScreen === "list" ? openList() : openGroup(selectedGroup);
   const openClass = (exam) => {
     navigate(
       `${EXAM_RESULTS_PATH}/${selectedGroup.exams[0].id}/classes/${exam.id}`
     );
     resetRoster(exam);
     setStudentSearch("");
-    setMobileSubjectId("");
     setError("");
   };
 
@@ -216,7 +202,7 @@ function AdminResults() {
       setError(changes.error);
     } else if (changes.warning) {
       setConfirmation({
-        title: "Confirm examination changes",
+        title: "Save these changes?",
         message: changes.warning,
         confirmLabel: "Save changes",
         action: () => saveExam(data, examId),
@@ -270,100 +256,76 @@ function AdminResults() {
   const isErrorInDialog =
     dialog === "form" || dialog === "release-class" || confirmation;
 
+  let content;
+  if (screen === "list") {
+    content = (
+      <AdminExamList
+        groups={groups}
+        loading={loading}
+        failed={Boolean(error)}
+        busy={busy}
+        filters={filters}
+        onFiltersChange={setFilters}
+        onRetry={reload}
+        onCreate={openCreateDialog}
+        onOpen={(group) => {
+          openGroup(group);
+          setError("");
+        }}
+        onEdit={openEditDialog}
+        onDelete={askDeleteGroup}
+      />
+    );
+  } else if (screen === "classes" && selectedGroup) {
+    content = (
+      <AdminExamClasses
+        group={selectedGroup}
+        busy={busy}
+        onBack={openList}
+        onOpenClass={openClass}
+        onEdit={openEditDialog}
+        onDelete={askDeleteGroup}
+        onRelease={() => {
+          setError("");
+          openReleaseDialog("release-exam");
+        }}
+      />
+    );
+  } else if (screen === "class" && classExam) {
+    content = (
+      <AdminClassResults
+        exam={classExam}
+        result={resultExamId === routeClassExamId ? result : null}
+        roster={roster}
+        rosterLoading={rosterLoading}
+        busy={busy}
+        studentSearch={studentSearch}
+        onStudentSearchChange={setStudentSearch}
+        onBackToList={openList}
+        onBackToExam={() => openGroup(selectedGroup)}
+        onRelease={() => openReleaseDialog("release-class")}
+      />
+    );
+  } else if (loading) {
+    content = <PageSkeleton label="Loading examination" cards={[110, 420]} />;
+  } else {
+    content = <ExamNotFound onBack={openList} />;
+  }
+
   return (
-    <div
-      className={`ex-page ex-admin-page ${
-        screen === "class" ? "ex-admin-class-page" : ""
-      }`}
-    >
-      <main
-        className={`ex-admin-content ${
-          screen === "class" ? "ex-admin-class-view" : ""
-        }`}
-      >
-        {error && !isErrorInDialog && (
-          <div className="ex-alert ex-alert-error" role="alert">
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="ex-alert ex-alert-success" role="status">
-            {notice}
-          </div>
-        )}
+    <div className="ui-page">
+      {error && !isErrorInDialog && (
+        <p className="ui-notice is-error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="ui-notice" role="status">
+          {notice}
+        </p>
+      )}
 
-        {screen === "list" && (
-          <AdminExamList
-            groups={groups}
-            loading={loading}
-            failed={Boolean(error)}
-            busy={busy}
-            filters={filters}
-            onFiltersChange={setFilters}
-            onNavigate={changeScreen}
-            onRetry={reload}
-            onCreate={openCreateDialog}
-            onOpen={(group) => {
-              openGroup(group);
-              setError("");
-            }}
-            onEdit={openEditDialog}
-            onDelete={askDeleteGroup}
-          />
-        )}
-
-        {screen === "classes" && selectedGroup && (
-          <AdminExamClasses
-            group={selectedGroup}
-            busy={busy}
-            onNavigate={changeScreen}
-            onOpenClass={openClass}
-            onEdit={openEditDialog}
-            onDelete={askDeleteGroup}
-            onRelease={() => {
-              setError("");
-              openReleaseDialog("release-exam");
-            }}
-          />
-        )}
-
-        {screen === "classes" && !selectedGroup && (
-          <>
-            <AdminResultsBreadcrumb screen={screen} onNavigate={changeScreen} />
-            <ExamNotFound
-              title="Examination not found"
-              message="This examination is no longer available."
-              onBack={openList}
-            />
-          </>
-        )}
-
-        {screen === "class" && classExam && (
-          <AdminClassResults
-            exam={classExam}
-            result={resultExamId === routeClassExamId ? result : null}
-            roster={roster}
-            rosterLoading={rosterLoading}
-            busy={busy}
-            studentSearch={studentSearch}
-            onStudentSearchChange={setStudentSearch}
-            mobileSubjectId={mobileSubjectId}
-            onMobileSubjectChange={setMobileSubjectId}
-            showSubmitted={showSubmitted}
-            onToggleSubmitted={() => setShowSubmitted((visible) => !visible)}
-            onNavigate={changeScreen}
-            onRelease={() => openReleaseDialog("release-class")}
-          />
-        )}
-
-        {screen === "class" && !classExam && (
-          <ExamNotFound
-            title="Class not found"
-            message="This class examination is no longer available."
-            onBack={openList}
-          />
-        )}
-      </main>
+      {content}
 
       {dialog === "form" && (
         <ExamFormDialog
@@ -393,13 +355,11 @@ function AdminResults() {
       {dialog === "release-exam" && selectedGroup && (
         <ReleaseDialog
           {...releaseDialogProps}
-          title="Release results?"
-          name={`${selectedGroup.title} · ${selectedGroup.term}`}
-          description="All subjects have been submitted. Releasing will make these results available to students."
-          summary={`${
-            selectedGroup.exams.filter((exam) => !exam.released_at).length
-          } of ${selectedGroup.exams.length} classes will be released`}
-          term={selectedGroup.term}
+          name={examName(selectedGroup.title, selectedGroup.term)}
+          message={`Students in ${selectedGroup.exams
+            .filter((exam) => !exam.released_at)
+            .map((exam) => exam.class_name)
+            .join(", ")} will see their results.`}
           onConfirm={() =>
             releaseExams(
               selectedGroup.exams.filter(
@@ -413,11 +373,8 @@ function AdminResults() {
       {dialog === "release-class" && classExam && (
         <ReleaseDialog
           {...releaseDialogProps}
-          title="Release class results?"
-          name={`${classExam.title} · ${classExam.class_name}`}
-          description={`All ${classExam.subject_count} subjects have been submitted. Releasing will make these results available to this class.`}
-          summary={`${classExam.student_count} students · ${classExam.subject_count} subjects`}
-          term={classExam.term_label}
+          name={examName(classExam.title, classExam.term_label)}
+          message={`${plural(classExam.student_count, "student")} in ${classExam.class_name} will see their results.`}
           canRelease={isExamComplete(classExam)}
           onConfirm={() => releaseExams([classExam])}
         />

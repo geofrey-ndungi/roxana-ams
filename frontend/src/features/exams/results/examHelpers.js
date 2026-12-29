@@ -4,9 +4,9 @@ export const errorMessage = (error, fallback) =>
   error.response?.data?.detail || fallback;
 
 export const formatExamDate = (value) => {
-  if (!value) return "—";
+  if (!value) return "–";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "–";
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -58,15 +58,6 @@ export const groupExaminations = (examinations) => {
       .at(-1),
   }));
 };
-
-// Class rankings always show; subject rankings only for the chosen subject.
-export const filterRankings = (rankings = [], subjectId) =>
-  rankings.filter(
-    (row) =>
-      row.type === "CLASS" ||
-      !subjectId ||
-      String(row.subject) === String(subjectId)
-  );
 
 // Checks an edit before it is saved. Returns an `error` that blocks it, or a
 // `warning` the admin has to confirm because marks or results would be lost.
