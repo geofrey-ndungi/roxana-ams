@@ -61,14 +61,15 @@ function Login() {
         <form onSubmit={handleSubmit}>
           <div className={`login-fields ${error ? "has-error" : ""}`}>
             <div className="login-row">
-              <label>
-                Username
+              <div className="login-field">
                 <input
+                  id="login-username"
                   name="username"
                   type="text"
                   autoComplete="username"
                   autoCapitalize="none"
                   spellCheck={false}
+                  placeholder=" "
                   required
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? "login-error" : undefined}
@@ -78,17 +79,20 @@ function Login() {
                     setError("");
                   }}
                 />
-              </label>
+                <label htmlFor="login-username">Username</label>
+              </div>
             </div>
             <div className="login-row">
-              <label>
-                Password
+              <div className="login-field">
                 <input
+                  id="login-password"
                   name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   autoCapitalize="none"
                   spellCheck={false}
+                  // The label rests here until there is text, so this stays blank
+                  placeholder=" "
                   required
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? "login-error" : undefined}
@@ -98,7 +102,8 @@ function Login() {
                     setError("");
                   }}
                 />
-              </label>
+                <label htmlFor="login-password">Password</label>
+              </div>
               <button
                 type="button"
                 className="login-show"
