@@ -75,14 +75,17 @@ export function PhotoButtons({ hasPhoto, onChange }) {
 
 // errorOf(field) gives a message, or true when the field is only missing.
 // classHint: what an empty class says.
+// years: the years to choose from for the class. Not asked when there is only one.
 export function StudentRows({
   student,
   classes,
   classHint = "Required",
+  years = [],
   errorOf,
   onChange,
 }) {
   const classFieldId = useId();
+  const yearFieldId = useId();
   const birthError = errorOf("birth");
   const changeBirth = (changes) =>
     onChange({ birth: { ...student.birth, ...changes } });
@@ -125,6 +128,17 @@ export function StudentRows({
           onChange={(value) => onChange({ classId: value })}
         />
       </Row>
+      {years.length > 1 && (
+        <Row label="Year" htmlFor={yearFieldId}>
+          <CustomDropdown
+            id={yearFieldId}
+            label="Year"
+            options={years}
+            value={student.yearId}
+            onChange={(yearId) => onChange({ yearId })}
+          />
+        </Row>
+      )}
       <TextRow
         label="Admission number"
         required

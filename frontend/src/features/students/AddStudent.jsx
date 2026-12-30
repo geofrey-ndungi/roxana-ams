@@ -3,7 +3,7 @@ import { Link, Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import PageSkeleton from "../../components/PageSkeleton";
-import { enrollmentYear } from "../../utils/years";
+import { startingYears } from "../../utils/years";
 import AddStudentForm from "./AddStudentForm";
 import "./AddStudent.css";
 
@@ -49,7 +49,7 @@ function AddStudent() {
   const [retryKey, setRetryKey] = useState(0);
   const [created, setCreated] = useState(null);
   // Kept for the next student, since a class is often added in one go
-  const [classId, setClassId] = useState("");
+  const [chosen, setChosen] = useState({ classId: "", yearId: "" });
 
   useEffect(() => {
     if (!isAdmin) return undefined;
@@ -57,7 +57,8 @@ function AddStudent() {
     Promise.all([api.get("/school-classes/"), api.get("/academic-years/")])
       .then(([classes, years]) => {
         if (!active) return;
-        setOptions({ classes: classes.data, year: enrollmentYear(years.data) });
+        const starting = years.data.length ? startingYears(years.data) : [];
+        setOptions({ classes: classes.data, years: starting });
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -70,7 +71,7 @@ function AddStudent() {
   if (!isAdmin) return <Navigate to="/" replace />;
 
   // Every student goes into a class for a year, so both have to exist first
-  const canAdd = Boolean(options?.year) && options.classes.length > 0;
+  const canAdd = options?.years.length > 0 && options.classes.length > 0;
   const showsForm = canAdd && !created && !failed;
   let content = <PageSkeleton label="Loading the form" cards={[[560, 300]]} hasTitle={false} />;
   if (failed) {
@@ -95,10 +96,11 @@ function AddStudent() {
     content = (
       <AddStudentForm
         classes={options.classes}
-        yearId={options.year.id}
-        classId={classId}
-        onCreated={(student, chosenClass) => {
-          setClassId(chosenClass);
+        years={options.years}
+        classId={chosen.classId}
+        yearId={chosen.yearId || options.years[0].value}
+        onCreated={(student, choices) => {
+          setChosen(choices);
           setCreated(student);
           window.scrollTo(0, 0);
         }}
@@ -107,7 +109,7 @@ function AddStudent() {
   } else if (options) {
     content = (
       <div className="ui-message">
-        <h2>{options.year ? "No classes yet" : "No academic year yet"}</h2>
+        <h2>{options.years.length ? "No classes yet" : "No academic year yet"}</h2>
       </div>
     );
   }
