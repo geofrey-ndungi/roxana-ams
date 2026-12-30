@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, LayoutGrid, List } from "lucide-react";
+import { ChevronRight, LayoutGrid, List, Plus } from "lucide-react";
 import { Link, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
@@ -233,7 +233,8 @@ function Students() {
             <Link className="ui-button" to="/students/enroll">
               Enroll students
             </Link>
-            <Link className="ui-button is-primary" to="/new-student">
+            <Link className="ui-button is-primary is-new" to="/new-student">
+              <Plus size={22} strokeWidth={1.8} aria-hidden="true" />
               New student
             </Link>
           </div>

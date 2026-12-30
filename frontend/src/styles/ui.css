@@ -251,6 +251,18 @@
   color: var(--blue);
 }
 
+/* Makes something new: a thin plus and lighter, larger words */
+.ui-button.is-new {
+  padding: 0 20px 0 14px;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.ui-button.is-new:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
 .ui-button.is-small {
   height: 36px;
   padding: 0 16px;
@@ -850,6 +862,10 @@ a.ui-card {
     background: var(--blue-fill-hover);
   }
 
+  .ui-button.is-new:hover:not(:disabled) {
+    background: #0071e3;
+  }
+
   .ui-icon-button:hover:not(:disabled) {
     background: var(--fill);
   }
@@ -912,6 +928,7 @@ a.ui-card {
   }
 
   .ui-button:active:not(:disabled),
+  .ui-button.is-new:active:not(:disabled),
   .ui-icon-button:active:not(:disabled) {
     transform: none;
   }

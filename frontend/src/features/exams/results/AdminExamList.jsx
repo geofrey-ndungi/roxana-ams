@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import CustomDropdown from "../../../components/CustomDropdown";
 import MoreMenu from "../../../components/MoreMenu";
 import PageSkeleton from "../../../components/PageSkeleton";
@@ -133,7 +134,12 @@ function AdminExamList({
     <>
       <header className="ui-header">
         <h1 className="ui-title">Examination results</h1>
-        <button type="button" className="ui-button is-primary" onClick={onCreate}>
+        <button
+          type="button"
+          className="ui-button is-primary is-new"
+          onClick={onCreate}
+        >
+          <Plus size={22} strokeWidth={1.8} aria-hidden="true" />
           New examination
         </button>
       </header>
