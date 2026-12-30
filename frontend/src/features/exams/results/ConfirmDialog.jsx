@@ -4,6 +4,7 @@ function ConfirmDialog({ title, message, confirmLabel, busy, onConfirm, onCancel
   return (
     <Dialog
       title={title}
+      size="small"
       role="alertdialog"
       canClose={!busy}
       onClose={onCancel}
@@ -14,7 +15,7 @@ function ConfirmDialog({ title, message, confirmLabel, busy, onConfirm, onCancel
           </button>
           <button
             type="button"
-            className="ui-button is-danger"
+            className="ui-button is-delete"
             onClick={onConfirm}
             disabled={busy}
           >
@@ -23,7 +24,7 @@ function ConfirmDialog({ title, message, confirmLabel, busy, onConfirm, onCancel
         </>
       }
     >
-      <p>{message} This can’t be undone.</p>
+      <p>{message} You can’t undo this.</p>
     </Dialog>
   );
 }

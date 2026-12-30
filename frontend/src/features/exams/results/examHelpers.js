@@ -59,6 +59,31 @@ export const groupExaminations = (examinations) => {
   }));
 };
 
+// "Opener term 1 2026" is just "Opener" when its term is already beside it
+export const shortTitle = (group) => {
+  const term = group.term.toLowerCase();
+  const start = group.title.toLowerCase().indexOf(term);
+  if (start < 0) return group.title;
+  const rest = `${group.title.slice(0, start)} ${group.title.slice(start + term.length)}`
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,-]+|[\s,-]+$/g, "");
+  return rest || group.title;
+};
+
+// One section for each term, the newest first
+export const groupByTerm = (groups) => {
+  const terms = new Map();
+  groups.forEach((group) => {
+    if (!terms.has(group.term)) {
+      terms.set(group.term, { title: group.term, year: group.year, groups: [] });
+    }
+    terms.get(group.term).groups.push(group);
+  });
+  return [...terms.values()].sort(
+    (a, b) => b.year.localeCompare(a.year) || b.title.localeCompare(a.title)
+  );
+};
+
 // Checks an edit before it is saved. Returns an `error` that blocks it, or a
 // `warning` the admin has to confirm because marks or results would be lost.
 export const checkExamChanges = (group, { term, school_classes }) => {

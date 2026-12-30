@@ -42,6 +42,7 @@
   --danger: #b3202c; /* red that is readable as text */
   --danger-hover: #941722;
   --success: #17703f;
+  --waiting: #a34700; /* something still to be done */
 
   /* One per subject: dots, and tinted backgrounds on the timetable */
   --subject-0: #5856d6;
@@ -100,6 +101,7 @@
   --danger: #ff8d87;
   --danger-hover: #ffaaa5;
   --success: #5fd98a;
+  --waiting: #ffb35c;
 
   --chart-soft: #7c7c84;
   --chart-class: #b4b4bb;

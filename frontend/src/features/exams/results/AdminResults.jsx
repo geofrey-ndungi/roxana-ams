@@ -22,6 +22,7 @@ import {
   getExamGroupKey,
   groupExaminations,
   isExamComplete,
+  shortTitle,
 } from "./examHelpers";
 
 // The address decides the screen: all examinations, one examination's classes,
@@ -222,9 +223,9 @@ function AdminResults() {
 
   const askDeleteGroup = (group) =>
     setConfirmation({
-      title: "Delete this examination?",
-      message: `This permanently deletes the examination for ${group.exams.length} ${group.exams.length === 1 ? "class" : "classes"}, including all subject assignments, marks, and results.`,
-      confirmLabel: "Delete examination",
+      title: `Delete ${shortTitle(group)}, ${group.term}?`,
+      message: `The marks of ${plural(group.exams.length, "class", "classes")} will be deleted.`,
+      confirmLabel: "Delete",
       action: () => deleteGroup(group),
     });
 
