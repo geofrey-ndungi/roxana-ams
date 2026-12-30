@@ -336,6 +336,71 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
 
         return queryset
 
+    @action(detail=False, methods=["post"], url_path="bulk")
+    def bulk(self, request):
+        """
+        Puts several students in one class for one year.
+        Only for students who have no class that year yet: moving a student
+        would take their attendance and marks along to the other class.
+        """
+        students = request.data.get("students")
+        # type() and not isinstance(), because True also counts as an int
+        if (
+            not isinstance(students, list)
+            or not students
+            or any(type(pk) is not int for pk in students)
+        ):
+            return Response({"detail": "Choose at least one student."}, status=400)
+
+        try:
+            school_class = SchoolClass.objects.get(pk=request.data.get("school_class"))
+        except (SchoolClass.DoesNotExist, TypeError, ValueError):
+            return Response({"detail": "Choose a class."}, status=400)
+        try:
+            year = AcademicYear.objects.get(pk=request.data.get("academic_year"))
+        except (AcademicYear.DoesNotExist, TypeError, ValueError):
+            return Response({"detail": "Choose a year."}, status=400)
+
+        student_ids = set(students)
+        found = User.objects.filter(pk__in=student_ids, role="STUDENT", is_active=True)
+        if found.count() != len(student_ids):
+            return Response(
+                {"detail": "Some of these students no longer exist."}, status=400
+            )
+
+        taken = Enrollment.objects.filter(
+            student__in=student_ids, academic_year=year
+        ).select_related("student", "school_class")
+        if taken:
+            first = taken[0]
+            name = first.student.get_full_name() or first.student.username
+            if len(taken) == 1:
+                reason = f"{name} is already in {first.school_class.name}"
+            else:
+                reason = f"{name} and {len(taken) - 1} more already have a class"
+            return Response(
+                {"detail": f"Nobody was enrolled. {reason} for {year.year}."},
+                status=400,
+            )
+
+        # All or nothing: if one fails, none of them is saved
+        try:
+            with transaction.atomic():
+                Enrollment.objects.bulk_create(
+                    Enrollment(
+                        student_id=pk, school_class=school_class, academic_year=year
+                    )
+                    for pk in sorted(student_ids)
+                )
+        except IntegrityError:
+            return Response(
+                {"detail": "Nobody was enrolled, because the list just changed. Try again."},
+                status=400,
+            )
+
+        return Response({"enrolled": len(student_ids)}, status=201)
+
+
 class AttendanceViewSet(viewsets.ModelViewSet):
     queryset = Attendance.objects.all()
     serializer_class = AttendanceSerializer

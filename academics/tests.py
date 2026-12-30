@@ -398,6 +398,85 @@ class AddStudentTests(TestCase):
         self.assertEqual(self.add().status_code, 401)
 
 
+class EnrollStudentsTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="head", password="test-password", role="ADMIN"
+        )
+        self.students = [
+            User.objects.create_user(
+                username=f"student{n}", password="x", role="STUDENT", first_name=f"S{n}"
+            )
+            for n in range(3)
+        ]
+        self.old_year = AcademicYear.objects.create(
+            year=2026, start_date=date(2026, 1, 1), end_date=date(2026, 10, 20)
+        )
+        self.year = AcademicYear.objects.create(
+            year=2027, start_date=date(2027, 1, 2), end_date=date(2027, 10, 30)
+        )
+        self.grade5 = SchoolClass.objects.create(name="Grade 5")
+        self.grade6 = SchoolClass.objects.create(name="Grade 6")
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def enroll(self, **changes):
+        return self.client.post(
+            "/api/enrollments/bulk/",
+            {
+                "students": [student.pk for student in self.students],
+                "school_class": self.grade6.pk,
+                "academic_year": self.year.pk,
+                **changes,
+            },
+            format="json",
+        )
+
+    def test_enrolls_and_keeps_last_years_class(self):
+        Enrollment.objects.create(
+            student=self.students[0], school_class=self.grade5, academic_year=self.old_year
+        )
+        response = self.enroll()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["enrolled"], 3)
+        self.assertEqual(Enrollment.objects.filter(academic_year=self.year).count(), 3)
+        self.assertEqual(
+            Enrollment.objects.get(academic_year=self.old_year).school_class, self.grade5
+        )
+
+    def test_one_already_enrolled_stops_everything(self):
+        Enrollment.objects.create(
+            student=self.students[1], school_class=self.grade5, academic_year=self.year
+        )
+        response = self.enroll()
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("S1 is already in Grade 5 for 2027", response.data["detail"])
+        self.assertEqual(Enrollment.objects.count(), 1)
+
+    def test_wrong_requests_are_refused(self):
+        for changes in (
+            {"students": []},
+            {"students": "1"},
+            {"students": [True]},
+            {"students": [self.admin.pk]},  # not a student
+            {"students": [9999]},
+            {"school_class": None},
+            {"school_class": 9999},
+            {"school_class": [1]},
+            {"academic_year": "abc"},
+        ):
+            with self.subTest(changes=changes):
+                self.assertEqual(self.enroll(**changes).status_code, 400)
+        self.assertEqual(Enrollment.objects.count(), 0)
+
+    def test_only_admins_can_enroll(self):
+        for role in ("TEACHER", "STUDENT"):
+            user = User.objects.create_user(username=role, password="x", role=role)
+            self.client.force_authenticate(user)
+            self.assertEqual(self.enroll().status_code, 403)
+        self.assertEqual(Enrollment.objects.count(), 0)
+
+
 class TeacherDirectoryTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
