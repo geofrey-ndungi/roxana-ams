@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import Dialog from "../../components/Dialog";
+import Switch from "../../components/Switch";
 
 // What opens from the settings page. Only the layout is here: nothing in these
 // sheets is sent to the server or saved yet.
@@ -182,13 +183,10 @@ export function CookiesSheet({ keepsPreferences, onChange, onClose }) {
               Preferences
               <small>Remembers your theme and language</small>
             </span>
-            <button
-              type="button"
-              role="switch"
-              className="set-switch"
-              aria-label="Preferences"
-              aria-checked={keepsPreferences}
-              onClick={() => onChange(!keepsPreferences)}
+            <Switch
+              label="Preferences"
+              checked={keepsPreferences}
+              onChange={onChange}
             />
           </span>
         </li>

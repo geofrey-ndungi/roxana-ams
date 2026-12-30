@@ -1,0 +1,35 @@
+.switch {
+  flex: none;
+  width: 51px;
+  height: 31px;
+  padding: 2px;
+  border: 0;
+  border-radius: 16px;
+  background: #8e8e93;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.switch::before {
+  display: block;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  content: "";
+  transition: transform 160ms var(--ease-out);
+}
+
+.switch[aria-checked="true"] {
+  background: #248a3d;
+}
+
+.switch[aria-checked="true"]::before {
+  transform: translateX(20px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch::before {
+    transition: none;
+  }
+}

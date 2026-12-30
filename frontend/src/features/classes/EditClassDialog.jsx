@@ -1,15 +1,20 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import api from "../../api/axios";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
+import "./EditClassDialog.css";
 
 // Changes the name of a class, and who its class teacher is.
 function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
   const formId = useId();
+  const nameRef = useRef(null);
   const [name, setName] = useState(schoolClass.name);
   const [teacherId, setTeacherId] = useState(String(schoolClass.class_teacher ?? ""));
   const [error, setError] = useState({});
   const [saving, setSaving] = useState(false);
+  const isSame =
+    name.trim() === schoolClass.name &&
+    teacherId === String(schoolClass.class_teacher ?? "");
 
   // "Janet Moraa, Grade 7" for someone who already has another class
   const teacherLabel = (teacher) => {
@@ -21,11 +26,19 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSame || saving) return;
+    if (!name.trim()) {
+      // The row turns red, and its field says "Required".
+      setName("");
+      setError({ name: true });
+      nameRef.current.focus();
+      return;
+    }
     setSaving(true);
     setError({});
     try {
       const { data } = await api.patch(`/school-classes/${schoolClass.id}/`, {
-        name,
+        name: name.trim(),
         class_teacher: teacherId ? Number(teacherId) : null,
       });
       onSaved(data);
@@ -51,78 +64,83 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
     }
   };
 
+  const nameId = `${formId}-name`;
+  const teacherFieldId = `${formId}-teacher`;
+  const errorId = `${formId}-error`;
+  const message = error.form || (typeof error.name === "string" && error.name);
+
   return (
     <Dialog
+      bare
+      size="sheet"
+      className="edit-class"
       title="Edit class"
       canClose={!saving}
       closeOnBackdrop={false}
       onClose={onClose}
-      footer={
-        <>
-          <button
-            type="button"
-            className="ui-button"
-            onClick={onClose}
-            disabled={saving}
-          >
+    >
+      <form noValidate onSubmit={handleSubmit}>
+        <header className="sheet-head">
+          <button type="button" className="ui-link" disabled={saving} onClick={onClose}>
             Cancel
           </button>
+          <h2>Edit class</h2>
           <button
             type="submit"
-            form={formId}
-            className="ui-button is-primary"
-            disabled={saving}
+            className="ui-link"
+            disabled={isSame || saving}
             aria-busy={saving}
           >
             {saving ? "Saving…" : "Save"}
           </button>
-        </>
-      }
-    >
-      <form id={formId} className="dialog-fields" onSubmit={handleSubmit}>
-        <div className="ui-label">
-          <label htmlFor={`${formId}-name`}>Name</label>
-          <input
-            id={`${formId}-name`}
-            className="ui-field"
-            required
-            maxLength={50}
-            autoComplete="off"
-            value={name}
-            aria-invalid={Boolean(error.name)}
-            aria-describedby={error.name ? `${formId}-name-error` : undefined}
-            onChange={(event) => {
-              setName(event.target.value);
-              setError({});
-            }}
-          />
-          {error.name && (
-            <p className="ui-error" id={`${formId}-name-error`} role="alert">
-              {error.name}
+        </header>
+        <div className="ec-body">
+          <section className="sheet-group" aria-label="Class">
+            <div className={`sheet-row ${error.name ? "is-bad" : ""}`}>
+              <label htmlFor={nameId}>Name</label>
+              <input
+                ref={nameRef}
+                id={nameId}
+                type="text"
+                aria-required
+                maxLength={50}
+                autoComplete="off"
+                placeholder="Required"
+                value={name}
+                aria-invalid={Boolean(error.name)}
+                aria-describedby={message ? errorId : undefined}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setError({});
+                }}
+              />
+            </div>
+            <div className="sheet-row">
+              <label htmlFor={teacherFieldId}>Class teacher</label>
+              <CustomDropdown
+                id={teacherFieldId}
+                label="Class teacher"
+                value={teacherId}
+                onChange={(value) => {
+                  setTeacherId(value);
+                  setError({});
+                }}
+                options={[
+                  { value: "", label: "None" },
+                  ...teachers.map((teacher) => ({
+                    value: String(teacher.id),
+                    label: teacherLabel(teacher),
+                  })),
+                ]}
+              />
+            </div>
+          </section>
+          {message && (
+            <p className="ui-error" id={errorId} role="alert">
+              {message}
             </p>
           )}
         </div>
-        <div className="ui-label">
-          <label htmlFor={`${formId}-teacher`}>Class teacher</label>
-          <CustomDropdown
-            id={`${formId}-teacher`}
-            label="Class teacher"
-            value={teacherId}
-            onChange={setTeacherId}
-            options={[
-              { value: "", label: "No class teacher" },
-              ...teachers.map((teacher) => ({
-                value: String(teacher.id),
-                label: teacherLabel(teacher),
-              })),
-            ]}
-          />
-        </div>
-        {error.form && (
-          <p className="ui-error" role="alert">
-            {error.form}
-          </p>
-        )}
       </form>
     </Dialog>
   );

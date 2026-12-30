@@ -206,8 +206,7 @@
   min-height: 44px;
 }
 
-.xa-level-name,
-.xa-compare-name {
+.xa-level-name {
   padding-right: 8px;
   font-weight: 500;
   line-height: 18px;
@@ -288,120 +287,6 @@
   outline: 0;
 }
 
-.xa-sentence {
-  max-width: 640px;
-}
-
-.xa-sentence strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.xa-key-student {
-  width: 14px;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--accent-ink);
-}
-
-.xa-key-class {
-  width: 3px;
-  height: 18px;
-  border-radius: 2px;
-  background: var(--ink);
-}
-
-.xa-compare li {
-  display: grid;
-  grid-template-columns: minmax(84px, 140px) minmax(0, 1fr) 60px 88px;
-  align-items: center;
-  column-gap: 12px;
-  min-height: 44px;
-}
-
-.xa-compare-bar {
-  position: relative;
-  height: 26px;
-}
-
-.xa-compare-bar::before,
-.xa-compare-bar i {
-  position: absolute;
-  top: 8px;
-  left: 0;
-  width: 100%;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--track);
-  content: "";
-}
-
-.xa-compare-bar i {
-  background: var(--accent-ink);
-}
-
-.xa-compare-bar b {
-  position: absolute;
-  top: 2px;
-  width: 3px;
-  height: 22px;
-  border-radius: 2px;
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--card);
-}
-
-.xa-compare strong {
-  font-weight: 600;
-  text-align: right;
-}
-
-.xa-compare-gap {
-  color: var(--soft);
-  font-size: 14px;
-}
-
-.xa-compare-gap.xa-down {
-  color: var(--danger);
-}
-
-@media screen and (prefers-reduced-motion: no-preference) {
-  .xa-compare-bar i {
-    transform-origin: left;
-    animation: xa-fill 600ms var(--ease-out) backwards;
-    animation-delay: calc(80ms + var(--i) * 35ms);
-  }
-}
-
-@keyframes xa-fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-.xa-year {
-  min-width: var(--xa-min, 0);
-}
-
-.xa-year :is(th, td) {
-  height: 48px;
-}
-
-.xa-year :is(th, td):not(:first-child) {
-  padding: 0 6px;
-  text-align: center;
-}
-
-.xa-bone {
-  width: 32px;
-  height: 12px;
-  margin: 0 auto;
-}
-
-.xa-year th .xa-bone {
-  width: 140px;
-  margin: 0;
-}
-
 @media (max-width: 720px) {
   .xa-page .ui-header .ui-actions,
   .xa-page .xa-picker {
@@ -426,11 +311,6 @@
     height: 30px;
     font-size: 11px;
   }
-
-  .xa-compare li {
-    grid-template-columns: 92px minmax(0, 1fr) 40px 76px;
-    column-gap: 8px;
-  }
 }
 
 /* Paper */
@@ -453,12 +333,14 @@
     --track: #ececf0;
     --accent-ink: #9e5221;
     --danger: #b3202c;
+    --success: #17703f;
     --chart-soft: #a6a6b0;
     --chart-class: #6e6e76;
   }
 
   .app-shell:has(.xa-page) {
     display: block;
+    min-height: 0;
     background: #ffffff;
   }
 
@@ -532,7 +414,7 @@
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .xa-compare li,
+  .xr-compare li,
   .xa-level-row {
     min-height: 38px;
   }

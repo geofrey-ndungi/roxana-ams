@@ -1380,7 +1380,7 @@ class ExaminationReleaseWorkflowTests(TestCase):
         _, students = students_seen_by(self.math_teacher, first)
         self.assertIsNone(students[one.id]["deviation"])
 
-        # One student's year: released exams up to the chosen one, oldest first.
+        # One student's year: every released exam, whichever one is chosen, oldest first.
         def year_seen_by(user, exam, student):
             self.client.force_authenticate(user)
             return self.client.get(
@@ -1391,8 +1391,11 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual([exam["title"] for exam in exams], ["First", "Second"])
         self.assertEqual([exam["mean"] for exam in exams], [70.0, 80.0])
         self.assertEqual([exam["total"] for exam in exams], [140.0, 160.0])
+        self.assertEqual(
+            set(exams[0]["grades"]), {self.math.id, self.science.id}
+        )
         exams = year_seen_by(self.math_teacher, first, one.id).data["exams"]
-        self.assertEqual([exam["title"] for exam in exams], ["First"])
+        self.assertEqual([exam["title"] for exam in exams], ["First", "Second"])
 
         # A paper the student missed is still listed as set.
         exams = year_seen_by(self.math_teacher, second, two.id).data["exams"]

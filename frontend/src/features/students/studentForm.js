@@ -35,6 +35,7 @@ export const EMPTY_STUDENT = {
   phone_number: "",
   photo: null,
   classId: "",
+  yearId: "", // only on "New student"
   guardians: [{ ...EMPTY_GUARDIAN, key: 0 }],
 };
 

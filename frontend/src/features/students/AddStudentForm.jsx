@@ -63,8 +63,8 @@ function GuardianCard({ title, guardian, errorOf, onChange, onRemove }) {
   );
 }
 
-// yearId: the academic year the student is enrolled in
-function AddStudentForm({ classes, yearId, classId, onCreated }) {
+// classId and yearId: what is chosen already
+function AddStudentForm({ classes, years, classId, yearId, onCreated }) {
   const {
     student,
     errors,
@@ -79,7 +79,7 @@ function AddStudentForm({ classes, yearId, classId, onCreated }) {
     removeGuardian,
     check,
     fail,
-  } = useStudentForm({ ...EMPTY_STUDENT, classId });
+  } = useStudentForm({ ...EMPTY_STUDENT, classId, yearId });
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async (event) => {
@@ -90,9 +90,9 @@ function AddStudentForm({ classes, yearId, classId, onCreated }) {
     setBusy(true);
     try {
       const details = toFormData(student);
-      details.append("academic_year", yearId);
+      details.append("academic_year", student.yearId);
       const { data } = await api.post("/students/", details);
-      onCreated(data, student.classId);
+      onCreated(data, { classId: student.classId, yearId: student.yearId });
     } catch (requestError) {
       fail(readErrors(requestError, student.guardians));
       setBusy(false);
@@ -136,6 +136,7 @@ function AddStudentForm({ classes, yearId, classId, onCreated }) {
           <StudentRows
             student={student}
             classes={classes}
+            years={years}
             errorOf={errorOf}
             onChange={change}
           />

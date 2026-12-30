@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect } from "react";
+import { flushSync } from "react-dom";
 import { Outlet } from "react-router-dom";
 import api from "../api/axios";
 import AppFooter from "./AppFooter";
@@ -29,6 +30,19 @@ function AppLayout({ onLogout }) {
       delete document.documentElement.dataset.theme;
     };
   }, [theme]);
+
+  // Fades the whole page from one theme to the other, where the browser can.
+  const changeTheme = (value) => {
+    if (!document.startViewTransition) {
+      setTheme(value);
+      return;
+    }
+    const fade = document.startViewTransition(() =>
+      flushSync(() => setTheme(value)),
+    );
+    // A second press cuts the first fade short, which is fine.
+    fade.ready.catch(() => {});
+  };
 
   useEffect(() => {
     const loadUser = async () => {
@@ -68,7 +82,7 @@ function AppLayout({ onLogout }) {
         />
         <main className="app-main">
           <WorkspaceBar user={user} />
-          <Outlet context={{ user, theme, onThemeChange: setTheme }} />
+          <Outlet context={{ user, theme, onThemeChange: changeTheme, onLogout }} />
           <AppFooter />
         </main>
       </div>
@@ -80,7 +94,7 @@ function AppLayout({ onLogout }) {
     <>
       <Header isLoggedIn={true} onLogout={onLogout} />
       <WorkspaceBar user={user} showAccount />
-      <Outlet context={{ user, theme, onThemeChange: setTheme }} />
+      <Outlet context={{ user, theme, onThemeChange: changeTheme, onLogout }} />
       <AppFooter />
     </>
   );

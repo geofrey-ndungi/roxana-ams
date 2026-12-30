@@ -1119,25 +1119,20 @@ def _previous_percentages(examination, student_ids, subject_ids):
     return previous
 
 
-def _year_so_far(examination, enrollment, subject_ids):
-    """A student's marks in each exam of the year, up to and including this one, oldest first."""
+def _student_year(examination, enrollment, subject_ids):
+    """A student's marks in this exam and every released one of its year, oldest first."""
     marks = (
         ExaminationMark.objects.filter(
-            Q(examination_subject__examination=examination)
-            | Q(
-                examination_subject__examination__term__start_date__lt=examination.term.start_date
-            )
-            | Q(
-                examination_subject__examination__term__start_date=examination.term.start_date,
-                examination_subject__examination__created_at__lt=examination.created_at,
-            ),
             Q(examination_subject__examination=examination)
             | Q(examination_subject__examination__released_at__isnull=False),
             enrollment__student=enrollment.student_id,
             enrollment__academic_year=examination.term.academic_year,
             examination_subject__subject__in=subject_ids,
         )
-        .select_related("examination_subject__examination__term__academic_year")
+        .select_related(
+            "examination_subject__examination__term__academic_year",
+            "examination_subject__examination__school_class",
+        )
         .order_by(
             "examination_subject__examination__term__start_date",
             "examination_subject__examination__created_at",
@@ -1156,11 +1151,15 @@ def _year_so_far(examination, enrollment, subject_ids):
                 ),
                 "subjects": [],
                 "marks": {},
+                "grades": {},
             },
         )
-        row["marks"][mark.examination_subject.subject_id] = float(
-            mark.score / mark.examination_subject.max_score * 100
-        )
+        subject_id = mark.examination_subject.subject_id
+        percentage = mark.score / mark.examination_subject.max_score * 100
+        row["marks"][subject_id] = float(percentage)
+        grade, _ = grade_for_percentage(exam.school_class.name, percentage)
+        if grade:
+            row["grades"][subject_id] = grade
 
     # The subjects each exam had, to tell a missed paper from one that wasn't set.
     papers = ExaminationSubject.objects.filter(
@@ -1224,7 +1223,7 @@ class ExaminationAnalyticsView(APIView):
             )
             subject_ids = list(assigned.values_list("subject_id", flat=True))
             return Response(
-                {"exams": _year_so_far(examination, enrollment, subject_ids)}
+                {"exams": _student_year(examination, enrollment, subject_ids)}
             )
 
         marks = ExaminationMark.objects.filter(

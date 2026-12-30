@@ -1,0 +1,22 @@
+.dialog.edit-class {
+  --sheet-width: 440px;
+  --label-width: 116px;
+}
+
+.ec-body {
+  padding: 20px 20px 24px;
+}
+
+.ec-body > .ui-error {
+  margin: 10px 20px 0;
+}
+
+@media (max-width: 560px) {
+  .dialog.edit-class {
+    --label-width: 108px;
+  }
+
+  .ec-body {
+    padding: 16px 12px 24px;
+  }
+}

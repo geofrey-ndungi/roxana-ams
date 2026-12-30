@@ -1,33 +1,146 @@
-.pd-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 16px;
+/* The title and its two words stay on top, the choices scroll under it */
+.dialog.print-timetable {
+  --sheet-width: 1040px;
+
+  overflow: hidden;
 }
 
-.pd-checks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 0 16px;
+.pd-body {
+  display: flex;
+  height: min(572px, calc(100dvh - 92px));
 }
+
+/* Tall enough for every choice, so it doesn't jump when a row goes away */
+.pd-body.is-admin {
+  height: min(740px, calc(100dvh - 92px));
+}
+
+.pd-view {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 24px;
+  background: var(--fill);
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Paper is white, also when the screen is dark. */
+.pd-paper {
+  width: min(100%, 600px * var(--ratio), (100dvh - 190px) * var(--ratio));
+  aspect-ratio: var(--ratio);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%), 0 12px 34px rgb(0 0 0 / 14%);
+  transition:
+    width 200ms var(--ease-out),
+    aspect-ratio 200ms var(--ease-out);
+}
+
+.pd-paper svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pd-options {
+  flex: 0 0 420px;
+  box-sizing: border-box;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--chart-soft) transparent;
+  scrollbar-width: thin;
+}
+
+.pd-options > .ui-error {
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.sheet-group + .sheet-group {
+  margin-top: 16px;
+}
+
+.sheet-row.is-switch > :first-child {
+  flex: 1;
+  width: auto;
+  color: inherit;
+}
+
+.sheet-row .ui-segments {
+  flex: 1;
+}
+
+.sheet-row .ui-segments button {
+  height: 34px;
+  padding: 0;
+  font-size: 15px;
+}
+
+/* The finished PDF */
 
 .pd-frame {
   display: block;
   width: 100%;
-  height: min(64vh, 720px);
+  height: min(660px, calc(100dvh - 172px));
   border: 0;
-  border-radius: calc(12px * var(--corner));
-  corner-shape: squircle;
-  background: var(--page);
+  background: var(--fill);
 }
 
-.pd-hint {
-  display: none;
-  margin-top: 12px;
-  color: var(--soft);
+.pd-foot {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 20px;
 }
 
-@media (max-width: 720px) {
-  .pd-hint {
+.pd-foot .ui-button {
+  gap: 8px;
+  padding: 0 20px 0 16px;
+  border-radius: 22px;
+  corner-shape: round;
+  color: var(--blue);
+  font-weight: 400;
+}
+
+@media (max-width: 1000px) {
+  .pd-options {
+    flex-basis: 380px;
+  }
+}
+
+/* The page on top, and the choices under it */
+@media (max-width: 760px) {
+  .pd-body,
+  .pd-body.is-admin {
     display: block;
+    height: auto;
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .pd-view {
+    padding: 18px 16px;
+  }
+
+  .pd-paper {
+    width: min(100%, 380px * var(--ratio));
+  }
+
+  .pd-options {
+    padding: 16px 12px 24px;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-paper {
+    transition: none;
   }
 }

@@ -78,7 +78,7 @@ function Group({ title, children }) {
 }
 
 function Settings() {
-  const { theme, onThemeChange } = useOutletContext();
+  const { theme, onThemeChange, onLogout } = useOutletContext();
   // Which sheet is open: "sessions", "password", "cookies" or null
   const [sheet, setSheet] = useState(null);
   const [devices, setDevices] = useState(SAMPLE_DEVICES);
@@ -130,8 +130,12 @@ function Settings() {
           <Row label="Help center" Icon={Question} tone="is-blue" />
           <Row label="Privacy policy" Icon={Shield} tone="is-indigo" />
           <Row label="Terms of service" Icon={FileText} tone="is-grey" />
-          <Row label="App version" Icon={Letter} tone="is-grey" value={version} isPlain />
+          <Row label="App version" Icon={Letter} tone="is-grey" value={version.replace("-", " ")} isPlain />
         </Group>
+
+        <button type="button" className="set-card set-danger" onClick={onLogout}>
+          Sign out
+        </button>
       </div>
 
       {sheet === "sessions" && (
