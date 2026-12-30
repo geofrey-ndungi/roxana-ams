@@ -1,51 +1,14 @@
-/* A sheet: the title and its two words stay on top, the cards scroll under it */
+/* The title and its two words stay on top, the cards scroll under it */
 .dialog.edit-student {
-  width: min(560px, calc(100vw - 32px));
+  --sheet-width: 560px;
+
   overflow: hidden;
-  border-radius: calc(24px * var(--corner));
-  background: var(--page);
-  font-size: 16px;
-  line-height: 22px;
 }
 
 .edit-student form {
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 32px);
-}
-
-.es-head {
-  display: grid;
-  flex: none;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  min-height: 60px;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--line-strong);
-}
-
-.es-head h2 {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 24px;
-}
-
-.es-head button {
-  justify-self: start;
-  height: 44px;
-  font-size: 17px;
-  font-weight: 400;
-}
-
-.es-head button[type="submit"] {
-  justify-self: end;
-  font-weight: 600;
-}
-
-.es-head button:disabled {
-  color: var(--soft);
-  cursor: default;
-  text-decoration: none;
 }
 
 .es-error {
@@ -154,16 +117,7 @@
   }
 }
 
-/* On a phone it comes up from the bottom and fills the width */
 @media (max-width: 560px) {
-  .dialog.edit-student {
-    width: 100%;
-    max-height: calc(100dvh - 12px);
-    margin: auto 0 0;
-    border-bottom-right-radius: 0;
-    border-bottom-left-radius: 0;
-  }
-
   .edit-student form {
     max-height: calc(100dvh - 12px);
   }

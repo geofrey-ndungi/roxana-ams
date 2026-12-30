@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Bell,
   ChevronRight,
   FileText,
   KeyRound,
@@ -12,7 +11,6 @@ import {
   PanelLeftOpen,
   Settings2,
   ShieldCheck,
-  SlidersHorizontal,
   UserRound,
   X,
 } from "lucide-react";
@@ -20,32 +18,21 @@ import Avatar from "../components/Avatar";
 import logo from "../assets/logo.png";
 import "./Sidebar.css";
 
-// None of these have a page yet, so they show as coming soon.
-const settingsOptions = [
-  { label: "Notifications", Icon: Bell },
-  { label: "Grading", Icon: SlidersHorizontal, adminOnly: true },
-];
-
 // What the popup over your own name offers, with a line between the groups.
-// An option without a "to" or an "action" has no page yet: it shows as "Soon".
+// "to" is a page, or a page for each role. Without one it shows as "Soon".
 const accountGroups = [
   [
     // Only students have a page of their own for now.
     { label: "Profile", Icon: UserRound, to: { STUDENT: "/profile" } },
     { label: "Change password", Icon: KeyRound },
-    { label: "Settings and privacy", Icon: Settings2, action: "settings" },
+    { label: "Settings and privacy", Icon: Settings2, to: "/settings" },
     { label: "Permissions", Icon: ShieldCheck, adminOnly: true },
   ],
   [
     { label: "Terms of service", Icon: FileText },
     { label: "Privacy policy", Icon: Lock },
   ],
-  [{ label: "Log out", Icon: LogOut, action: "logout" }],
-];
-
-const themes = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+  [{ label: "Log out", Icon: LogOut, isLogout: true }],
 ];
 
 const COLLAPSED_KEY = "roxana-sidebar-collapsed";
@@ -59,18 +46,13 @@ function Sidebar({
   mainItems,
   schoolItems = [],
   sectionTitle,
-  theme,
-  onThemeChange,
   onLogout,
 }) {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSED_KEY) === "true",
   );
   const [mobileOpen, setMobileOpen] = useState(false);
-  // Which popup is open: "settings", "account" or null
-  const [openPopup, setOpenPopup] = useState(null);
-  const settingsOpen = openPopup === "settings";
-  const accountOpen = openPopup === "account";
+  const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef(null);
   const accountButtonRef = useRef(null);
   const location = useLocation();
@@ -177,16 +159,16 @@ function Sidebar({
   };
 
   useEffect(() => {
-    if (!openPopup) return undefined;
+    if (!accountOpen) return undefined;
 
     const handlePointerDown = (event) => {
       if (!accountRef.current?.contains(event.target)) {
-        setOpenPopup(null);
+        setAccountOpen(false);
       }
     };
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        setOpenPopup(null);
+        setAccountOpen(false);
         accountButtonRef.current?.focus();
       }
     };
@@ -198,20 +180,11 @@ function Sidebar({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [openPopup]);
+  }, [accountOpen]);
 
-  const runAccountAction = (action) => {
-    if (action === "logout") {
-      onLogout();
-      return;
-    }
-    setOpenPopup("settings");
-    accountButtonRef.current?.focus();
-  };
-
-  const renderAccountOption = ({ label, Icon, to, action }) => {
+  const renderAccountOption = ({ label, Icon, to, isLogout }) => {
     const icon = <Icon size={18} strokeWidth={1.75} aria-hidden="true" />;
-    const path = to?.[user?.role];
+    const path = typeof to === "string" ? to : to?.[user?.role];
 
     if (path) {
       return (
@@ -219,7 +192,7 @@ function Sidebar({
           to={path}
           className="account-option"
           onClick={() => {
-            setOpenPopup(null);
+            setAccountOpen(false);
             setMobileOpen(false);
           }}
         >
@@ -228,13 +201,9 @@ function Sidebar({
         </Link>
       );
     }
-    if (action) {
+    if (isLogout) {
       return (
-        <button
-          type="button"
-          className="account-option"
-          onClick={() => runAccountAction(action)}
-        >
+        <button type="button" className="account-option" onClick={onLogout}>
           {icon}
           {label}
         </button>
@@ -244,11 +213,10 @@ function Sidebar({
       <span className="account-option is-soon">
         {icon}
         {label}
-        <span className="settings-soon">Soon</span>
+        <span className="account-soon">Soon</span>
       </span>
     );
   };
-
 
   const renderIcon = ({ icon: Icon }) => (
     <Icon className="nav-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -453,15 +421,11 @@ function Sidebar({
               <button
                 ref={accountButtonRef}
                 type="button"
-                className={`sidebar-user-info ${openPopup ? "open" : ""}`}
+                className={`sidebar-user-info ${accountOpen ? "open" : ""}`}
                 data-tooltip={user?.full_name}
-                aria-expanded={openPopup !== null}
-                aria-controls={
-                  settingsOpen
-                    ? "sidebar-settings-popover"
-                    : "sidebar-account-popover"
-                }
-                onClick={() => setOpenPopup(openPopup ? null : "account")}
+                aria-expanded={accountOpen}
+                aria-controls="sidebar-account-popover"
+                onClick={() => setAccountOpen(!accountOpen)}
               >
                 <Avatar name={user?.full_name} photo={user?.photo} />
                 <span className="sidebar-user-text sidebar-label">
@@ -472,7 +436,7 @@ function Sidebar({
             </div>
             <div
               id="sidebar-account-popover"
-              className={`settings-popover ${accountOpen ? "open" : ""}`}
+              className={`account-popover ${accountOpen ? "open" : ""}`}
               role="group"
               aria-label="Your account"
             >
@@ -485,45 +449,6 @@ function Sidebar({
                     ))}
                 </ul>
               ))}
-            </div>
-            <div
-              id="sidebar-settings-popover"
-              className={`settings-popover ${settingsOpen ? "open" : ""}`}
-              role="group"
-              aria-label="Settings options"
-            >
-              <fieldset className="theme-picker">
-                <legend>Theme</legend>
-                {themes.map(({ value, label }) => (
-                  <label key={value} className="theme-choice">
-                    <input
-                      type="radio"
-                      name="theme"
-                      value={value}
-                      checked={theme === value}
-                      onChange={() => onThemeChange(value)}
-                    />
-                    <span className={`theme-preview is-${value}`} aria-hidden="true">
-                      <i />
-                      <b />
-                      <b />
-                      <b />
-                    </span>
-                    {label}
-                  </label>
-                ))}
-              </fieldset>
-              <ul className="settings-list">
-                {settingsOptions
-                  .filter((option) => !option.adminOnly || user?.role === "ADMIN")
-                  .map(({ label, Icon }) => (
-                    <li key={label} className="settings-option">
-                      <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                      <span>{label}</span>
-                      <span className="settings-soon">Soon</span>
-                    </li>
-                  ))}
-              </ul>
             </div>
           </div>
         </div>

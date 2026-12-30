@@ -126,6 +126,7 @@ function EditStudentDialog({ student: saved, onSaved, onClose }) {
     <>
       <Dialog
         bare
+        size="sheet"
         title="Edit student"
         className="edit-student"
         canClose={!saving}
@@ -133,7 +134,7 @@ function EditStudentDialog({ student: saved, onSaved, onClose }) {
         onClose={leave}
       >
         <form className="ns-form" ref={formRef} noValidate onSubmit={handleSubmit}>
-          <header className="es-head">
+          <header className="sheet-head">
             <button type="button" className="ui-link" disabled={saving} onClick={leave}>
               Cancel
             </button>

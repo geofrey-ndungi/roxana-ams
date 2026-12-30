@@ -5,7 +5,8 @@ import "./Dialog.css";
 // A window over the page. The browser keeps the focus inside it, closes it
 // with Escape and gives the focus back to the button that opened it.
 // bare: the children bring their own title and buttons.
-// size: "normal", "wide", "full", or "small" for a short question with two answers
+// size: "normal", "wide", "full", "small" for a short question with two answers,
+// or "sheet" for white cards on grey, with a "sheet-head" on top
 function Dialog({
   title,
   subtitle,

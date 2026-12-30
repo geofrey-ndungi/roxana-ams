@@ -1,0 +1,261 @@
+.set-page {
+  max-width: 800px;
+  margin-inline: auto;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.set-page > .ui-title {
+  margin: 0 0 22px 20px;
+}
+
+.set-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+.set-groups h2 {
+  margin: 0 0 9px 20px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 23px;
+}
+
+/* White, and cuts the rows to its corners */
+.set-card {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-card);
+  corner-shape: squircle;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  list-style: none;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 0 0 20px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.set-row {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+button.set-row:active {
+  background: var(--track);
+}
+
+.set-row:focus-visible,
+.set-danger:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+
+/* The line starts at the words, not under the icon */
+.set-cell {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding-right: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.set-row:last-child .set-cell {
+  border-bottom: 0;
+}
+
+.set-label {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.set-label small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.set-chevron {
+  flex: none;
+  color: var(--chart-soft);
+}
+
+/* White on colour, like the icons in an iPhone's Settings */
+.set-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: calc(8px * var(--corner));
+  corner-shape: squircle;
+  color: #ffffff;
+}
+
+.set-icon.is-blue {
+  background: #0a84ff;
+}
+
+.set-icon.is-grey {
+  background: #6e6e78;
+}
+
+.set-icon.is-green {
+  background: #28a745;
+}
+
+.set-icon.is-orange {
+  background: #e07b00;
+}
+
+.set-icon.is-indigo {
+  background: #5856d6;
+}
+
+/* Sheets */
+
+.set-sheet {
+  padding: 20px;
+}
+
+.set-sheet .ui-link {
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.set-danger {
+  min-height: 54px;
+  margin-top: 16px;
+  color: var(--danger);
+  cursor: pointer;
+}
+
+.set-field-name {
+  flex: none;
+  width: 140px;
+}
+
+.set-cell input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.set-cell input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+/* The line under the row turns blue, instead of a ring around the field */
+.set-sheet .set-cell input:focus-visible {
+  outline: 0;
+}
+
+.set-cell:has(input:focus-visible) {
+  border-bottom-color: var(--blue);
+  box-shadow: 0 1px 0 var(--blue);
+}
+
+.set-row:last-child .set-cell:has(input:focus-visible) {
+  box-shadow: inset 0 -2px 0 var(--blue);
+}
+
+.set-note {
+  min-height: 20px;
+  margin: 10px 20px 0;
+  color: var(--danger);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.set-switch {
+  flex: none;
+  width: 51px;
+  height: 31px;
+  padding: 2px;
+  border: 0;
+  border-radius: 16px;
+  background: #8e8e93;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.set-switch::before {
+  display: block;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  content: "";
+  transition: transform 160ms var(--ease-out);
+}
+
+.set-switch[aria-checked="true"] {
+  background: #248a3d;
+}
+
+.set-switch[aria-checked="true"]::before {
+  transform: translateX(20px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.set-row:hover,
+  .set-danger:hover {
+    background: var(--card-hover);
+  }
+}
+
+@media (max-width: 720px) {
+  .set-page > .ui-title,
+  .set-groups h2 {
+    margin-left: 16px;
+  }
+
+  .set-row {
+    padding-left: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .set-sheet {
+    padding: 16px 12px 24px;
+  }
+
+  .set-field-name {
+    width: 92px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .set-switch::before {
+    transition: none;
+  }
+}

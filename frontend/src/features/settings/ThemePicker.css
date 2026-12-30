@@ -1,0 +1,87 @@
+.theme-picker {
+  display: flex;
+  justify-content: center;
+  gap: 56px;
+  padding: 24px 20px 20px;
+}
+
+.theme-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+
+.theme-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-preview {
+  display: block;
+  width: 150px;
+  height: 98px;
+  margin-bottom: 12px;
+  border-radius: calc(14px * var(--corner));
+  corner-shape: squircle;
+  box-shadow: 0 0 0 1px var(--line-strong);
+  transition: box-shadow 160ms ease, transform 140ms var(--ease-out);
+}
+
+.theme-choice:active .theme-preview {
+  transform: scale(0.97);
+}
+
+.theme-choice:has(:checked) .theme-preview {
+  box-shadow: 0 0 0 3px var(--blue);
+}
+
+.theme-choice:has(:focus-visible) .theme-preview {
+  outline: 3px solid var(--blue);
+  outline-offset: 5px;
+}
+
+.theme-tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--chart-soft);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.theme-choice:has(:checked) .theme-tick {
+  border-color: var(--blue-fill);
+  background: var(--blue-fill);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-choice:not(:has(:checked)):hover .theme-preview {
+    box-shadow: 0 0 0 1px var(--soft);
+  }
+}
+
+@media (max-width: 720px) {
+  .theme-picker {
+    gap: 20px;
+  }
+
+  .theme-preview {
+    width: 124px;
+    height: 81px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-choice:active .theme-preview {
+    transform: none;
+  }
+}
