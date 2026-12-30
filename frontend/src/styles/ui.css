@@ -833,6 +833,11 @@ a.ui-card {
   white-space: nowrap;
 }
 
+/* The fade between the light and dark themes */
+::view-transition-group(root) {
+  animation-duration: 150ms;
+}
+
 /* Focus and hover */
 
 .app-main :focus-visible {
