@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import api from "../../api/axios";
@@ -9,6 +9,7 @@ import SearchField from "../../components/SearchField";
 import { examName, isMissing, mark, oneDecimal } from "./examAnalytics";
 import ExamLineChart from "./ExamLineChart";
 import ExamStudentReport from "./ExamStudentReport";
+import useMovingRows from "./useMovingRows";
 import "./ExamAnalytics.css";
 
 // Long classes open with the first rows only. Sorting, the filter and printing
@@ -110,8 +111,7 @@ function StudentMarks({
 }) {
   const { sort, query, showAll } = view;
   const moreRef = useRef(null);
-  const rowRefs = useRef(new Map());
-  const previousTops = useRef(null);
+  const { rowRef, rememberRows } = useMovingRows(sort);
 
   // With one learning area the total and mean would only repeat the mark.
   const columns = [
@@ -184,12 +184,7 @@ function StudentMarks({
   };
 
   const changeSort = (key) => {
-    // Measured on screen, so a second click mid-move continues from there.
-    previousTops.current = new Map(
-      [...rowRefs.current]
-        .filter(([, row]) => row.offsetParent)
-        .map(([id, row]) => [id, row.getBoundingClientRect().top])
-    );
+    rememberRows();
     onViewChange({
       ...view,
       sort: {
@@ -198,37 +193,6 @@ function StudentMarks({
       },
     });
   };
-
-  // Let each row travel to its new place, so the eye can follow a student.
-  useLayoutEffect(() => {
-    const before = previousTops.current;
-    previousTops.current = null;
-    if (!before) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const moves = [];
-    rowRefs.current.forEach((row, id) => {
-      row.getAnimations().forEach((animation) => animation.cancel());
-      if (row.offsetParent) moves.push([row, before.get(id)]);
-    });
-    moves
-      .map(([row, top]) => [row, top - row.getBoundingClientRect().top])
-      .forEach(([row, distance]) => {
-        // It wasn't among the rows on show, so it has nowhere to travel from.
-        if (Number.isNaN(distance)) {
-          row.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: 280,
-            easing: "ease-out",
-          });
-          return;
-        }
-        if (!distance) return;
-        row.animate(
-          [{ transform: `translateY(${distance}px)` }, { transform: "none" }],
-          { duration: 280, easing: "cubic-bezier(0.77, 0, 0.175, 1)" }
-        );
-      });
-  }, [sort]);
 
   const headerCell = (key, label, className = "") => {
     const isSorted = key === sortKey;
@@ -289,10 +253,7 @@ function StudentMarks({
                 className={
                   isLong && index >= FIRST_ROWS ? "is-extra" : undefined
                 }
-                ref={(node) => {
-                  if (node) rowRefs.current.set(student.id, node);
-                  else rowRefs.current.delete(student.id);
-                }}
+                ref={rowRef(student.id)}
               >
                 <th scope="row" className="xa-name">
                   <div className="ui-person">

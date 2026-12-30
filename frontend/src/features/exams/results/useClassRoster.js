@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import api from "../../../api/axios";
 import { errorMessage } from "./examHelpers";
 
@@ -6,7 +6,6 @@ import { errorMessage } from "./examHelpers";
 function useClassRoster(exam, onError) {
   const [students, setStudents] = useState([]);
   const [rosterExamId, setRosterExamId] = useState("");
-  const [loading, setLoading] = useState(false);
   const examId = exam?.id;
   const subjects = exam?.subjects;
 
@@ -26,27 +25,15 @@ function useClassRoster(exam, onError) {
         if (active) {
           onError(errorMessage(requestError, "Couldn't load the class roster."));
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
   }, [examId, subjects, onError]);
 
-  // Clears the last class before another one is opened.
-  const resetRoster = useCallback((nextExam) => {
-    setStudents([]);
-    setRosterExamId("");
-    setLoading(Boolean(nextExam.subjects.length));
-  }, []);
-
-  return {
-    roster: rosterExamId === String(examId) ? students : [],
-    rosterLoading: loading,
-    resetRoster,
-  };
+  // The last class stays until the next one has arrived
+  const rosterReady = rosterExamId === String(examId);
+  return { roster: rosterReady ? students : [], rosterReady };
 }
 
 export default useClassRoster;

@@ -88,10 +88,8 @@ function AdminResults() {
     releasedAt: classExam?.released_at,
     onError: setError,
   });
-  const { roster, rosterLoading, resetRoster } = useClassRoster(
-    classExam,
-    setError
-  );
+  const { roster, rosterReady } = useClassRoster(classExam, setError);
+  const resultReady = resultExamId === routeClassExamId;
 
   // Sends addresses that don't match an examination back to one that exists.
   useEffect(() => {
@@ -114,7 +112,6 @@ function AdminResults() {
     navigate(
       `${EXAM_RESULTS_PATH}/${selectedGroup.exams[0].id}/classes/${exam.id}`
     );
-    resetRoster(exam);
     setStudentSearch("");
     setError("");
   };
@@ -295,15 +292,15 @@ function AdminResults() {
   } else if (screen === "class" && classExam) {
     content = (
       <AdminClassResults
+        key={classExam.id}
         exam={classExam}
-        result={resultExamId === routeClassExamId ? result : null}
+        marks={resultReady ? result.marks : []}
         roster={roster}
-        rosterLoading={rosterLoading}
+        loading={!error && !(resultReady && rosterReady)}
         busy={busy}
         studentSearch={studentSearch}
         onStudentSearchChange={setStudentSearch}
-        onBackToList={openList}
-        onBackToExam={() => openGroup(selectedGroup)}
+        onBack={() => openGroup(selectedGroup)}
         onRelease={() => openReleaseDialog("release-class")}
       />
     );

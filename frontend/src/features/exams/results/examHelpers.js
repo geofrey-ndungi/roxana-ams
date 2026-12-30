@@ -3,13 +3,13 @@ export const EXAM_RESULTS_PATH = "/examinations/results";
 export const errorMessage = (error, fallback) =>
   error.response?.data?.detail || fallback;
 
-export const formatExamDate = (value) => {
+export const formatExamDate = (value, month = "short") => {
   if (!value) return "–";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "–";
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
-    month: "short",
+    month,
     year: "numeric",
   }).format(date);
 };
