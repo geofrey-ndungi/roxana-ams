@@ -119,7 +119,6 @@
   scroll-padding: 16px;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: none;
   -webkit-mask-image: linear-gradient(
     transparent,
@@ -764,6 +763,11 @@
     transform: translateX(-100%);
     visibility: hidden;
     transition: transform 240ms var(--ease-drawer), visibility 240ms;
+  }
+
+  /* The page behind the open drawer stays still */
+  .sidebar-nav {
+    overscroll-behavior: contain;
   }
 
   .sidebar.mobile-open {

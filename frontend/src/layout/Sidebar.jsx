@@ -50,6 +50,8 @@ const themes = [
 
 const COLLAPSED_KEY = "roxana-sidebar-collapsed";
 const TOOLTIP_DELAY = 250;
+// Pixels the mouse has to travel to count as moved, and not just shaken
+const MOVED = 12;
 
 function Sidebar({
   user,
@@ -78,6 +80,7 @@ function Sidebar({
   const [tooltip, setTooltip] = useState({ label: "", top: 0, open: false });
   const tooltipTimer = useRef(null);
   const navRef = useRef(null);
+  const pressedAt = useRef(null);
   const indicatorRef = useRef(null);
   const menuButtonRef = useRef(null);
 
@@ -129,6 +132,22 @@ function Sidebar({
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [mobileOpen]);
+
+  // After a link is pressed, the mouse is still over the sidebar, but scrolling
+  // is meant for the page that opened. So the links hold still until it moves.
+  const holdStill = (event) => {
+    if (!event.target.closest("a")) return;
+    pressedAt.current = { x: event.clientX, y: event.clientY };
+    navRef.current.style.overflowY = "hidden";
+  };
+
+  const letScroll = ({ clientX, clientY }) => {
+    const pressed = pressedAt.current;
+    if (!pressed) return;
+    if (Math.hypot(clientX - pressed.x, clientY - pressed.y) < MOVED) return;
+    pressedAt.current = null;
+    navRef.current.style.overflowY = "";
+  };
 
   const hideTooltip = () => {
     clearTimeout(tooltipTimer.current);
@@ -404,7 +423,14 @@ function Sidebar({
           </button>
         </div>
 
-        <nav className="sidebar-nav" ref={navRef} onScroll={hideTooltip}>
+        <nav
+          className="sidebar-nav"
+          ref={navRef}
+          onScroll={hideTooltip}
+          onClick={holdStill}
+          onPointerMove={letScroll}
+          onPointerLeave={letScroll}
+        >
           <span
             className="nav-indicator"
             ref={indicatorRef}

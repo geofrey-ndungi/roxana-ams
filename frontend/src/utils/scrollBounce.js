@@ -29,7 +29,10 @@ function findScroller(target, delta) {
       const style = getComputedStyle(box);
       const scrolls = style.overflowY === "auto" || style.overflowY === "scroll";
       const keepsScroll = style.overscrollBehaviorY !== "auto";
-      if (scrolls && (keepsScroll || canScroll(box, delta))) return box;
+      if (scrolls && (keepsScroll || canScroll(box, delta))) {
+        // The sidebar scrolls when it has to, but it never bounces.
+        return box.matches(".sidebar-nav") ? null : box;
+      }
     }
     // The page behind an open window stays still.
     if (box.matches("dialog, [popover]")) return null;
