@@ -762,6 +762,7 @@ def _student_exam_history(student):
             examination.id,
             {
                 "id": examination.id,
+                "enrollment": mark.enrollment_id,
                 "title": examination.title,
                 "term_label": (
                     f"{examination.term.get_name_display()} "
@@ -848,6 +849,25 @@ def _student_exam_history(student):
         record.pop("_sort_key")
         history.append(record)
     return history
+
+
+def student_exam_results(student):
+    """The mean and level of each released exam a student sat, newest first."""
+    results = []
+    for exam in reversed(_student_exam_history(student)):
+        mean = Decimal(exam["student_average_percentage"])
+        level, _ = grade_for_percentage(exam["class_name"], mean)
+        results.append(
+            {
+                "id": exam["id"],
+                "enrollment": exam["enrollment"],
+                "title": exam["title"],
+                "term_label": exam["term_label"],
+                "mean": float(mean),
+                "level": level,
+            }
+        )
+    return results
 
 
 class ExaminationResultsView(APIView):

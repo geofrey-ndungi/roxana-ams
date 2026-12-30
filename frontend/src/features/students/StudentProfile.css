@@ -1,36 +1,267 @@
-.sp-half {
-  flex: 1 1 320px;
+/* One student's page, for the admin */
+
+.st-head {
+  margin: 10px 0 26px;
 }
 
-.sp-missing {
+.st-head .avatar {
+  --size: 88px;
+  font-size: 26px;
+}
+
+.st-column {
+  display: flex;
+  flex: 2 1 320px;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.st-column.is-wide {
+  flex: 3 1 440px;
+}
+
+/* The last card of the shorter side fills up the space that is left */
+.st-last {
+  flex: 1 0 auto;
+}
+
+.st-missing {
   color: var(--soft);
   font-weight: 400;
 }
 
-.sp-attendance {
+.st-heading {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.sp-attendance .attendance-ring {
-  flex: 1;
+.st-heading > span,
+.st-heading > a {
+  font-size: 15px;
+  letter-spacing: 0;
 }
 
-.sp-guardian {
+.st-heading > a {
+  margin-block: -12px;
+  padding-block: 12px;
+  font-weight: 500;
+}
+
+/* Attendance: one bar for all the days, then the number of each */
+
+.st-rate {
+  margin: 12px 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 40px;
+}
+
+.st-bar {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.st-bar span {
+  flex: 0 1 0;
+  min-width: 4px;
+  border-radius: 2px;
+}
+
+.st-bar .is-present {
+  background: var(--green);
+}
+
+.st-bar .is-absent {
+  background: var(--red);
+}
+
+.st-bar .is-late {
+  background: var(--orange);
+}
+
+.st-bar .is-excused {
+  background: var(--cyan);
+}
+
+.st-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin: 18px 0 12px;
+}
+
+.st-counts > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.st-counts dt {
+  color: var(--soft);
+}
+
+.st-counts dd {
+  margin: 0;
+  color: var(--soft);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.st-counts .is-present {
+  color: var(--success);
+}
+
+.st-counts .is-absent {
+  color: var(--danger);
+}
+
+.st-counts .is-late {
+  color: var(--waiting);
+}
+
+.st-counts .is-excused {
+  color: var(--blue);
+}
+
+/* Guardian */
+
+.st-guardian + .st-guardian {
+  margin-top: 8px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.st-guardian-name {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   min-height: 64px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.sp-guardian p {
+.st-guardian-name .avatar {
+  --size: 40px;
+}
+
+.st-guardian-name > div {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.sp-guardian b {
+.st-guardian-name strong,
+.st-guardian-name div > span {
   display: block;
-  font-weight: 500;
 }
 
-.sp-contact {
+.st-guardian-name strong {
+  font-weight: 600;
+}
+
+.st-guardian-name div > span {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Exam results */
+
+.st-exams {
+  table-layout: fixed;
+}
+
+.st-exams th,
+.st-exams td {
+  height: 50px;
+  overflow-wrap: anywhere;
+}
+
+.st-exams b {
+  font-weight: 600;
+}
+
+.st-exams th:nth-child(1) {
+  width: 34%;
+}
+
+.st-exams th:nth-child(4) {
+  width: 14%;
+}
+
+/* The edit window */
+
+.es-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.es-fields > .is-full {
+  grid-column: 1 / -1;
+}
+
+.es-birth {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 76px;
+  gap: 8px;
+}
+
+.es-gender button {
+  height: 40px;
+}
+
+.es-group {
   display: flex;
-  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 12px 0 4px;
+}
+
+.es-group h3 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.es-group .ui-link,
+.es-add {
+  min-height: 44px;
+}
+
+.es-group .ui-link {
+  color: var(--danger);
+}
+
+.es-add {
+  margin-top: 8px;
+}
+
+@media (max-width: 560px) {
+  .st-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .st-exams th:nth-child(1) {
+    width: 37%;
+  }
+
+  .st-exams th:nth-child(4) {
+    width: 15%;
+  }
+
+  .st-exams thead th {
+    height: 44px;
+    white-space: normal;
+  }
+
+  .es-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

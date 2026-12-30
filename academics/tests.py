@@ -251,6 +251,119 @@ class StudentDirectoryTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
+    def test_admin_profile_lists_released_exams_newest_first(self):
+        term = Term.objects.create(
+            academic_year=self.year,
+            name=Term.TermName.TERM_1,
+            start_date=date(2026, 1, 5),
+            end_date=date(2026, 4, 3),
+        )
+        subjects = [
+            Subject.objects.create(name=name, code=name[:3].upper())
+            for name in ("Mathematics", "Science")
+        ]
+        for title, scores, released in (
+            ("Opener", (60, 71), True),
+            ("Final", (80, 81), True),
+            ("Secret", (10, 10), False),
+        ):
+            exam = Examination.objects.create(
+                title=title,
+                term=term,
+                school_class=self.school_class,
+                created_by=self.admin,
+                released_at=timezone.now() if released else None,
+            )
+            for subject, score in zip(subjects, scores):
+                paper = ExaminationSubject.objects.create(
+                    examination=exam, subject=subject, teacher=self.teacher
+                )
+                ExaminationMark.objects.create(
+                    examination_subject=paper, enrollment=self.enrollment, score=score
+                )
+        self.client.force_authenticate(self.admin)
+
+        data = self.client.get(f"/api/students/{self.student.id}/profile/").data
+
+        self.assertEqual(
+            [(exam["title"], exam["mean"], exam["level"]) for exam in data["exams"]],
+            [("Final", 80.5, "EE"), ("Opener", 65.5, "ME")],
+        )
+        self.assertEqual(data["exams"][0]["enrollment"], self.enrollment.id)
+        self.assertEqual(data["school_class_id"], self.school_class.id)
+
+    def test_admin_can_edit_a_student_and_their_guardians(self):
+        Guardian.objects.create(
+            student=self.student, name="Old", relationship="Parent", phone_number="0711111111"
+        )
+        self.client.force_authenticate(self.admin)
+        url = f"/api/students/{self.student.id}/profile/"
+
+        response = self.client.patch(
+            url,
+            {
+                "first_name": "Alexa",
+                "admission_number": "adm-100",
+                "date_of_birth": "2014-03-14",
+                "role": "ADMIN",
+                "username": "hacked",
+                "school_class": 999,
+                "guardians": [
+                    {"name": "New", "relationship": "Mother", "phone_number": "0722222222"}
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["full_name"], "Alexa Student")
+        self.assertEqual([row["name"] for row in response.data["guardians"]], ["New"])
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.date_of_birth, date(2014, 3, 14))
+        self.assertEqual(self.student.role, "STUDENT")
+        self.assertEqual(self.student.username, "directory-student")
+
+        # Guardians that aren't mentioned stay as they are
+        self.client.patch(url, {"residence": "Nairobi"}, format="json")
+        self.assertEqual(self.student.guardians.get().name, "New")
+
+    def test_wrong_student_details_are_refused_and_nothing_is_saved(self):
+        User.objects.create_user(
+            username="other", role="STUDENT", admission_number="ADM-200"
+        )
+        Guardian.objects.create(
+            student=self.student, name="Old", relationship="Parent", phone_number="0711111111"
+        )
+        self.client.force_authenticate(self.admin)
+
+        for field, value in (
+            ("first_name", ""),
+            ("admission_number", "adm-200"),
+            ("date_of_birth", "2090-01-01"),
+            ("phone_number", "hello"),
+            ("guardians", [{"name": "No phone", "relationship": "Mother"}]),
+        ):
+            with self.subTest(field=field):
+                response = self.client.patch(
+                    f"/api/students/{self.student.id}/profile/",
+                    {"residence": "Changed", field: value},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(list(response.data), [field])
+
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.residence, "")
+        self.assertEqual(self.student.guardians.get().name, "Old")
+
+    def test_only_admins_can_edit_a_student(self):
+        for user in (self.teacher, self.student):
+            self.client.force_authenticate(user)
+            response = self.client.patch(
+                f"/api/students/{self.student.id}/profile/", {"first_name": "X"}, format="json"
+            )
+            self.assertEqual(response.status_code, 403)
+
 
 class AddStudentTests(TestCase):
     def setUp(self):

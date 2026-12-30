@@ -5,6 +5,7 @@ import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import ProtectedRoute from "./layout/ProtectedRoute";
 import Attendance from "./features/attendance/Attendance";
 import StudentProfile from "./features/students/StudentProfile";
+import MyProfile from "./features/students/MyProfile";
 import AppLayout from "./layout/AppLayout";
 import IdleWarning from "./layout/IdleWarning";
 import RoleHome from "./layout/RoleHome";
@@ -84,7 +85,7 @@ function App() {
           <Route path="classes/:id" element={<ClassProfile />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/attendance" element={<Attendance />} />
-          <Route path="/profile" element={<StudentProfile />} />
+          <Route path="/profile" element={<MyProfile />} />
           <Route path="/my-attendance" element={<MyAttendance />} />
           <Route path="/timetable" element={<TimetableHome />} />
           <Route path="/examinations/results" element={<Examinations />} />

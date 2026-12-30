@@ -2,6 +2,7 @@ import re
 
 from rest_framework import serializers
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 from accounts.models import Guardian, User
 from .models import AcademicYear, Term, SchoolClass, Subject, Enrollment, Attendance, Period, Lesson
@@ -145,7 +146,10 @@ class NewStudentSerializer(serializers.ModelSerializer):
         ]
 
     def validate_admission_number(self, value):
-        if User.objects.filter(admission_number__iexact=value).exists():
+        others = User.objects.filter(admission_number__iexact=value)
+        if self.instance:
+            others = others.exclude(pk=self.instance.pk)
+        if value and others.exists():
             raise serializers.ValidationError(
                 "Another student already has this admission number."
             )
@@ -177,3 +181,30 @@ class NewStudentSerializer(serializers.ModelSerializer):
                 {"academic_year": "Choose the year for this class."}
             )
         return attrs
+
+
+class EditStudentSerializer(NewStudentSerializer):
+    """What an administrator can change on a student's page. The class isn't here,
+    because attendance and marks belong to it."""
+
+    admission_number = serializers.CharField(max_length=20, allow_null=True)
+    school_class = None
+    academic_year = None
+
+    class Meta:
+        model = User
+        fields = [
+            "first_name", "last_name", "admission_number", "gender",
+            "date_of_birth", "phone_number", "residence", "guardians",
+        ]
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        guardians = validated_data.pop("guardians", None)
+        student = super().update(instance, validated_data)
+        if guardians is not None:
+            student.guardians.all().delete()
+            Guardian.objects.bulk_create(
+                Guardian(student=student, **guardian) for guardian in guardians
+            )
+        return student

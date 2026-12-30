@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, Mail, Phone } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
+import ContactRow from "../../components/ContactRow";
 import PageSkeleton from "../../components/PageSkeleton";
 import { subjectColor } from "../timetable/timetable";
 import EditTeacherDialog from "./EditTeacherDialog";
@@ -21,22 +22,6 @@ const groupByClass = (assignments) => {
     a.name.localeCompare(b.name, undefined, { numeric: true }),
   );
 };
-
-// A way to reach the teacher. Without a value there is nothing to open.
-function ContactRow({ label, value, scheme, Icon }) {
-  const Row = value ? "a" : "div";
-  return (
-    <li>
-      <Row className="tp-way" href={value ? `${scheme}${value}` : undefined}>
-        <Icon strokeWidth={1.8} aria-hidden="true" />
-        <div>
-          <span>{label}</span>
-          <strong>{value || "Not given"}</strong>
-        </div>
-      </Row>
-    </li>
-  );
-}
 
 function TeacherProfile() {
   const { user } = useOutletContext();
@@ -129,19 +114,9 @@ function TeacherProfile() {
       <div className="ui-row tp-columns">
         <section className="ui-card has-rows tp-contact">
           <h2 className="ui-heading">Contact</h2>
-          <ul className="tp-list">
-            <ContactRow
-              label="Phone"
-              value={teacher.phone_number}
-              scheme="tel:"
-              Icon={Phone}
-            />
-            <ContactRow
-              label="Email"
-              value={teacher.email}
-              scheme="mailto:"
-              Icon={Mail}
-            />
+          <ul className="contact-rows">
+            <ContactRow way="phone" value={teacher.phone_number} />
+            <ContactRow way="email" value={teacher.email} />
           </ul>
         </section>
 

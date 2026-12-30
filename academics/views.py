@@ -8,7 +8,9 @@ from .serializers import (AcademicYearSerializer,
                           AttendanceSerializer,
                           PeriodSerializer, LessonSerializer,
                           NewStudentSerializer,
+                          EditStudentSerializer,
                           EditTeacherSerializer)
+from .examination_views import student_exam_results
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
 from django.db.models import Count, F, Prefetch
 from rest_framework.views import APIView
@@ -536,6 +538,7 @@ def student_profile_data(request, student):
         "full_name": student.get_full_name() or student.username,
         "photo": photo_url,
         "school_class": enrollment.school_class.name if enrollment else None,
+        "school_class_id": enrollment.school_class_id if enrollment else None,
         "academic_year": enrollment.academic_year.year if enrollment else None,
         "admission_number": student.admission_number,
         "gender": student.get_gender_display() if student.gender else None,
@@ -554,9 +557,15 @@ class MyProfileView(APIView):
 
 
 class AdminStudentProfileView(APIView):
-    """Student profile details, available only to administrators."""
+    """An administrator-facing student profile, which they can also edit."""
 
     def get(self, request, pk):
+        return self.answer(request, pk)
+
+    def patch(self, request, pk):
+        return self.answer(request, pk, changes=request.data)
+
+    def answer(self, request, pk, changes=None):
         if request.user.role != "ADMIN":
             return Response(
                 {"detail": "Only administrators can view student profiles."},
@@ -564,7 +573,25 @@ class AdminStudentProfileView(APIView):
             )
 
         student = get_object_or_404(User, pk=pk, role="STUDENT", is_active=True)
-        return Response(student_profile_data(request, student))
+        if changes is not None:
+            serializer = EditStudentSerializer(student, data=changes, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
+        year = current_academic_year(timezone.localdate())
+        data = student_profile_data(request, student)
+        data.update(
+            {
+                "first_name": student.first_name,
+                "last_name": student.last_name,
+                "phone_number": student.phone_number,
+                "gender_code": student.gender,
+                # False for someone who hasn't been enrolled this year yet
+                "is_current_class": bool(year) and data["academic_year"] == year.year,
+                "exams": student_exam_results(student),
+            }
+        )
+        return Response(data)
 
 
 class StudentDirectoryView(APIView):

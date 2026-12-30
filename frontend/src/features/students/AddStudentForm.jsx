@@ -7,33 +7,14 @@ import Segments from "../../components/Segments";
 import {
   EMPTY_GUARDIAN,
   EMPTY_STUDENT,
+  GENDERS,
+  MONTHS,
+  RELATIONSHIPS,
   birthDate,
   findMissing,
   readErrors,
   toFormData,
 } from "./newStudent";
-
-const GENDERS = [
-  { value: "MALE", label: "Boy" },
-  { value: "FEMALE", label: "Girl" },
-];
-
-const MONTHS = Array.from({ length: 12 }, (_, index) => ({
-  value: String(index + 1),
-  label: new Date(Date.UTC(2024, index, 1)).toLocaleDateString("en-GB", {
-    month: "long",
-    timeZone: "UTC",
-  }),
-}));
-
-const RELATIONSHIPS = [
-  "Mother",
-  "Father",
-  "Grandparent",
-  "Aunt or uncle",
-  "Brother or sister",
-  "Other",
-].map((name) => ({ value: name, label: name }));
 
 // One line of a card: the name on the left, what you fill in on the right.
 // "error" is a message, or true when the field is only missing.
