@@ -140,6 +140,11 @@
   overflow-wrap: anywhere;
 }
 
+.as-note {
+  margin-top: 4px;
+  font-weight: 500;
+}
+
 .as-login {
   width: min(400px, 100%);
   margin: 24px 0 14px;

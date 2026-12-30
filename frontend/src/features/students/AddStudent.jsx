@@ -8,7 +8,7 @@ import AddStudentForm from "./AddStudentForm";
 import "./AddStudent.css";
 
 // What the office gives to the student. The server can't show the password again.
-function NewStudent({ student, onAddAnother }) {
+function NewStudent({ student, note, onAddAnother }) {
   return (
     <section className="ui-card as-done" role="status">
       <Avatar name={student.name} photo={student.photo} size="large" />
@@ -18,6 +18,7 @@ function NewStudent({ student, onAddAnother }) {
           ? `${student.class_name}, ${student.academic_year}`
           : "Not in a class yet"}
       </p>
+      {note && <p className="as-note">{note}</p>}
       <dl className="ui-facts as-login">
         <div>
           <dt>Username</dt>
@@ -91,7 +92,13 @@ function AddStudent() {
       </div>
     );
   } else if (created) {
-    content = <NewStudent student={created} onAddAnother={() => setCreated(null)} />;
+    content = (
+      <NewStudent
+        student={created}
+        note={options.years.find(({ value }) => value === chosen.yearId)?.note}
+        onAddAnother={() => setCreated(null)}
+      />
+    );
   } else if (showsForm) {
     content = (
       <AddStudentForm

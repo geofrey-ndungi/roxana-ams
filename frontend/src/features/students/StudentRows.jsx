@@ -8,7 +8,8 @@ import "./StudentRows.css";
 
 // One line of a card: the name on the left, what you fill in on the right.
 // "error" is a message, or true when the field is only missing.
-function Row({ label, htmlFor, error, errorId, children }) {
+// "note" is something to know about what was chosen.
+function Row({ label, htmlFor, error, errorId, note, children }) {
   return (
     <div className={`ns-row ${error ? "is-bad" : ""}`}>
       <div className="ns-line">
@@ -18,6 +19,11 @@ function Row({ label, htmlFor, error, errorId, children }) {
       {typeof error === "string" && (
         <p className="ui-error" id={errorId}>
           {error}
+        </p>
+      )}
+      {note && (
+        <p className="ns-note" role="status">
+          {note}
         </p>
       )}
     </div>
@@ -129,7 +135,11 @@ export function StudentRows({
         />
       </Row>
       {years.length > 1 && (
-        <Row label="Year" htmlFor={yearFieldId}>
+        <Row
+          label="Year"
+          htmlFor={yearFieldId}
+          note={years.find(({ value }) => value === student.yearId)?.note}
+        >
           <CustomDropdown
             id={yearFieldId}
             label="Year"
