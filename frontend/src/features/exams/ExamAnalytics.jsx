@@ -513,10 +513,9 @@ function ExamAnalytics() {
 
   // While another exam loads, the last one stays on screen, dimmed.
   const isStale = analyticsExamId !== examinationId;
-  const openStudent =
-    studentId && !isStale
-      ? analytics?.students.find((student) => String(student.id) === studentId)
-      : null;
+  const openStudent = studentId && analytics?.subjects.length
+    ? analytics.students.find((student) => String(student.id) === studentId)
+    : null;
   const openStudentId = openStudent?.id;
 
   // Coming back from a student returns to their row.
@@ -555,16 +554,20 @@ function ExamAnalytics() {
     return (
       <div className="ui-page xa-page">
         <ExamStudentReport
-          key={`${examinationId}-${openStudent.id}`}
+          key={openStudent.id}
           student={openStudent}
           analytics={analytics}
-          examId={examinationId}
-          examLabel={examName(exam.title, exam.term_label)}
+          exam={exam}
+          shownExamId={analyticsExamId}
+          examinations={examinations}
           position={{
             rank: positions.get(openStudent.id),
             outOf: ranked.length,
           }}
           missing={missing}
+          onExamChange={(id) =>
+            setParams({ exam: String(id), student: studentId })
+          }
           onBack={() => setParams({ exam: examinationId })}
         />
       </div>
