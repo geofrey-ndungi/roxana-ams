@@ -103,6 +103,20 @@ class GuardianSerializer(serializers.ModelSerializer):
         return check_phone(value)
 
 
+class EditTeacherSerializer(serializers.ModelSerializer):
+    """What an administrator can change on a teacher's page."""
+
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "phone_number", "email"]
+
+    def validate_phone_number(self, value):
+        return check_phone(value)
+
+
 class NewStudentSerializer(serializers.ModelSerializer):
     """Checks the "Add student" form. The view does the saving."""
 

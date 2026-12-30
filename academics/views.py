@@ -7,7 +7,8 @@ from .serializers import (AcademicYearSerializer,
                           SchoolClassSerializer,
                           AttendanceSerializer,
                           PeriodSerializer, LessonSerializer,
-                          NewStudentSerializer)
+                          NewStudentSerializer,
+                          EditTeacherSerializer)
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
 from django.db.models import Count, F, Prefetch
 from rest_framework.views import APIView
@@ -1175,9 +1176,15 @@ class TeacherListView(APIView):
 
 
 class TeacherDetailView(APIView):
-    """An administrator-facing teacher profile."""
+    """An administrator-facing teacher profile, which they can also edit."""
 
     def get(self, request, pk):
+        return self.answer(request, pk)
+
+    def patch(self, request, pk):
+        return self.answer(request, pk, changes=request.data)
+
+    def answer(self, request, pk, changes=None):
         if request.user.role != "ADMIN":
             return Response(
                 {"detail": "Only administrators can view teacher profiles."},
@@ -1193,20 +1200,32 @@ class TeacherDetailView(APIView):
         except User.DoesNotExist:
             return Response({"detail": "Teacher not found."}, status=404)
 
+        if changes is not None:
+            serializer = EditTeacherSerializer(teacher, data=changes, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
         class_teacher_classes = list(
             teacher.classes_taught.order_by("name").values_list("name", flat=True)
         )
         teaching_assignments = list(
             Lesson.objects.filter(teacher=teacher)
-            .values_list("school_class__name", "subject__name")
+            .values(
+                "subject_id",
+                class_id=F("school_class_id"),
+                class_name=F("school_class__name"),
+                subject_name=F("subject__name"),
+            )
             .distinct()
-            .order_by("school_class__name", "subject__name")
+            .order_by("class_name", "subject_name")
         )
 
         return Response(
             {
                 "id": teacher.pk,
                 "name": teacher.get_full_name() or teacher.username,
+                "first_name": teacher.first_name,
+                "last_name": teacher.last_name,
                 "username": teacher.username,
                 "email": teacher.email,
                 "phone_number": teacher.phone_number,
@@ -1220,10 +1239,7 @@ class TeacherDetailView(APIView):
                 ),
                 "class_teacher_classes": class_teacher_classes,
                 "is_class_teacher": bool(class_teacher_classes),
-                "teaching_assignments": [
-                    {"class_name": class_name, "subject_name": subject_name}
-                    for class_name, subject_name in teaching_assignments
-                ],
+                "teaching_assignments": teaching_assignments,
             }
         )
 

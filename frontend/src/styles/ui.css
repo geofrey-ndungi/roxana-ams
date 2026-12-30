@@ -56,6 +56,32 @@
   overflow-wrap: anywhere;
 }
 
+/* Pages about one teacher or class: smaller titles, so the facts stand out */
+.ui-page.is-compact .ui-title {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.ui-page.is-compact .ui-sub {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.ui-page.is-compact .ui-heading {
+  font-size: 17px;
+  line-height: 22px;
+}
+
+/* "‹ Teachers", back to the list */
+.ui-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-left: -6px;
+}
+
 /* The small line above a title */
 .ui-kicker {
   color: var(--soft);

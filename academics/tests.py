@@ -537,6 +537,93 @@ class TeacherDirectoryTests(TestCase):
         self.assertEqual(list_response.status_code, 403)
         self.assertEqual(profile_response.status_code, 403)
 
+    def test_profile_lists_each_subject_once_with_its_class(self):
+        year = AcademicYear.objects.create(
+            year=2026, start_date=date(2026, 1, 1), end_date=date(2026, 12, 31)
+        )
+        term = Term.objects.create(
+            academic_year=year,
+            name="TERM_1",
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 4, 1),
+        )
+        period = Period.objects.create(
+            name="Period 1", start_time=time(8, 0), end_time=time(8, 35)
+        )
+        subject = Subject.objects.create(name="English")
+        for day in (1, 2):
+            Lesson.objects.create(
+                term=term,
+                school_class=self.school_class,
+                day=day,
+                period=period,
+                subject=subject,
+                teacher=self.teacher,
+            )
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.get(f"/api/teachers/{self.teacher.id}/")
+
+        self.assertEqual(
+            response.data["teaching_assignments"],
+            [
+                {
+                    "class_id": self.school_class.id,
+                    "class_name": "Grade 5 East",
+                    "subject_id": subject.id,
+                    "subject_name": "English",
+                }
+            ],
+        )
+
+    def test_admin_can_edit_a_teacher_but_not_their_role(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f"/api/teachers/{self.teacher.id}/",
+            {
+                "first_name": "Morgana",
+                "last_name": "Teacher",
+                "phone_number": "",
+                "email": "new@example.com",
+                "role": "ADMIN",
+                "username": "changed",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["name"], "Morgana Teacher")
+        self.teacher.refresh_from_db()
+        self.assertEqual(self.teacher.email, "new@example.com")
+        self.assertEqual(self.teacher.phone_number, "")
+        self.assertEqual(self.teacher.role, "TEACHER")
+        self.assertEqual(self.teacher.username, "teacher-directory-teacher")
+
+    def test_wrong_teacher_details_are_refused(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f"/api/teachers/{self.teacher.id}/",
+            {"first_name": " ", "phone_number": "abc", "email": "nope"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(set(response.data), {"first_name", "phone_number", "email"})
+        self.teacher.refresh_from_db()
+        self.assertEqual(self.teacher.first_name, "Morgan")
+
+    def test_only_admins_edit_and_only_teachers_are_edited(self):
+        changes = {"first_name": "Changed"}
+        self.client.force_authenticate(self.teacher)
+        own = self.client.patch(f"/api/teachers/{self.teacher.id}/", changes, format="json")
+        self.client.force_authenticate(self.admin)
+        admin = self.client.patch(f"/api/teachers/{self.admin.id}/", changes, format="json")
+
+        self.assertEqual(own.status_code, 403)
+        self.assertEqual(admin.status_code, 404)
+
 
 class ExaminationReleaseWorkflowTests(TestCase):
     def setUp(self):
