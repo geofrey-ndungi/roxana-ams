@@ -194,55 +194,6 @@
   width: 14%;
 }
 
-/* The edit window */
-
-.es-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.es-fields > .is-full {
-  grid-column: 1 / -1;
-}
-
-.es-birth {
-  display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) 76px;
-  gap: 8px;
-}
-
-.es-gender button {
-  height: 40px;
-}
-
-.es-group {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  margin: 12px 0 4px;
-}
-
-.es-group h3 {
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 22px;
-}
-
-.es-group .ui-link,
-.es-add {
-  min-height: 44px;
-}
-
-.es-group .ui-link {
-  color: var(--danger);
-}
-
-.es-add {
-  margin-top: 8px;
-}
-
 @media (max-width: 560px) {
   .st-counts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -259,9 +210,5 @@
   .st-exams thead th {
     height: 44px;
     white-space: normal;
-  }
-
-  .es-fields {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

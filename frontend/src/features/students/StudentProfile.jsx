@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, SquarePen } from "lucide-react";
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
@@ -209,10 +209,11 @@ function StudentProfile() {
         </div>
         <button
           type="button"
-          className="ui-button is-primary"
+          className="ui-button is-white"
           onClick={() => setEditing(true)}
         >
-          Edit
+          <SquarePen size={20} strokeWidth={1.8} aria-hidden="true" />
+          Edit student
         </button>
       </header>
 

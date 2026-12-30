@@ -46,7 +46,7 @@ const TEXT_FIELDS = [
   "residence",
   "phone_number",
 ];
-const REQUIRED = ["first_name", "last_name", "gender", "classId", "admission_number"];
+export const REQUIRED = ["first_name", "last_name", "gender", "classId", "admission_number"];
 
 const GUARDIAN_FIELDS = Object.keys(EMPTY_GUARDIAN);
 const GUARDIAN_REQUIRED = ["name", "relationship", "phone_number"];
@@ -69,8 +69,8 @@ export const birthDate = ({ day, month, year }) => {
 const emptyFields = (values, fields) => fields.filter((field) => !values[field].trim());
 
 // The required fields that are still empty, with those of each guardian
-export const findMissing = (student) => {
-  const fields = emptyFields(student, REQUIRED);
+export const findMissing = (student, required = REQUIRED) => {
+  const fields = emptyFields(student, required);
   const guardians = Object.fromEntries(
     student.guardians.map((guardian) => [
       guardian.key,
@@ -81,18 +81,15 @@ export const findMissing = (student) => {
   return { fields, guardians, count };
 };
 
-// A photo can't travel inside JSON, so everything goes as a form.
-export const toFormData = (student, yearId) => {
+// A photo can't travel inside JSON, so everything goes as a form. Empty fields
+// are sent too, because on "Edit student" that means the old value was removed.
+export const toFormData = (student) => {
   const data = new FormData();
-  TEXT_FIELDS.forEach((field) => {
-    const value = student[field].trim();
-    if (value) data.append(field, value);
-  });
-  const birth = birthDate(student.birth);
-  if (birth) data.append("date_of_birth", birth);
-  if (student.photo) data.append("photo", student.photo);
-  data.append("school_class", student.classId);
-  data.append("academic_year", yearId);
+  TEXT_FIELDS.forEach((field) => data.append(field, student[field].trim()));
+  data.append("date_of_birth", birthDate(student.birth) || "");
+  // A file is a new photo, null removes it, and undefined leaves it alone
+  if (student.photo !== undefined) data.append("photo", student.photo ?? "");
+  if (student.classId) data.append("school_class", student.classId);
   const guardians = student.guardians.map((guardian) =>
     Object.fromEntries(GUARDIAN_FIELDS.map((field) => [field, guardian[field].trim()])),
   );

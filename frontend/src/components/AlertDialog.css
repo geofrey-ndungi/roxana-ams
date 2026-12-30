@@ -1,36 +1,35 @@
 /* Looks like an alert on an iPhone: two plain buttons split by thin lines */
-.dialog.idle-warning {
+.dialog.alert {
   width: min(310px, calc(100vw - 32px));
   border-radius: calc(22px * var(--corner));
   background: var(--menu);
   font-variant-numeric: tabular-nums; /* so the text doesn't shake as it counts */
+  text-align: center;
   backdrop-filter: blur(30px) saturate(180%);
 }
 
-.idle-warning .dialog-body {
-  padding: 24px 0 0;
+.alert-text {
+  padding: 24px 24px 22px;
 }
 
-.dialog.idle-warning .dialog-head {
-  margin-bottom: 3px;
-  padding: 0 24px;
-}
-
-.dialog.idle-warning h2 {
+.alert-text h2 {
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 24px;
 }
 
-.idle-warning-text {
-  padding: 0 24px;
+.alert-text p {
+  margin-top: 3px;
 }
 
-.dialog.idle-warning .dialog-foot {
-  gap: 0;
-  margin-top: 22px;
+.alert-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   border-top: 1px solid var(--line-strong);
 }
 
-.idle-warning-button {
+.alert-buttons button {
   min-width: 0;
   height: 52px;
   padding: 0 6px;
@@ -43,22 +42,26 @@
   cursor: pointer;
 }
 
-.idle-warning-button + .idle-warning-button {
+.alert-buttons button + button {
   border-left: 1px solid var(--line-strong);
   font-weight: 600;
 }
 
-.idle-warning .idle-warning-button:focus-visible {
+.alert-buttons .is-danger {
+  color: var(--danger);
+}
+
+.alert .alert-buttons button:focus-visible {
   border-radius: 14px;
   outline-offset: -5px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .idle-warning-button:hover {
+  .alert-buttons button:hover {
     background: color-mix(in srgb, var(--ink) 5%, transparent);
   }
 }
 
-.idle-warning-button:active {
+.alert-buttons button:active {
   background: color-mix(in srgb, var(--ink) 10%, transparent);
 }

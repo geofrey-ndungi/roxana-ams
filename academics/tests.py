@@ -307,7 +307,6 @@ class StudentDirectoryTests(TestCase):
                 "date_of_birth": "2014-03-14",
                 "role": "ADMIN",
                 "username": "hacked",
-                "school_class": 999,
                 "guardians": [
                     {"name": "New", "relationship": "Mother", "phone_number": "0722222222"}
                 ],
@@ -326,6 +325,69 @@ class StudentDirectoryTests(TestCase):
         # Guardians that aren't mentioned stay as they are
         self.client.patch(url, {"residence": "Nairobi"}, format="json")
         self.assertEqual(self.student.guardians.get().name, "New")
+
+    def test_changing_the_class_keeps_attendance(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/students/{self.student.id}/profile/"
+        Attendance.objects.create(
+            enrollment=self.enrollment, date=date(2026, 2, 1), status="PRESENT"
+        )
+        other = SchoolClass.objects.create(name="Grade 6")
+
+        response = self.client.patch(url, {"school_class": other.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["school_class"], "Grade 6")
+        self.assertEqual(response.data["attendance"]["PRESENT"], 1)
+        self.assertEqual(self.student.enrollments.count(), 1)
+        self.assertEqual(self.client.patch(url, {"school_class": 999}).status_code, 400)
+
+        # Last year's class is history, so this year gets its own enrollment
+        self.year.year = 2025
+        self.year.start_date, self.year.end_date = date(2025, 1, 1), date(2025, 12, 31)
+        self.year.is_active = False
+        self.year.save()
+        today = timezone.localdate()
+        AcademicYear.objects.create(
+            year=today.year,
+            start_date=date(today.year, 1, 1),
+            end_date=date(today.year, 12, 31),
+            is_active=True,
+        )
+        self.assertTrue(self.client.get(url).data["is_past_class"])
+        response = self.client.patch(url, {"school_class": self.school_class.id})
+        self.assertEqual(response.data["school_class"], "Grade 5 East")
+        self.assertTrue(response.data["is_current_class"])
+        self.assertEqual(self.student.enrollments.count(), 2)
+
+    def test_edit_form_can_empty_fields_and_change_the_photo(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/students/{self.student.id}/profile/"
+        self.student.date_of_birth = date(2014, 3, 14)
+        self.student.save()
+        picture = BytesIO()
+        Image.new("RGB", (4, 4)).save(picture, "PNG")
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media)
+
+        with override_settings(MEDIA_ROOT=media):
+            response = self.client.patch(
+                url,
+                {
+                    "photo": SimpleUploadedFile("a.png", picture.getvalue(), "image/png"),
+                    "date_of_birth": "",
+                    "phone_number": "",
+                    "guardians": json.dumps(
+                        [{"name": "New", "relationship": "Mother", "phone_number": "0722222222"}]
+                    ),
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.data["photo"])
+            self.assertIsNone(response.data["date_of_birth"])
+            self.assertFalse(response.data["phone_number"])
+            self.assertEqual(len(response.data["guardians"]), 1)
+            self.assertIsNone(self.client.patch(url, {"photo": ""}).data["photo"])
 
     def test_wrong_student_details_are_refused_and_nothing_is_saved(self):
         User.objects.create_user(

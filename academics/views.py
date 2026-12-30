@@ -573,12 +573,22 @@ class AdminStudentProfileView(APIView):
             )
 
         student = get_object_or_404(User, pk=pk, role="STUDENT", is_active=True)
+        year = current_academic_year(timezone.localdate())
         if changes is not None:
             serializer = EditStudentSerializer(student, data=changes, partial=True)
             serializer.is_valid(raise_exception=True)
-            serializer.save()
+            # A new class is for this year, or for next year if they are already in it
+            newest = student.enrollments.order_by("-academic_year__year").first()
+            if newest and (year is None or newest.academic_year.year > year.year):
+                class_year = newest.academic_year
+            else:
+                class_year = year
+            if serializer.validated_data.get("school_class") and class_year is None:
+                return Response(
+                    {"school_class": ["Add an academic year first."]}, status=400
+                )
+            serializer.save(academic_year=class_year)
 
-        year = current_academic_year(timezone.localdate())
         data = student_profile_data(request, student)
         data.update(
             {
@@ -588,6 +598,8 @@ class AdminStudentProfileView(APIView):
                 "gender_code": student.gender,
                 # False for someone who hasn't been enrolled this year yet
                 "is_current_class": bool(year) and data["academic_year"] == year.year,
+                "is_past_class": bool(year and data["academic_year"])
+                and data["academic_year"] < year.year,
                 "exams": student_exam_results(student),
             }
         )

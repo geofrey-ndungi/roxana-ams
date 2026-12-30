@@ -1,0 +1,168 @@
+/* The rows of the student forms, inside a form with the class "ns-form" */
+
+.ns-form .ui-link.is-danger {
+  color: var(--danger);
+}
+
+.ns-photo-actions {
+  display: flex;
+  gap: 18px;
+}
+
+.ns-photo-actions .ui-link {
+  min-height: 36px;
+  font-size: 15px;
+}
+
+.ns-row {
+  border-bottom: 1px solid var(--line);
+}
+
+.ns-row:last-child {
+  border-bottom: 0;
+}
+
+.ns-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 54px;
+}
+
+.ns-line > :first-child {
+  flex: none;
+  width: 160px;
+  font-weight: 500;
+}
+
+.ns-line input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.ns-line input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.ns-line .custom-dropdown {
+  flex: 1;
+  width: auto;
+}
+
+.ns-form .ns-line .custom-dropdown-trigger {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* The line under the row turns blue, instead of a ring around the field */
+.ns-form .ns-line :is(input, .custom-dropdown-trigger):focus-visible {
+  outline: 0;
+}
+
+.ns-row:focus-within {
+  border-bottom-color: var(--blue);
+  box-shadow: 0 1px 0 var(--blue);
+}
+
+.ns-gender button {
+  width: 92px;
+  height: 36px;
+  font-size: 15px;
+}
+
+.ns-birth {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ns-birth input:first-child {
+  flex: 0 0 40px;
+}
+
+.ns-birth .custom-dropdown {
+  flex: 0 1 128px;
+}
+
+.ns-birth input:last-child {
+  flex: 0 0 60px;
+}
+
+.is-bad .ns-line > :first-child,
+.is-bad .ns-line input::placeholder,
+.is-bad .ns-line .custom-dropdown-trigger > .is-placeholder {
+  color: var(--danger);
+}
+
+.ns-row > .ui-error {
+  margin: -8px 0 12px 176px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+@media (max-width: 720px) {
+  .ns-line {
+    gap: 12px;
+  }
+
+  .ns-line > :first-child {
+    width: 118px;
+  }
+
+  .ns-row > .ui-error {
+    margin-left: 130px;
+  }
+
+  .ns-birth {
+    gap: 8px;
+  }
+}
+
+/* Small phones: the switch and the whole month name have to fit in the row */
+@media (max-width: 480px) {
+  .ns-form .ns-line {
+    gap: 10px;
+  }
+
+  .ns-form .ns-line > :first-child {
+    width: 110px;
+  }
+
+  .ns-form .ns-row > .ui-error {
+    margin-left: 120px;
+  }
+
+  .ns-gender button {
+    width: 84px;
+  }
+
+  .ns-birth input:first-child {
+    flex-basis: 32px;
+  }
+
+  .ns-birth .custom-dropdown {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ns-birth .custom-dropdown-trigger > svg {
+    display: none;
+  }
+
+  .ns-birth input:last-child {
+    flex-basis: 44px;
+  }
+}

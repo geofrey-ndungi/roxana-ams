@@ -184,27 +184,38 @@ class NewStudentSerializer(serializers.ModelSerializer):
 
 
 class EditStudentSerializer(NewStudentSerializer):
-    """What an administrator can change on a student's page. The class isn't here,
-    because attendance and marks belong to it."""
+    """What an administrator can change on a student's page. The view passes the
+    academic year that a new class is for."""
 
-    admission_number = serializers.CharField(max_length=20, allow_null=True)
-    school_class = None
     academic_year = None
 
     class Meta:
         model = User
         fields = [
             "first_name", "last_name", "admission_number", "gender",
-            "date_of_birth", "phone_number", "residence", "guardians",
+            "date_of_birth", "phone_number", "residence", "photo",
+            "school_class", "guardians",
         ]
+
+    def validate(self, attrs):
+        return attrs
 
     @transaction.atomic
     def update(self, instance, validated_data):
         guardians = validated_data.pop("guardians", None)
+        school_class = validated_data.pop("school_class", None)
+        year = validated_data.pop("academic_year", None)
         student = super().update(instance, validated_data)
         if guardians is not None:
             student.guardians.all().delete()
             Guardian.objects.bulk_create(
                 Guardian(student=student, **guardian) for guardian in guardians
+            )
+        if school_class:
+            # The same enrollment moves, so its attendance and marks come along
+            Enrollment.objects.update_or_create(
+                student=student,
+                academic_year=year,
+                defaults={"school_class": school_class},
             )
         return student
