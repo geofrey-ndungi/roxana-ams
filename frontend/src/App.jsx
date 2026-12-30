@@ -16,6 +16,7 @@ import ExamAnalytics from "./features/exams/ExamAnalytics";
 import NavigationProgress from "./layout/NavigationProgress";
 import Students from "./features/students/Students";
 import AddStudent from "./features/students/AddStudent";
+import EnrollStudents from "./features/students/EnrollStudents";
 import Teachers from "./features/teachers/Teachers";
 import TeacherProfile from "./features/teachers/TeacherProfile";
 import Classes from "./features/classes/Classes";
@@ -64,6 +65,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students" element={<Students />} />
           <Route path="/new-student" element={<AddStudent />} />
+          <Route path="/students/enroll" element={<EnrollStudents />} />
           <Route path="/students/:studentId" element={<StudentProfile />} />
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/teachers/:teacherId" element={<TeacherProfile />} />

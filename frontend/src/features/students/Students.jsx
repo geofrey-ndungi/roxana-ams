@@ -230,6 +230,9 @@ function Students() {
         </div>
         {canOpen && (
           <div className="ui-actions">
+            <Link className="ui-button" to="/students/enroll">
+              Enroll students
+            </Link>
             <Link className="ui-button is-primary" to="/new-student">
               New student
             </Link>
