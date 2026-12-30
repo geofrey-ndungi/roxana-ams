@@ -1,41 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronsUpDown, Share } from "lucide-react";
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
-import Breadcrumbs from "../../components/Breadcrumbs";
-import DayChart from "../../components/DayChart";
-import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
-import Pager from "../../components/Pager";
 import SearchField from "../../components/SearchField";
 import Segments from "../../components/Segments";
-import {
-  downloadCsv,
-  formatMonthDay,
-  formatWeekdayShort,
-  plural,
-} from "../../utils/format";
+import { downloadCsv, formatDate, plural } from "../../utils/format";
+import AttendanceBars from "./AttendanceBars";
+import EditClassDialog from "./EditClassDialog";
 import "./ClassProfile.css";
 
-// Django's own admin site, where classes and teachers are edited for now.
-const ADMIN_URL = `http://${window.location.hostname}:8000/admin/`;
-
 // Below this, a student's attendance is shown in red.
-const LOW_ATTENDANCE = 88;
+const LOW_ATTENDANCE = 75;
+
+// How many students and days to show at first
+const FIRST_STUDENTS = 10;
+const DAYS_SHOWN = 5;
 
 const GENDERS = [
   { value: "all", label: "All" },
   { value: "boys", label: "Boys" },
   { value: "girls", label: "Girls" },
 ];
-
-const STATUS_TONES = {
-  present: "is-green",
-  late: "is-orange",
-  excused: "is-blue",
-  absent: "is-red",
-};
 
 const hasClassTeacher = (schoolClass) =>
   schoolClass.class_teacher !== null && schoolClass.class_teacher !== undefined;
@@ -53,71 +40,76 @@ const genderOf = (student) => {
   return "";
 };
 
-function StudentTable({ students, hasAttendance }) {
+// Pressing the heading goes: lowest first, highest first, back to by name
+const NEXT_ORDER = { none: "ascending", ascending: "descending", descending: "none" };
+const ORDER_ICONS = { none: ChevronsUpDown, ascending: ArrowUp, descending: ArrowDown };
+
+// Students without any attendance yet stay at the end either way
+const sortByRate = (students, order) => {
+  if (order === "none") return students;
+  const direction = order === "ascending" ? 1 : -1;
+  const hasRate = (student) => typeof student.attendance_rate === "number";
+  return [
+    ...students
+      .filter(hasRate)
+      .sort((a, b) => (a.attendance_rate - b.attendance_rate) * direction),
+    ...students.filter((student) => !hasRate(student)),
+  ];
+};
+
+function AttendanceRate({ rate }) {
+  if (typeof rate !== "number") return <span className="ui-soft">–</span>;
   return (
-    <div className="ui-table-wrap">
-      <table className={`ui-table has-links ${hasAttendance ? "cp-table" : ""}`}>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Gender</th>
-            {hasAttendance && (
-              <>
-                <th scope="col">Today</th>
-                <th scope="col" className="is-number">
-                  This term
-                </th>
-              </>
-            )}
-            <th scope="col">
-              <span className="ui-hidden">Open</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {students.map((student) => {
-            const rate = student.attendance_rate;
-            const status = student.today_status;
-            return (
-              <tr key={student.id}>
-                <th scope="row">
-                  <span className="ui-person">
-                    <Avatar name={studentName(student)} photo={student.photo} />
-                    <Link className="ui-open" to={`/students/${student.id}`}>
-                      {studentName(student)}
-                    </Link>
-                  </span>
-                </th>
-                <td>{genderOf(student) || "–"}</td>
-                {hasAttendance && (
-                  <>
-                    <td>
-                      <span
-                        className={`ui-status ${STATUS_TONES[String(status).toLowerCase()] || ""}`}
-                      >
-                        {status || "Not marked"}
-                      </span>
-                    </td>
-                    <td
-                      className={`is-number ${rate < LOW_ATTENDANCE && typeof rate === "number" ? "cp-low" : ""}`}
-                    >
-                      {typeof rate === "number" ? `${rate}%` : "–"}
-                    </td>
-                  </>
-                )}
-                <td className="is-arrow">
-                  <ChevronRight size={16} aria-hidden="true" />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <span className={`cp-rate ${rate < LOW_ATTENDANCE ? "is-low" : ""}`}>
+      <span className="cp-rate-track" aria-hidden="true">
+        <span style={{ width: `${rate}%` }} />
+      </span>
+      <b>{Math.round(rate)}%</b>
+    </span>
   );
 }
 
-const PAGE_SIZES = [10, 25, 50].map((size) => ({ value: size, label: size }));
+function StudentTable({ students, hasAttendance, order, onSort }) {
+  const OrderIcon = ORDER_ICONS[order];
+  return (
+    <table className="ui-table has-links cp-table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Gender</th>
+          {hasAttendance && (
+            <th scope="col" aria-sort={order}>
+              <button type="button" className="cp-sort" onClick={onSort}>
+                Here this term
+                <OrderIcon size={14} aria-hidden="true" />
+              </button>
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {students.map((student) => (
+          <tr key={student.id}>
+            <th scope="row">
+              <span className="ui-person">
+                <Avatar name={studentName(student)} photo={student.photo} />
+                <Link className="ui-open" to={`/students/${student.id}`}>
+                  {studentName(student)}
+                </Link>
+              </span>
+            </th>
+            <td className="ui-soft">{genderOf(student) || "–"}</td>
+            {hasAttendance && (
+              <td>
+                <AttendanceRate rate={student.attendance_rate} />
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 function ClassProfile() {
   const { user } = useOutletContext();
@@ -130,13 +122,14 @@ function ClassProfile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
-  // The extra numbers from /school-classes/<id>/profile/ (attendance, subjects, student rates)
+  // The extra numbers from /school-classes/<id>/profile/ (attendance, subjects)
   const [extras, setExtras] = useState(null);
 
   const [query, setQuery] = useState("");
   const [genderFilter, setGenderFilter] = useState("all");
-  const [pageSize, setPageSize] = useState(10);
-  const [currentPage, setCurrentPage] = useState(0);
+  const [order, setOrder] = useState("none");
+  const [showAll, setShowAll] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   // Loads the same three lists as the Classes page, then picks this class.
   useEffect(() => {
@@ -200,7 +193,7 @@ function ClassProfile() {
   const classStudents = useMemo(() => {
     if (!schoolClass) return [];
 
-    // Add each student's attendance_rate and today_status from the profile call
+    // Add each student's attendance_rate from the profile call
     const stats = new Map(
       (extras?.student_stats || []).map((item) => [String(item.id), item]),
     );
@@ -216,30 +209,29 @@ function ClassProfile() {
 
   const visibleStudents = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
-    return classStudents.filter((student) => {
+    const found = classStudents.filter((student) => {
       const matchesName = !term || studentName(student).toLocaleLowerCase().includes(term);
       const matchesGender =
         genderFilter === "all" ||
         genderOf(student) === (genderFilter === "boys" ? "Boy" : "Girl");
       return matchesName && matchesGender;
     });
-  }, [classStudents, query, genderFilter]);
+    return sortByRate(found, order);
+  }, [classStudents, query, genderFilter, order]);
 
   if (!isAdmin) return <Navigate to="/" replace />;
 
-  const breadcrumbs = (
-    <Breadcrumbs
-      items={[
-        { label: "Classes", to: "/classes" },
-        { label: schoolClass?.name || "Class", current: true },
-      ]}
-    />
+  const backLink = (
+    <Link className="ui-link ui-back" to="/classes">
+      <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+      Classes
+    </Link>
   );
 
   if (loading) {
     return (
-      <div className="ui-page">
-        {breadcrumbs}
+      <div className="ui-page is-compact">
+        {backLink}
         <PageSkeleton label="Loading class" cards={[260, [640, 420]]} />
       </div>
     );
@@ -247,8 +239,8 @@ function ClassProfile() {
 
   if (error || !schoolClass) {
     return (
-      <div className="ui-page">
-        {breadcrumbs}
+      <div className="ui-page is-compact">
+        {backLink}
         <div className="ui-message" role="alert">
           <h2>{error ? "This class didn’t load" : "Class not found"}</h2>
           {error && <p>{error}</p>}
@@ -273,18 +265,12 @@ function ClassProfile() {
   // ----- Extra numbers from /school-classes/<id>/profile/ -----
   // attendance_week: [{ date: "2026-12-18", rate: 91.9 }, ...]  (last 7 days with attendance)
   // subjects:        [{ name: "Mathematics", teacher: "Ian Mwangi" }, ...]
-  const week = extras?.attendance_week || [];
+  const week = (extras?.attendance_week || []).slice(-DAYS_SHOWN);
   const subjects = extras?.subjects || [];
 
-  const pageCount = Math.max(1, Math.ceil(visibleStudents.length / pageSize));
-  const safePage = Math.min(currentPage, pageCount - 1);
-  const pageStudents = visibleStudents.slice(
-    safePage * pageSize,
-    (safePage + 1) * pageSize,
-  );
-
-  const room = typeof schoolClass.room === "string" ? schoolClass.room.trim() : "";
-  const editUrl = `${ADMIN_URL}academics/schoolclass/${schoolClass.id}/change/`;
+  const shownStudents = showAll
+    ? visibleStudents
+    : visibleStudents.slice(0, FIRST_STUDENTS);
 
   const exportList = () => {
     downloadCsv(`${schoolClass.name}-students.csv`, [
@@ -293,9 +279,24 @@ function ClassProfile() {
     ]);
   };
 
+  const handleSaved = (saved) => {
+    // Students are matched to their class by its name, so rename it there too
+    setStudents((current) =>
+      current.map((student) =>
+        student.class_name === schoolClass.name
+          ? { ...student, class_name: saved.name }
+          : student,
+      ),
+    );
+    setClasses((current) =>
+      current.map((item) => (item.id === saved.id ? { ...item, ...saved } : item)),
+    );
+    setEditing(false);
+  };
+
   return (
-    <div className="ui-page ui-enter">
-      {breadcrumbs}
+    <div className="ui-page is-compact ui-enter">
+      {backLink}
       <header className="ui-header">
         <div>
           <h1 className="ui-title">{schoolClass.name}</h1>
@@ -304,45 +305,35 @@ function ClassProfile() {
               plural(classStudents.length, "student"),
               plural(boys, "boy"),
               plural(girls, "girl"),
-              room && `Room ${room}`,
-            ]
-              .filter(Boolean)
-              .join(", ")}
+            ].join(", ")}
           </p>
         </div>
         <div className="ui-actions">
-          <button type="button" className="ui-button" onClick={exportList}>
+          <button type="button" className="ui-button is-white" onClick={exportList}>
+            <Share size={20} strokeWidth={1.8} aria-hidden="true" />
             Export list
           </button>
-          <a className="ui-button" href={editUrl} target="_blank" rel="noreferrer">
+          <button
+            type="button"
+            className="ui-button is-primary"
+            onClick={() => setEditing(true)}
+          >
             Edit class
-          </a>
+          </button>
         </div>
       </header>
 
       <div className="ui-row cp-columns">
         <section className="ui-card has-rows cp-students">
-          <div className="ui-card-head">
+          <div className="cp-tools">
             <h2 className="ui-heading">Students</h2>
-            <div className="ui-actions">
-              <SearchField
-                label="Search students"
-                value={query}
-                onChange={(value) => {
-                  setQuery(value);
-                  setCurrentPage(0);
-                }}
-              />
-              <Segments
-                label="Gender"
-                options={GENDERS}
-                value={genderFilter}
-                onChange={(value) => {
-                  setGenderFilter(value);
-                  setCurrentPage(0);
-                }}
-              />
-            </div>
+            <SearchField label="Search this class" value={query} onChange={setQuery} />
+            <Segments
+              label="Students to show"
+              options={GENDERS}
+              value={genderFilter}
+              onChange={setGenderFilter}
+            />
           </div>
 
           {visibleStudents.length === 0 ? (
@@ -350,32 +341,21 @@ function ClassProfile() {
               {classStudents.length ? "No students found." : "No students in this class yet."}
             </p>
           ) : (
-            <>
-              <StudentTable students={pageStudents} hasAttendance={extras !== null} />
-              {visibleStudents.length > 10 && (
-                <Pager
-                  page={safePage}
-                  pageSize={pageSize}
-                  total={visibleStudents.length}
-                  onChange={setCurrentPage}
-                >
-                  <div className="pager-rows">
-                    Rows
-                    <CustomDropdown
-                      isSmall
-                      fits
-                      label="Rows on each page"
-                      value={pageSize}
-                      onChange={(size) => {
-                        setPageSize(Number(size));
-                        setCurrentPage(0);
-                      }}
-                      options={PAGE_SIZES}
-                    />
-                  </div>
-                </Pager>
-              )}
-            </>
+            <StudentTable
+              students={shownStudents}
+              hasAttendance={extras !== null}
+              order={order}
+              onSort={() => setOrder(NEXT_ORDER[order])}
+            />
+          )}
+          {shownStudents.length < visibleStudents.length && (
+            <button
+              type="button"
+              className="ui-link cp-more"
+              onClick={() => setShowAll(true)}
+            >
+              Show all {visibleStudents.length}
+            </button>
           )}
         </section>
 
@@ -385,50 +365,33 @@ function ClassProfile() {
             <div className="cp-teacher">
               {classTeacher ? (
                 <>
-                  <Avatar name={classTeacher.name} photo={classTeacher.photo} size="medium" />
-                  <div>
-                    <Link className="ui-open" to={`/teachers/${classTeacher.id}`}>
-                      {classTeacher.name}
-                    </Link>
-                    <p>{classTeacher.phone_number || classTeacher.email}</p>
-                  </div>
+                  <Avatar name={classTeacher.name} photo={classTeacher.photo} />
+                  <Link className="ui-open" to={`/teachers/${classTeacher.id}`}>
+                    {classTeacher.name}
+                  </Link>
                 </>
               ) : (
-                <div className="ui-status is-orange">No class teacher</div>
+                <span className="ui-soft">No class teacher</span>
               )}
-              <a
-                className="ui-button is-small"
-                href={editUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <button type="button" className="ui-link" onClick={() => setEditing(true)}>
                 {classTeacher ? "Change" : "Choose"}
-              </a>
+              </button>
             </div>
           </section>
 
           <section className="ui-card">
-            <h2 className="ui-heading">
-              Attendance{week.length > 0 && <span>last {plural(week.length, "day")}</span>}
-            </h2>
+            <h2 className="ui-heading">Attendance</h2>
             {week.length > 0 ? (
-              <DayChart
-                items={week.map((day) => ({
-                  key: day.date,
-                  label: formatWeekdayShort(day.date),
-                  detail: formatMonthDay(day.date),
-                  value: Number(day.rate),
-                }))}
-                max={100}
-                unit={5}
-                format={(rate) => `${Math.round(rate)}%`}
-              />
+              <>
+                <p className="cp-marked">Last marked {formatDate(week.at(-1).date)}</p>
+                <AttendanceBars days={week} />
+              </>
             ) : (
-              <p className="ui-empty">No attendance recorded yet.</p>
+              <p className="cp-none">No attendance recorded yet</p>
             )}
           </section>
 
-          <section className="ui-card has-rows">
+          <section className={`ui-card ${subjects.length > 0 ? "has-rows" : ""}`}>
             <h2 className="ui-heading">Subjects</h2>
             {subjects.length > 0 ? (
               <dl className="ui-facts cp-subjects">
@@ -440,11 +403,21 @@ function ClassProfile() {
                 ))}
               </dl>
             ) : (
-              <p className="ui-empty">No subjects yet.</p>
+              <p className="cp-none">No subjects yet</p>
             )}
           </section>
         </div>
       </div>
+
+      {editing && (
+        <EditClassDialog
+          schoolClass={schoolClass}
+          classes={classes}
+          teachers={teachers}
+          onSaved={handleSaved}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }

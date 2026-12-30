@@ -625,6 +625,53 @@ class TeacherDirectoryTests(TestCase):
         self.assertEqual(admin.status_code, 404)
 
 
+class EditClassTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(username="edit-admin", role="ADMIN")
+        self.teacher = User.objects.create_user(username="edit-teacher", role="TEACHER")
+        self.school_class = SchoolClass.objects.create(name="Grade 5")
+        SchoolClass.objects.create(name="Grade 6")
+        self.url = f"/api/school-classes/{self.school_class.id}/"
+        self.client = APIClient()
+
+    def test_admin_can_rename_a_class_and_choose_or_remove_its_teacher(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            self.url,
+            {"name": "Grade 5 East", "class_teacher": self.teacher.id},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.school_class.refresh_from_db()
+        self.assertEqual(self.school_class.name, "Grade 5 East")
+        self.assertEqual(self.school_class.class_teacher, self.teacher)
+
+        response = self.client.patch(self.url, {"class_teacher": None}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.school_class.refresh_from_db()
+        self.assertIsNone(self.school_class.class_teacher)
+
+    def test_a_taken_name_and_someone_who_is_not_a_teacher_are_refused(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            self.url,
+            {"name": "Grade 6", "class_teacher": self.admin.id},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(set(response.data), {"name", "class_teacher"})
+
+    def test_a_teacher_cannot_edit_a_class(self):
+        self.client.force_authenticate(self.teacher)
+
+        response = self.client.patch(self.url, {"name": "Mine"}, format="json")
+
+        self.assertEqual(response.status_code, 403)
+
+
 class ExaminationReleaseWorkflowTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(

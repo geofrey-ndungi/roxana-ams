@@ -28,6 +28,10 @@ export const formatDayFull = (iso) => {
   return `${part({ weekday: "long" })} ${date.getUTCDate()} ${part({ month: "long" })}`;
 };
 
+// "2026-10-15" becomes "15 October", or "15 Oct" with "short"
+export const formatDate = (iso, month = "long") =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
+
 // plural(1, "student") gives "1 student", plural(3, "class", "classes") gives "3 classes".
 export const plural = (n, word, pluralWord) =>
   `${n} ${n === 1 ? word : pluralWord || word + "s"}`;
