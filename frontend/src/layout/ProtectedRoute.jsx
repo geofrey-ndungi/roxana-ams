@@ -1,4 +1,5 @@
 import { Navigate } from "react-router-dom";
+import { hasSession, isIdle } from "../utils/session";
 
 
 //{children} below — whatever page we wrap this around 
@@ -7,8 +8,12 @@ import { Navigate } from "react-router-dom";
 
 
 function ProtectedRoute ({children}){
-    const isLoggedIn = !!localStorage.getItem("access_token");
+    const isLoggedIn = hasSession();
 
+    // Came back after too long away, for example by reopening the browser
+    if (isLoggedIn && isIdle()) {
+        return <Navigate to="/login" replace state={{ sessionExpired: true }} />;
+    }
 
     if (!isLoggedIn){
            

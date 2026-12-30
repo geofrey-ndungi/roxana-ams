@@ -6,6 +6,7 @@ import ProtectedRoute from "./layout/ProtectedRoute";
 import Attendance from "./features/attendance/Attendance";
 import StudentProfile from "./features/students/StudentProfile";
 import AppLayout from "./layout/AppLayout";
+import IdleWarning from "./layout/IdleWarning";
 import RoleHome from "./layout/RoleHome";
 import Dashboard from "./features/dashboard/Dashboard";
 import MyAttendance from "./features/attendance/MyAttendance";
@@ -21,6 +22,7 @@ import Teachers from "./features/teachers/Teachers";
 import TeacherProfile from "./features/teachers/TeacherProfile";
 import Classes from "./features/classes/Classes";
 import ClassProfile from "./features/classes/ClassProfile";
+import { endSession, watchIdle } from "./utils/session";
 
 
 
@@ -28,22 +30,27 @@ function App() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const handleSessionExpired = () => {
+    const handleSessionExpired = (event) => {
       // Navigate to login, passing a flag along so Login knows to
       // show the "session timed out" message.
-      navigate("/login", { state: { sessionExpired: true } });
+      // Not when they pressed Log out in another tab.
+      navigate("/login", {
+        replace: true,
+        state: { sessionExpired: !event.detail?.loggedOut },
+      });
     };
 
     window.addEventListener("session-expired", handleSessionExpired);
+    const stopWatching = watchIdle();
 
     return () => {
+      stopWatching();
       window.removeEventListener("session-expired", handleSessionExpired);
     };
   }, [navigate]);
 
   const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
+    endSession();
     navigate("/login"); // when session expired, navigate to /login
   };
 
@@ -58,6 +65,7 @@ function App() {
           element={
             <ProtectedRoute>
               <AppLayout onLogout={handleLogout} />
+              <IdleWarning onLogout={handleLogout} />
             </ProtectedRoute>
           }
         >

@@ -110,20 +110,13 @@ REST_FRAMEWORK = {
 
 
 
+# The access token is short, so a stolen one is not dangerous for long. The
+# frontend quietly gets a new one with the refresh token while someone is working.
+# Logging out after 15 minutes without activity is in frontend/src/utils/session.js.
+# Keep notes here as # comments: a '''text''' inside the brackets is joined to the
+# name below it, and then Django ignores that setting.
 SIMPLE_JWT = {
-
-    '''
-    
-15 minutes for access tokens is a reasonable middle ground — not so 
-short that refreshes happen constantly, not so long that a stolen token stays dangerous for ages
-. A 1-day refresh token means users generally won't need to log in again 
-unless they're inactive for a full day — 
-reasonable for a school system used daily during term time.
-
-'''
-
-
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),   
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
 }
 

@@ -4,11 +4,13 @@ import "./Dialog.css";
 
 // A window over the page. The browser keeps the focus inside it, closes it
 // with Escape and gives the focus back to the button that opened it.
-// size: "normal", "wide" or "full"
+// size: "normal", "wide", "full", or "small" for a short question with two answers
 function Dialog({
   title,
   subtitle,
   size = "normal",
+  className = "",
+  describedBy,
   role,
   canClose = true,
   closeOnBackdrop = true,
@@ -33,9 +35,10 @@ function Dialog({
   return (
     <dialog
       ref={dialogRef}
-      className={`dialog is-${size}`}
+      className={`dialog is-${size} ${className}`.trim()}
       role={role}
       aria-labelledby={titleId}
+      aria-describedby={describedBy}
       onCancel={(event) => {
         // The parent decides when to close, by not rendering the dialog.
         event.preventDefault();

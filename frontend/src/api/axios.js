@@ -1,4 +1,5 @@
 import axios from "axios";
+import { expireSession } from "../utils/session";
 
 const api = axios.create({
   baseURL: "http://127.0.0.1:8000/api",
@@ -34,20 +35,22 @@ api.interceptors.response.use(
             { refresh: refreshToken }
           );
 
+          // Logged out while we were waiting: don't log back in
+          if (localStorage.getItem("refresh_token") !== refreshToken) {
+            return Promise.reject(error);
+          }
+
           const newAccessToken = response.data.access;
           localStorage.setItem("access_token", newAccessToken);
 
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           return api(originalRequest);
         } catch (refreshError) {
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("refresh_token");
-          window.dispatchEvent(new Event("session-expired"));
+          expireSession();
           return Promise.reject(refreshError);
         }
       } else {
-        localStorage.removeItem("access_token");
-        window.dispatchEvent(new Event("session-expired"));
+        expireSession();
       }
     }
 

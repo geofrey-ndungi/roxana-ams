@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../../api/axios";
+import { startSession } from "../../utils/session";
 import logo from "../../assets/logo.png";
 import "./Login.css";
 import AppFooter from "../../layout/AppFooter";
@@ -27,8 +28,7 @@ function Login() {
 
     try {
       const response = await api.post("/token/", { username, password });
-      localStorage.setItem("access_token", response.data.access);
-      localStorage.setItem("refresh_token", response.data.refresh);
+      startSession(response.data);
       navigate("/");
     } catch (err) {
       setError(
