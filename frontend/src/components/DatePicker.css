@@ -22,7 +22,8 @@
   width: 308px;
   padding: 10px 14px 14px;
   box-sizing: border-box;
-  border-radius: 16px;
+  border-radius: calc(16px * var(--corner));
+  corner-shape: squircle;
   background: var(--menu);
   box-shadow: var(--shadow);
   backdrop-filter: blur(24px) saturate(180%);

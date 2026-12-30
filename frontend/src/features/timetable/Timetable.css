@@ -46,6 +46,7 @@
 /* The capsule cuts off anything outside it, so this ring sits inside */
 .tt-group .custom-dropdown-trigger:focus-visible {
   border-radius: 22px;
+  corner-shape: round;
   outline-offset: -3px;
 }
 

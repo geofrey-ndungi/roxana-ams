@@ -39,7 +39,8 @@
 
 .ad-filters .custom-dropdown-trigger {
   height: 36px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
 }
 
 .ad-classes {

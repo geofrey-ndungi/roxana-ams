@@ -34,6 +34,7 @@
 .site-header nav a {
   padding: 12px;
   border-radius: var(--radius-small);
+  corner-shape: squircle;
   color: var(--ink);
   font-weight: 500;
   text-decoration: none;

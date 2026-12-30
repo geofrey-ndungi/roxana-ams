@@ -182,7 +182,8 @@
   left: 50%;
   width: 156px;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
   background: var(--menu);
   box-shadow: var(--shadow);
   color: var(--soft);

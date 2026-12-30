@@ -204,6 +204,7 @@
   padding: 0 24px;
   border: 0;
   border-radius: var(--radius-card);
+  corner-shape: squircle;
   background: var(--card);
   color: var(--blue);
   font: inherit;
@@ -274,7 +275,8 @@
   width: min(400px, 100%);
   margin: 24px 0 14px;
   padding: 4px 18px;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--corner));
+  corner-shape: squircle;
   background: var(--page);
 }
 

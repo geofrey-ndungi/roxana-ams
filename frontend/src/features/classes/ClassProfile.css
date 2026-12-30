@@ -190,7 +190,8 @@
 .cp-bar > span {
   width: 62%;
   max-width: 52px;
-  border-radius: 8px 8px 0 0;
+  border-radius: calc(8px * var(--corner)) calc(8px * var(--corner)) 0 0;
+  corner-shape: squircle;
   background: var(--accent-ink);
 }
 

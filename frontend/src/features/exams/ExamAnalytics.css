@@ -249,11 +249,13 @@
 }
 
 .xa-level-side:nth-child(2) span:first-child {
-  border-radius: 7px 0 0 7px;
+  border-radius: calc(7px * var(--corner)) 0 0 calc(7px * var(--corner));
+  corner-shape: squircle;
 }
 
 .xa-level-side:nth-child(3) span:last-child {
-  border-radius: 0 7px 7px 0;
+  border-radius: 0 calc(7px * var(--corner)) calc(7px * var(--corner)) 0;
+  corner-shape: squircle;
 }
 
 .xa-BE {

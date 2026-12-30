@@ -76,6 +76,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-small);
+  corner-shape: squircle;
   color: var(--blue);
   background: transparent;
   cursor: pointer;
@@ -167,6 +168,7 @@
   right: 12px;
   left: 12px;
   border-radius: var(--radius-small);
+  corner-shape: squircle;
   background: var(--side-active);
   opacity: 0;
   pointer-events: none;
@@ -189,6 +191,7 @@
   overflow: hidden;
   border: 0;
   border-radius: var(--radius-small);
+  corner-shape: squircle;
   color: var(--ink);
   background: transparent;
   font: inherit;
@@ -279,6 +282,7 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius-small);
+  corner-shape: squircle;
   transition: background-color 160ms ease;
 }
 
@@ -312,7 +316,8 @@
   left: calc(100% + 20px);
   box-sizing: border-box;
   width: 288px;
-  border-radius: 16px;
+  border-radius: calc(16px * var(--corner));
+  corner-shape: squircle;
   color: var(--ink);
   background: var(--menu);
   box-shadow: var(--shadow);
@@ -387,7 +392,8 @@
   padding: 14px 12px 0 40px;
   overflow: hidden;
   box-sizing: border-box;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
   box-shadow: 0 0 0 1px var(--line-strong);
   transition: box-shadow 160ms ease, transform 140ms var(--ease-out);
 }
@@ -425,6 +431,7 @@
   height: 8px;
   margin-bottom: 4px;
   border-radius: var(--radius-small);
+  corner-shape: squircle;
   background: #0066cc;
 }
 
@@ -503,7 +510,8 @@
   height: 44px;
   padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
   color: var(--ink);
   background: none;
   font: inherit;
@@ -549,6 +557,7 @@
   overflow: hidden;
   border: 0;
   border-radius: var(--radius-small);
+  corner-shape: squircle;
   background: transparent;
   font: inherit;
   text-align: left;
@@ -599,7 +608,8 @@
   left: 76px;
   z-index: 1;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--corner));
+  corner-shape: squircle;
   color: var(--page);
   background: var(--ink);
   font-size: 12px;

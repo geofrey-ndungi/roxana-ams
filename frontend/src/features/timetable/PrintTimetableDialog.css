@@ -15,7 +15,8 @@
   width: 100%;
   height: min(64vh, 720px);
   border: 0;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--corner));
+  corner-shape: squircle;
   background: var(--page);
 }
 

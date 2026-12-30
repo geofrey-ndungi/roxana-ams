@@ -31,7 +31,8 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 13px;
+  border-radius: calc(13px * var(--corner));
+  corner-shape: squircle;
   background: color-mix(in srgb, var(--subject) 18%, var(--card));
   color: color-mix(in srgb, var(--subject) 60%, var(--ink));
   font-size: 21px;

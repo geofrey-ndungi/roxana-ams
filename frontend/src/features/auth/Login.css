@@ -50,7 +50,8 @@
 /* Both fields share one box */
 .login-fields {
   border: 1px solid #c4c4cc;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--corner));
+  corner-shape: squircle;
   background: var(--card);
   text-align: left;
   transition:
@@ -88,7 +89,8 @@
   height: 60px;
   padding: 20px 16px 0;
   border: 0;
-  border-radius: 13px;
+  border-radius: calc(13px * var(--corner));
+  corner-shape: squircle;
   outline: 0;
   background: transparent;
   color: var(--ink);
@@ -142,7 +144,8 @@
   width: 100%;
   height: 50px;
   margin: 20px 0 12px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--corner));
+  corner-shape: squircle;
   font-size: 17px;
 }
 
@@ -163,7 +166,7 @@
 }
 
 .login-main .ui-button:focus-visible {
-  border-radius: 25px;
+  border-radius: calc(12px * var(--corner));
 }
 
 @media (hover: hover) and (pointer: fine) {

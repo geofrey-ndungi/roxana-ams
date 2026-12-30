@@ -7,7 +7,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: 20px;
+  border-radius: calc(20px * var(--corner));
+  corner-shape: squircle;
   background: var(--card);
   box-shadow: var(--shadow);
   color: var(--ink);
