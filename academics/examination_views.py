@@ -188,9 +188,13 @@ class ExaminationListCreateView(APIView):
                 | Q(school_class__class_teacher=user)
             ).distinct()
         elif user.role == "STUDENT":
+            # Their class's exams, and any they sat before moving to another class
             examinations = examinations.filter(
-                school_class__enrollments__student=user,
-                school_class__enrollments__academic_year=F("term__academic_year"),
+                Q(
+                    school_class__enrollments__student=user,
+                    school_class__enrollments__academic_year=F("term__academic_year"),
+                )
+                | Q(exam_subjects__marks__enrollment__student=user),
                 released_at__isnull=False,
             ).distinct()
         elif user.role != "ADMIN":
@@ -892,12 +896,16 @@ class ExaminationResultsView(APIView):
 
         enrollment = None
         if user.role == "STUDENT":
+            # One enrollment a year, and its class may have changed since the exam
             enrollment = Enrollment.objects.filter(
-                student=user,
-                school_class=examination.school_class,
-                academic_year=examination.term.academic_year,
+                student=user, academic_year=examination.term.academic_year
             ).first()
-            if enrollment is None:
+            if enrollment is None or (
+                enrollment.school_class_id != examination.school_class_id
+                and not enrollment.examination_marks.filter(
+                    examination_subject__examination=examination
+                ).exists()
+            ):
                 return Response({"detail": "This examination is not for your class."}, status=403)
 
         teacher_assignments = ExaminationSubject.objects.none()

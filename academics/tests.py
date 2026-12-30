@@ -944,6 +944,48 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertTrue(examination["created_at"])
         self.assertEqual(examination["subjects"][0]["max_score"], "100.00")
 
+    def test_student_keeps_old_exams_after_changing_class(self):
+        self._submit_subject(self.math_teacher, "Mathematics", 90, 75)
+        self._submit_subject(self.science_teacher, "Science", 80, 95)
+        new_class = SchoolClass.objects.create(name="Grade 4 West")
+        self.enrollment_one.school_class = new_class
+        self.enrollment_one.save()
+        newcomer = User.objects.create_user(
+            username="newcomer", password="test-password", role="STUDENT"
+        )
+        Enrollment.objects.create(
+            student=newcomer, school_class=new_class, academic_year=self.year
+        )
+
+        def look(student):
+            self.client.force_authenticate(student)
+            exams = self.client.get("/api/examinations/").data
+            results = self.client.get(
+                "/api/examination-results/", {"examination": self.examination_id}
+            )
+            return [exam["id"] for exam in exams], results
+
+        # Moving doesn't show results before they are released
+        exams, results = look(self.student_one)
+        self.assertEqual(exams, [])
+        self.assertEqual(results.status_code, 403)
+
+        Examination.objects.filter(pk=self.examination_id).update(
+            released_at=timezone.now()
+        )
+        exams, results = look(self.student_one)
+        self.assertEqual(exams, [self.examination_id])
+        self.assertEqual(results.status_code, 200)
+        self.assertEqual(
+            {(row["student_id"], row["percentage"]) for row in results.data["marks"]},
+            {(self.student_one.id, "90.00"), (self.student_one.id, "80.00")},
+        )
+
+        # Someone who never sat it still can't see it
+        exams, results = look(newcomer)
+        self.assertEqual(exams, [])
+        self.assertEqual(results.status_code, 403)
+
     def test_marks_roster_includes_student_photo_url_or_none(self):
         self.student_one.photo = "photos/student-one.jpg"
         self.student_one.save(update_fields=["photo"])
