@@ -10,23 +10,38 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 16px 20px 9vh; /* a little above the middle, where it looks centred */
+  padding: 16px 20px 5vh; /* a little above the middle, where it looks centred */
+}
+
+.login-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+  padding: 40px 48px 24px;
+  border-radius: calc(36px * var(--corner));
+  corner-shape: squircle;
+  background: var(--card);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 4%),
+    0 18px 50px rgb(0 0 0 / 10%);
   text-align: center;
 }
 
 .login-crest {
-  width: clamp(96px, 14vh, 148px);
-  height: clamp(96px, 14vh, 148px);
+  width: clamp(80px, 11vh, 112px);
+  height: clamp(80px, 11vh, 112px);
   border-radius: 50%;
   background: #ffffff;
 }
 
 .login-main h1 {
-  margin: 20px 0 2px;
-  font-size: 40px;
+  margin: 18px 0 2px;
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 48px;
+  line-height: 40px;
 }
 
 .login-subtitle {
@@ -44,7 +59,7 @@
 }
 
 .login-main form {
-  width: min(100%, 380px);
+  width: 100%;
 }
 
 /* Both fields share one box */
@@ -171,6 +186,19 @@
   .login-show:hover,
   .login-forgot:hover {
     text-decoration: underline;
+  }
+}
+
+@media (max-width: 600px) {
+  .login-card {
+    padding: 32px 24px 20px;
+  }
+}
+
+/* Short screens, so a small laptop shows it all without scrolling */
+@media (max-height: 700px) {
+  .login-card {
+    padding-block: 28px 12px;
   }
 }
 

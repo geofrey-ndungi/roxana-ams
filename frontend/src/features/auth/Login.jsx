@@ -48,92 +48,94 @@ function Login() {
       <Header isLoggedIn={false} />
 
       <main className="login-main">
-        <img className="login-crest" src={logo} alt="" />
-        <h1>Sign in</h1>
-        <p className="login-subtitle">Academic Management System</p>
+        <div className="login-card">
+          <img className="login-crest" src={logo} alt="" />
+          <h1>Sign in</h1>
+          <p className="login-subtitle">Academic Management System</p>
 
-        {sessionExpired && (
-          <p className="login-notice" role="status">
-            Your session has timed out. Please sign in again.
-          </p>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className={`login-fields ${error ? "has-error" : ""}`}>
-            <div className="login-row">
-              <div className="login-field">
-                <input
-                  id="login-username"
-                  name="username"
-                  type="text"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder=" "
-                  required
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? "login-error" : undefined}
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value);
-                    setError("");
-                  }}
-                />
-                <label htmlFor="login-username">Username</label>
-              </div>
-            </div>
-            <div className="login-row">
-              <div className="login-field">
-                <input
-                  id="login-password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  // The label rests here until there is text, so this stays blank
-                  placeholder=" "
-                  required
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? "login-error" : undefined}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setError("");
-                  }}
-                />
-                <label htmlFor="login-password">Password</label>
-              </div>
-              <button
-                type="button"
-                className="login-show"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <p className="ui-error" id="login-error" role="alert">
-              {error}
+          {sessionExpired && (
+            <p className="login-notice" role="status">
+              Your session has timed out. Please sign in again.
             </p>
           )}
 
-          <button
-            type="submit"
-            className="ui-button is-primary"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
-          >
-            {isSubmitting ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit}>
+            <div className={`login-fields ${error ? "has-error" : ""}`}>
+              <div className="login-row">
+                <div className="login-field">
+                  <input
+                    id="login-username"
+                    name="username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder=" "
+                    required
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "login-error" : undefined}
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setError("");
+                    }}
+                  />
+                  <label htmlFor="login-username">Username</label>
+                </div>
+              </div>
+              <div className="login-row">
+                <div className="login-field">
+                  <input
+                    id="login-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    // The label rests here until there is text, so this stays blank
+                    placeholder=" "
+                    required
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "login-error" : undefined}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError("");
+                    }}
+                  />
+                  <label htmlFor="login-password">Password</label>
+                </div>
+                <button
+                  type="button"
+                  className="login-show"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
 
-        <Link className="login-forgot" to="/forgot-password">
-          Forgot password?
-        </Link>
+            {error && (
+              <p className="ui-error" id="login-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="ui-button is-primary"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+
+          <Link className="login-forgot" to="/forgot-password">
+            Forgot password?
+          </Link>
+        </div>
       </main>
       <AppFooter />
     </div>
