@@ -148,9 +148,16 @@ button.set-row:active {
 
 .set-danger {
   min-height: 54px;
-  margin-top: 16px;
   color: var(--danger);
   cursor: pointer;
+}
+
+.set-sheet .set-danger {
+  margin-top: 16px;
+}
+
+.set-groups .set-danger {
+  font-weight: 500;
 }
 
 .set-field-name {

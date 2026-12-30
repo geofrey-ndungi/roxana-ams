@@ -82,7 +82,7 @@ function AppLayout({ onLogout }) {
         />
         <main className="app-main">
           <WorkspaceBar user={user} />
-          <Outlet context={{ user, theme, onThemeChange: changeTheme }} />
+          <Outlet context={{ user, theme, onThemeChange: changeTheme, onLogout }} />
           <AppFooter />
         </main>
       </div>
@@ -94,7 +94,7 @@ function AppLayout({ onLogout }) {
     <>
       <Header isLoggedIn={true} onLogout={onLogout} />
       <WorkspaceBar user={user} showAccount />
-      <Outlet context={{ user, theme, onThemeChange: changeTheme }} />
+      <Outlet context={{ user, theme, onThemeChange: changeTheme, onLogout }} />
       <AppFooter />
     </>
   );
