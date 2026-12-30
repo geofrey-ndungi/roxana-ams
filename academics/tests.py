@@ -1,7 +1,13 @@
-from datetime import date, time
+import json
+import shutil
+import tempfile
+from datetime import date, time, timedelta
+from io import BytesIO
 
-from django.test import SimpleTestCase, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
+from PIL import Image
 from rest_framework.test import APIClient
 
 from accounts.models import Guardian, User
@@ -244,6 +250,152 @@ class StudentDirectoryTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+
+class AddStudentTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="head", password="test-password", role="ADMIN"
+        )
+        self.year = AcademicYear.objects.create(
+            year=2026, start_date=date(2026, 1, 1), end_date=date(2026, 12, 31)
+        )
+        self.school_class = SchoolClass.objects.create(name="Grade 5")
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+        self.details = {
+            "first_name": "Amani",
+            "last_name": "Kamau",
+            "admission_number": "RX-2026-500",
+            "gender": "FEMALE",
+        }
+
+    def add(self, **changes):
+        # Sent as a form, like the page does
+        return self.client.post(
+            "/api/students/", {**self.details, **changes}, format="multipart"
+        )
+
+    def test_adds_student_with_guardians_and_class(self):
+        response = self.add(
+            date_of_birth="2014-02-28",
+            residence="Ruiru",
+            phone_number="+254 712 345 678",
+            school_class=self.school_class.pk,
+            academic_year=self.year.pk,
+            guardians=json.dumps(
+                [
+                    {"name": "Grace", "relationship": "Mother", "phone_number": "0712345678"},
+                    {
+                        "name": "Peter",
+                        "relationship": "Father",
+                        "phone_number": "0722345678",
+                        "email": "peter@example.com",
+                    },
+                ]
+            ),
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        student = User.objects.get(pk=response.data["id"])
+        self.assertEqual(student.role, "STUDENT")
+        self.assertFalse(student.is_staff or student.is_superuser)
+        self.assertEqual(student.date_of_birth, date(2014, 2, 28))
+        self.assertEqual(student.guardians.count(), 2)
+        enrollment = student.enrollments.get()
+        self.assertEqual(enrollment.school_class, self.school_class)
+        self.assertEqual(enrollment.academic_year, self.year)
+        self.assertEqual(response.data["class_name"], "Grade 5")
+
+    def test_the_new_student_can_log_in(self):
+        created = self.add().data
+        login = APIClient().post(
+            "/api/token/",
+            {"username": created["username"], "password": created["password"]},
+        )
+        self.assertEqual(created["username"], "amani.kamau")
+        self.assertEqual(login.status_code, 200)
+
+    def test_class_and_guardians_are_optional(self):
+        response = self.add()
+        self.assertEqual(response.status_code, 201)
+        self.assertIsNone(response.data["class_name"])
+        self.assertEqual(Enrollment.objects.count(), 0)
+
+    def test_same_name_gets_another_username(self):
+        self.add()
+        second = self.add(admission_number="RX-2026-501")
+        self.assertEqual(second.data["username"], "amani.kamau2")
+
+    def test_username_copes_with_accents_spaces_and_other_alphabets(self):
+        names = [("Zoë Ann", "O'Brien", "zoeann.obrien"), ("李", "王", "student")]
+        for number, (first, last, username) in enumerate(names):
+            response = self.add(
+                first_name=first, last_name=last, admission_number=f"N-{number}"
+            )
+            self.assertEqual(response.data["username"], username)
+
+    def test_wrong_details_are_refused_and_nothing_is_saved(self):
+        tomorrow = (timezone.localdate() + timedelta(days=1)).isoformat()
+        self.add()
+        cases = {
+            "admission_number": "rx-2026-500",  # taken, in other capitals
+            "first_name": "  ",
+            "gender": "OTHER",
+            "date_of_birth": tomorrow,
+            "phone_number": "call me",
+            "photo": SimpleUploadedFile("photo.jpg", b"not a photo"),
+            "school_class": 9999,
+            "guardians": json.dumps([{"name": "Grace"}]),
+        }
+        for field, value in cases.items():
+            with self.subTest(field=field):
+                changes = {"admission_number": "RX-2026-777", field: value}
+                response = self.add(**changes)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.data)
+        for guardians in ("not json", "5", "[5]", '{"name": "Grace"}'):
+            with self.subTest(guardians=guardians):
+                response = self.add(admission_number="RX-2026-777", guardians=guardians)
+                self.assertEqual(response.status_code, 400)
+        self.assertEqual(User.objects.filter(role="STUDENT").count(), 1)
+
+    def test_guardian_errors_say_which_guardian(self):
+        good = {"name": "Grace", "relationship": "Mother", "phone_number": "0712345678"}
+        response = self.add(guardians=json.dumps([good, {**good, "phone_number": "abc"}]))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("phone_number", response.data["guardians"][1])
+
+    def test_class_needs_a_year(self):
+        response = self.add(school_class=self.school_class.pk)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("academic_year", response.data)
+
+    def test_role_and_staff_cannot_be_sent_in(self):
+        response = self.add(role="ADMIN", is_staff="true", is_superuser="true")
+        student = User.objects.get(pk=response.data["id"])
+        self.assertEqual(student.role, "STUDENT")
+        self.assertFalse(student.is_staff or student.is_superuser)
+
+    def test_photo_is_saved(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        picture = BytesIO()
+        Image.new("RGB", (20, 20), "red").save(picture, "PNG")
+        with override_settings(MEDIA_ROOT=folder):
+            response = self.add(
+                photo=SimpleUploadedFile("me.png", picture.getvalue(), "image/png")
+            )
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertTrue(User.objects.get(pk=response.data["id"]).photo)
+
+    def test_only_admins_can_add_students(self):
+        for role in ("TEACHER", "STUDENT"):
+            user = User.objects.create_user(username=role, password="x", role=role)
+            self.client.force_authenticate(user)
+            self.assertEqual(self.add().status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.add().status_code, 401)
 
 
 class TeacherDirectoryTests(TestCase):

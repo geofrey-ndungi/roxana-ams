@@ -1,5 +1,9 @@
+import re
+
 from rest_framework import serializers
 from django.core.exceptions import ValidationError
+from django.utils import timezone
+from accounts.models import Guardian, User
 from .models import AcademicYear, Term, SchoolClass, Subject, Enrollment, Attendance, Period, Lesson
 
 class AcademicYearSerializer(serializers.ModelSerializer):  # Translates django objects into JSON
@@ -80,4 +84,82 @@ class LessonSerializer(serializers.ModelSerializer):
         except ValidationError as exc:
             raise serializers.ValidationError(exc.message_dict) from exc
 
+        return attrs
+
+
+def check_phone(value):
+    """Allows numbers like 0712345678 and +254 712 345 678."""
+    if value and not re.fullmatch(r"\+?[0-9][0-9 ()-]{6,18}", value):
+        raise serializers.ValidationError("Enter a valid phone number.")
+    return value
+
+
+class GuardianSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Guardian
+        fields = ["name", "relationship", "phone_number", "email"]
+
+    def validate_phone_number(self, value):
+        return check_phone(value)
+
+
+class NewStudentSerializer(serializers.ModelSerializer):
+    """Checks the "Add student" form. The view does the saving."""
+
+    MAX_PHOTO_MB = 5
+
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    admission_number = serializers.CharField(max_length=20)
+    gender = serializers.ChoiceField(choices=User.Gender.choices)
+    # The class is optional: a student can be enrolled later
+    school_class = serializers.PrimaryKeyRelatedField(
+        queryset=SchoolClass.objects.all(), required=False
+    )
+    academic_year = serializers.PrimaryKeyRelatedField(
+        queryset=AcademicYear.objects.all(), required=False
+    )
+    # A list sent as JSON text, because the form also carries a photo
+    guardians = serializers.JSONField(required=False, default=list)
+
+    class Meta:
+        model = User
+        fields = [
+            "first_name", "last_name", "admission_number", "gender",
+            "date_of_birth", "phone_number", "residence", "photo",
+            "school_class", "academic_year", "guardians",
+        ]
+
+    def validate_admission_number(self, value):
+        if User.objects.filter(admission_number__iexact=value).exists():
+            raise serializers.ValidationError(
+                "Another student already has this admission number."
+            )
+        return value
+
+    def validate_date_of_birth(self, value):
+        if value and value >= timezone.localdate():
+            raise serializers.ValidationError("The date of birth must be in the past.")
+        return value
+
+    def validate_phone_number(self, value):
+        return check_phone(value)
+
+    def validate_photo(self, value):
+        if value and value.size > self.MAX_PHOTO_MB * 1024 * 1024:
+            raise serializers.ValidationError(
+                f"Choose a photo smaller than {self.MAX_PHOTO_MB} MB."
+            )
+        return value
+
+    def validate_guardians(self, value):
+        guardians = GuardianSerializer(data=value, many=True)
+        guardians.is_valid(raise_exception=True)
+        return guardians.validated_data
+
+    def validate(self, attrs):
+        if attrs.get("school_class") and not attrs.get("academic_year"):
+            raise serializers.ValidationError(
+                {"academic_year": "Choose the year for this class."}
+            )
         return attrs

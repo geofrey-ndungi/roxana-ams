@@ -6,7 +6,8 @@ from .serializers import (AcademicYearSerializer,
                           SubjectSerializer, 
                           SchoolClassSerializer,
                           AttendanceSerializer,
-                          PeriodSerializer, LessonSerializer)
+                          PeriodSerializer, LessonSerializer,
+                          NewStudentSerializer)
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
 from django.db.models import Count, F, Prefetch
 from rest_framework.views import APIView
@@ -16,7 +17,8 @@ from django.shortcuts import get_object_or_404
 import datetime
 from django.db import IntegrityError, transaction
 from rest_framework.decorators import action
-from accounts.models import User
+from accounts.logins import make_password, make_username
+from accounts.models import Guardian, User
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError
@@ -334,9 +336,6 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-
-    
-
 class AttendanceViewSet(viewsets.ModelViewSet):
     queryset = Attendance.objects.all()
     serializer_class = AttendanceSerializer
@@ -572,6 +571,62 @@ class StudentDirectoryView(APIView):
                 "students": rows,
                 "total": len(rows),
             }
+        )
+
+    def post(self, request):
+        """Adds a student, with their guardians and their class, in one go."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can add students."},
+                status=403,
+            )
+
+        serializer = NewStudentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        details = dict(serializer.validated_data)
+        guardians = details.pop("guardians")
+        school_class = details.pop("school_class", None)
+        year = details.pop("academic_year", None)
+
+        # Django only keeps a scrambled version of the password, so this answer
+        # is the only time anyone can read it.
+        password = make_password()
+        try:
+            with transaction.atomic():
+                student = User.objects.create_user(
+                    username=make_username(details["first_name"], details["last_name"]),
+                    password=password,
+                    role="STUDENT",
+                    **details,
+                )
+                Guardian.objects.bulk_create(
+                    Guardian(student=student, **guardian) for guardian in guardians
+                )
+                if school_class:
+                    Enrollment.objects.create(
+                        student=student, school_class=school_class, academic_year=year
+                    )
+        except IntegrityError:
+            # Someone else took the same admission number or username just now
+            return Response(
+                {"detail": "The student was not added. Please try again."}, status=400
+            )
+
+        return Response(
+            {
+                "id": student.pk,
+                "name": student.get_full_name(),
+                "username": student.username,
+                "password": password,
+                "photo": (
+                    request.build_absolute_uri(student.photo.url)
+                    if student.photo
+                    else None
+                ),
+                "class_name": school_class.name if school_class else None,
+                "academic_year": year.year if school_class else None,
+            },
+            status=201,
         )
 
 
