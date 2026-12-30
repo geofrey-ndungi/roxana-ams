@@ -25,6 +25,7 @@ const placeMenu = (trigger, menu) => {
 };
 
 // isSmall: the lower version, for card headings and rows
+// Icon: the arrow beside the choice
 // fits: as wide as its longest option, instead of filling the space
 function CustomDropdown({
   id,
@@ -38,6 +39,7 @@ function CustomDropdown({
   isSmall = false,
   fits = false,
   invalid = false,
+  Icon = ChevronDown,
   className = "",
 }) {
   const [open, setOpen] = useState(false);
@@ -227,7 +229,7 @@ function CustomDropdown({
               </span>
             ))}
         </span>
-        <ChevronDown size={16} aria-hidden="true" />
+        <Icon size={16} aria-hidden="true" />
       </button>
       <div
         ref={menuRef}

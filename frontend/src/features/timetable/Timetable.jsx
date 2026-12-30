@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ChevronsUpDown, Printer } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
@@ -410,8 +411,10 @@ function Timetable() {
         </div>
         {canShowGrid && (
           <div className="ui-actions">
-            <div className="tt-picker">
+            <div className="tt-group">
               <CustomDropdown
+                fits
+                Icon={ChevronsUpDown}
                 label="Term"
                 value={termId ?? ""}
                 onChange={(value) => setTermId(Number(value))}
@@ -424,9 +427,9 @@ function Timetable() {
                   }`,
                 }))}
               />
-            </div>
-            <div className="tt-picker">
               <CustomDropdown
+                fits
+                Icon={ChevronsUpDown}
                 label="Class"
                 value={classId ?? ""}
                 onChange={(value) => setClassId(Number(value))}
@@ -438,9 +441,10 @@ function Timetable() {
             </div>
             <button
               type="button"
-              className="ui-button"
+              className="ui-button is-white"
               onClick={() => setPrinting(true)}
             >
+              <Printer size={20} strokeWidth={1.8} aria-hidden="true" />
               Print
             </button>
           </div>

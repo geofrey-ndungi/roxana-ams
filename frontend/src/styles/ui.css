@@ -206,6 +206,16 @@
   color: var(--danger);
 }
 
+/* White, with a blue icon in front */
+.ui-button.is-white {
+  padding: 0 20px 0 16px;
+  background: var(--card);
+}
+
+.ui-button.is-white svg {
+  color: var(--blue);
+}
+
 .ui-button.is-small {
   height: 36px;
   padding: 0 16px;
@@ -780,6 +790,10 @@ a.ui-card {
 @media (hover: hover) and (pointer: fine) {
   .ui-button:hover:not(:disabled) {
     background: var(--fill-hover);
+  }
+
+  .ui-button.is-white:hover:not(:disabled) {
+    background: var(--track);
   }
 
   .ui-button.is-primary:hover:not(:disabled) {

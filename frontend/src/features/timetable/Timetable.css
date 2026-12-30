@@ -8,8 +8,45 @@
   pointer-events: none;
 }
 
-.tt-picker {
-  width: 160px;
+/* Term and class share one white capsule, with a line between them */
+.tt-group {
+  display: flex;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--card);
+}
+
+.tt-group .custom-dropdown.is-fit {
+  flex: 0 1 auto;
+}
+
+.tt-group .custom-dropdown + .custom-dropdown {
+  border-left: 1px solid var(--line-strong);
+}
+
+.tt-group .custom-dropdown-trigger {
+  gap: 6px;
+  padding: 0 14px 0 20px;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 600;
+}
+
+.tt-group .custom-dropdown-trigger > svg {
+  color: var(--blue);
+  stroke-width: 2.6;
+}
+
+/* Up and down arrows look the same turned over */
+.tt-group .custom-dropdown-trigger.is-open > svg {
+  transform: none;
+}
+
+/* The capsule cuts off anything outside it, so this ring sits inside */
+.tt-group .custom-dropdown-trigger:focus-visible {
+  border-radius: 22px;
+  outline-offset: -3px;
 }
 
 .tt-notice {
@@ -23,13 +60,14 @@
   line-height: 18px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .tt-group .custom-dropdown-trigger:hover:not(:disabled) {
+    background: var(--track);
+  }
+}
+
 @media (max-width: 720px) {
   .tt-card {
     padding: 4px 0 16px;
-  }
-
-  .tt-picker {
-    flex: 1 1 130px;
-    width: auto;
   }
 }
