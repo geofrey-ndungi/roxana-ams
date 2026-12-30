@@ -7,8 +7,9 @@ function Warning({ seconds, onStay, onLogout }) {
   const stayRef = useRef(null);
   const textId = useId();
 
-  // The dialog opens on its first button, but this is the one people want
-  useEffect(() => stayRef.current.focus(), []);
+  // The dialog opens on its first button, but this is the one people want.
+  // The blue ring around it waits until someone moves with the Tab key.
+  useEffect(() => stayRef.current.focus({ focusVisible: false }), []);
 
   return (
     <Dialog
@@ -20,13 +21,13 @@ function Warning({ seconds, onStay, onLogout }) {
       onClose={onStay}
       footer={
         <>
-          <button type="button" className="ui-button" onClick={onLogout}>
+          <button type="button" className="idle-warning-button" onClick={onLogout}>
             Sign out
           </button>
           <button
             ref={stayRef}
             type="button"
-            className="ui-button is-primary"
+            className="idle-warning-button"
             onClick={onStay}
           >
             Stay signed in
@@ -34,7 +35,7 @@ function Warning({ seconds, onStay, onLogout }) {
         </>
       }
     >
-      <p id={textId}>
+      <p id={textId} className="idle-warning-text">
         You’ll be signed out in {seconds} {seconds === 1 ? "second" : "seconds"}.
       </p>
     </Dialog>
