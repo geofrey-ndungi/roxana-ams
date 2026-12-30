@@ -205,7 +205,8 @@
   height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: 22px;
+  border-radius: calc(12px * var(--corner));
+  corner-shape: squircle;
   background: var(--fill);
   color: var(--ink);
   font: inherit;
@@ -253,7 +254,7 @@
 .ui-button.is-small {
   height: 36px;
   padding: 0 16px;
-  border-radius: 18px;
+  border-radius: calc(10px * var(--corner));
   font-size: 14px;
 }
 

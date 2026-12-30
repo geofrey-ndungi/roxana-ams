@@ -8,12 +8,13 @@
   pointer-events: none;
 }
 
-/* Term and class share one white capsule, with a line between them */
+/* Term and class share one white box, with a line between them */
 .tt-group {
   display: flex;
   max-width: 100%;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: calc(12px * var(--corner));
+  corner-shape: squircle;
   background: var(--card);
 }
 
@@ -43,10 +44,10 @@
   transform: none;
 }
 
-/* The capsule cuts off anything outside it, so this ring sits inside */
+/* The box cuts off anything outside it, so this ring sits inside */
 .tt-group .custom-dropdown-trigger:focus-visible {
-  border-radius: 22px;
-  corner-shape: round;
+  border-radius: calc(12px * var(--corner));
+  corner-shape: squircle;
   outline-offset: -3px;
 }
 

@@ -4,7 +4,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  border-radius: 22px;
+  border-radius: calc(12px * var(--corner));
+  corner-shape: squircle;
   background: var(--fill);
 }
 
@@ -62,7 +63,8 @@
   gap: 16px;
   margin-top: 20px;
   padding: 10px 10px 10px 24px;
-  border-radius: 32px;
+  border-radius: var(--radius-card);
+  corner-shape: squircle;
   background: var(--menu);
   box-shadow: var(--shadow);
   font-weight: 500;
