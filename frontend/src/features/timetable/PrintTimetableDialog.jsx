@@ -1,7 +1,11 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Download, SquareArrowOutUpRight } from "lucide-react";
 import logo from "../../assets/logo.png"; // the same logo file the sidebar uses
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
+import Segments from "../../components/Segments";
+import Switch from "../../components/Switch";
+import SheetPreview from "./SheetPreview";
 import "./PrintTimetableDialog.css";
 
 const STORAGE_KEY = "timetable-print-options";
@@ -20,6 +24,29 @@ const DEFAULT_OPTIONS = {
   showDate: true,
 };
 
+const SCOPES = [
+  { value: "class", label: "One class" },
+  { value: "allClasses", label: "All classes" },
+  { value: "teacher", label: "One teacher" },
+  { value: "allTeachers", label: "All teachers" },
+];
+
+const PAPERS = [
+  { value: "a4", label: "A4" },
+  { value: "a3", label: "A3" },
+  { value: "letter", label: "Letter" },
+];
+
+const DIRECTIONS = [
+  { value: "landscape", label: "Landscape" },
+  { value: "portrait", label: "Portrait" },
+];
+
+const COLOURS = [
+  { value: "colour", label: "Colour" },
+  { value: "black", label: "Black" },
+];
+
 // The choices from last time are remembered on this computer
 const loadOptions = () => {
   try {
@@ -35,6 +62,54 @@ const slug = (text) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
+const toOptions = (list) =>
+  list.map(({ id, name }) => ({ value: String(id), label: name }));
+
+function ChoiceRow({ label, ...dropdown }) {
+  const id = useId();
+  return (
+    <div className="sheet-row">
+      <label htmlFor={id}>{label}</label>
+      <CustomDropdown id={id} label={label} {...dropdown} />
+    </div>
+  );
+}
+
+function SegmentRow({ label, ...segments }) {
+  return (
+    <div className="sheet-row">
+      <span>{label}</span>
+      <Segments label={label} {...segments} />
+    </div>
+  );
+}
+
+function SwitchRow({ label, ...input }) {
+  return (
+    <div className="sheet-row is-switch">
+      <span>{label}</span>
+      <Switch label={label} {...input} />
+    </div>
+  );
+}
+
+function TextRow({ label, onChange, ...input }) {
+  const id = useId();
+  return (
+    <div className="sheet-row">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="text"
+        autoComplete="off"
+        placeholder="Optional"
+        onChange={(event) => onChange(event.target.value)}
+        {...input}
+      />
+    </div>
+  );
+}
+
 // mode: "admin" can choose what to print. "teacher" and "student" print their own.
 function PrintTimetableDialog({
   mode,
@@ -49,18 +124,17 @@ function PrintTimetableDialog({
 }) {
   const [options, setOptions] = useState(loadOptions);
   const [scope, setScope] = useState("class"); // admin only
-  const [classId, setClassId] = useState(
-    currentClassId ?? (classes[0] ? classes[0].id : "")
-  );
-  const [teacherId, setTeacherId] = useState(teachers[0] ? teachers[0].id : "");
-  const [step, setStep] = useState("options"); // "options" or "preview"
-  const [pdf, setPdf] = useState(null); // { url, filename }
+  const [classId, setClassId] = useState(currentClassId ?? classes[0]?.id ?? "");
+  const [teacherId, setTeacherId] = useState(teachers[0]?.id ?? "");
+  const [pdf, setPdf] = useState(null); // { url, filename } once it is made
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const frameRef = useRef(null);
 
-  const setOption = (key, value) =>
-    setOptions((previous) => ({ ...previous, [key]: value }));
+  const isAdmin = mode === "admin";
+  const isAll = isAdmin && scope.startsWith("all");
+  const isForTeacher = isAdmin ? /teacher/i.test(scope) : mode === "teacher";
+  const view = isForTeacher ? "teacher" : "class";
 
   // Free the browser's copy of the PDF when it is replaced or the window closes
   useEffect(() => {
@@ -69,58 +143,47 @@ function PrintTimetableDialog({
     };
   }, [pdf]);
 
-  // Works out the pages to print from the choices made
-  const buildPages = () => {
-    const withTerm = (name) => (termLabel ? `${name} - ${termLabel}` : name);
+  // Whose timetables to print, one page each
+  const owners = useMemo(() => {
+    if (!isAdmin) return [{ name: ownerName, lessons }];
+    const people = view === "class" ? classes : teachers;
+    const chosenId = Number(view === "class" ? classId : teacherId);
+    const key = view === "class" ? "school_class" : "teacher";
+    return people
+      .filter((person) => isAll || person.id === chosenId)
+      .map((person) => ({
+        name: person.name,
+        lessons: lessons.filter((lesson) => lesson[key] === person.id),
+      }))
+      .filter((owner) => !isAll || owner.lessons.length > 0);
+  }, [isAdmin, isAll, view, classes, teachers, classId, teacherId, ownerName, lessons]);
 
-    const classPage = (name, classLessons) => ({
-      view: "class",
-      title: options.title || "Class Timetable",
-      subtitle: withTerm(name),
-      lessons: classLessons,
-    });
+  const autoTitle = isForTeacher ? "Teacher Timetable" : "Class Timetable";
+  const pages = owners.map((owner) => ({
+    view,
+    title: options.title.trim() || autoTitle,
+    subtitle: [owner.name, termLabel].filter(Boolean).join(" - "),
+    lessons: owner.lessons,
+  }));
 
-    const teacherPage = (name, teacherLessons) => ({
-      view: "teacher",
-      title: options.title || "Teacher Timetable",
-      subtitle: withTerm(name),
-      lessons: teacherLessons,
-    });
-
-    if (mode === "student") return [classPage(ownerName, lessons)];
-    if (mode === "teacher") return [teacherPage(ownerName, lessons)];
-
-    // An administrator
-    if (scope === "class") {
-      const chosen = classes.find((c) => c.id === Number(classId));
-      return chosen
-        ? [classPage(chosen.name, lessons.filter((l) => l.school_class === chosen.id))]
-        : [];
-    }
-
-    if (scope === "teacher") {
-      const chosen = teachers.find((t) => t.id === Number(teacherId));
-      return chosen
-        ? [teacherPage(chosen.name, lessons.filter((l) => l.teacher === chosen.id))]
-        : [];
-    }
-
-    // "All": one page each, skipping any with no lessons at all
-    if (scope === "allClasses") {
-      return classes
-        .map((c) => classPage(c.name, lessons.filter((l) => l.school_class === c.id)))
-        .filter((page) => page.lessons.length > 0);
-    }
-
-    return teachers
-      .map((t) => teacherPage(t.name, lessons.filter((l) => l.teacher === t.id)))
-      .filter((page) => page.lessons.length > 0);
+  // Changes one thing. A message about the last try no longer applies.
+  const change = (setValue) => (value) => {
+    setValue(value);
+    setError("");
+  };
+  const bind = (key) => ({
+    value: options[key],
+    onChange: change((value) =>
+      setOptions((previous) => ({ ...previous, [key]: value }))
+    ),
+  });
+  const bindSwitch = (key) => {
+    const { value, onChange } = bind(key);
+    return { checked: value, onChange };
   };
 
   const handleCreate = async () => {
-    const pages = buildPages();
-
-    if (pages.length === 0) {
+    if (!owners.some((owner) => owner.lessons.length > 0)) {
       setError("There are no lessons to print yet.");
       return;
     }
@@ -137,23 +200,15 @@ function PrintTimetableDialog({
 
       // The PDF code is loaded only now, so it doesn't slow the rest of the app
       const { buildTimetablePdf } = await import("./timetablePdf");
-      const blob = await buildTimetablePdf({
-        periods,
-        pages,
-        options,
-        logoUrl: logo,
-      });
+      const blob = await buildTimetablePdf({ periods, pages, options, logoUrl: logo });
 
-      const base =
-        pages.length === 1
-          ? pages[0].subtitle
-          : `all ${scope === "allTeachers" ? "teachers" : "classes"} ${termLabel}`;
-
+      const name = isAll
+        ? `all ${view === "teacher" ? "teachers" : "classes"}`
+        : owners[0].name;
       setPdf({
         url: URL.createObjectURL(blob),
-        filename: `timetable-${slug(base)}.pdf`,
+        filename: `timetable-${slug(`${name} ${termLabel}`)}.pdf`,
       });
-      setStep("preview");
     } catch (err) {
       setError("Couldn't create the PDF. Please try again.");
       console.error(err);
@@ -170,232 +225,162 @@ function PrintTimetableDialog({
     }
   };
 
-  const checkbox = (key, label) => (
-    <label className="ui-check">
-      <input
-        type="checkbox"
-        checked={options[key]}
-        onChange={(event) => setOption(key, event.target.checked)}
-      />
-      {label}
-    </label>
-  );
-
-  if (step === "preview") {
+  if (pdf) {
     return (
       <Dialog
+        key="pdf"
+        bare
+        size="sheet"
+        className="print-timetable"
         title="Timetable PDF"
-        size="full"
         closeOnBackdrop={false}
         onClose={onClose}
-        footer={
-          <>
-            <button
-              type="button"
-              className="ui-button is-start"
-              onClick={() => setStep("options")}
-            >
-              Change options
-            </button>
-            <a className="ui-button" href={pdf.url} target="_blank" rel="noreferrer">
-              Open in new tab
-            </a>
-            <a className="ui-button" href={pdf.url} download={pdf.filename}>
-              Download
-            </a>
-            <button type="button" className="ui-button is-primary" onClick={handlePrint}>
-              Print
-            </button>
-          </>
-        }
       >
+        <header className="sheet-head">
+          <button type="button" className="ui-link" onClick={() => setPdf(null)}>
+            Back
+          </button>
+          <h2>Timetable PDF</h2>
+          <button type="button" className="ui-link" onClick={handlePrint}>
+            Print
+          </button>
+        </header>
         <iframe
           ref={frameRef}
           className="pd-frame"
           src={pdf.url}
           title="Timetable preview"
         />
-        <p className="pd-hint">No preview on this phone? Use Download.</p>
+        <footer className="pd-foot">
+          <a className="ui-button is-white" href={pdf.url} target="_blank" rel="noreferrer">
+            <SquareArrowOutUpRight size={18} strokeWidth={1.8} aria-hidden="true" />
+            Open in new tab
+          </a>
+          <a className="ui-button is-white" href={pdf.url} download={pdf.filename}>
+            <Download size={18} strokeWidth={1.8} aria-hidden="true" />
+            Download
+          </a>
+        </footer>
       </Dialog>
     );
   }
 
+  const paperName = PAPERS.find(({ value }) => value === options.paper)?.label;
+
   return (
     <Dialog
+      key="options"
+      bare
+      size="sheet"
+      className="print-timetable"
       title="Print timetable"
-      size="wide"
       canClose={!busy}
       closeOnBackdrop={false}
       onClose={onClose}
-      footer={
-        <>
-          <button
-            type="button"
-            className="ui-button"
-            onClick={onClose}
-            disabled={busy}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="ui-button is-primary"
-            onClick={handleCreate}
-            disabled={busy}
-            aria-busy={busy}
-          >
-            {busy ? "Creating…" : "Create PDF"}
-          </button>
-        </>
-      }
     >
-      <div className="dialog-fields">
-        {mode === "admin" && (
-          <div className="pd-grid">
-            <div className="ui-label">
-              <label htmlFor="pd-scope">What to print</label>
-              <CustomDropdown
-                id="pd-scope"
-                label="What to print"
+      <header className="sheet-head">
+        <button type="button" className="ui-link" disabled={busy} onClick={onClose}>
+          Cancel
+        </button>
+        <h2>Print timetable</h2>
+        <button
+          type="button"
+          className="ui-link"
+          disabled={busy}
+          aria-busy={busy}
+          onClick={handleCreate}
+        >
+          {busy ? "Creating…" : "Create PDF"}
+        </button>
+      </header>
+
+      <div className={`pd-body ${isAdmin ? "is-admin" : ""}`}>
+        <div className="pd-view">
+          {pages.length > 0 ? (
+            <SheetPreview
+              page={pages[0]}
+              pageCount={pages.length}
+              periods={periods}
+              options={options}
+              logo={logo}
+              label={`Preview: ${pages[0].subtitle}, ${paperName}, ${options.orientation}, ${
+                options.colour ? "colour" : "black and white"
+              }`}
+            />
+          ) : (
+            <p>No lessons yet</p>
+          )}
+          {isAll && pages.length > 0 && <p>Page 1 of {pages.length}</p>}
+        </div>
+
+        <div className="pd-options">
+          {error && (
+            <p className="ui-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          {isAdmin && (
+            <section className="sheet-group" aria-label="What to print">
+              <ChoiceRow
+                label="Print"
+                options={SCOPES}
                 value={scope}
-                onChange={setScope}
-                options={[
-                  { value: "class", label: "One class" },
-                  { value: "allClasses", label: "All classes" },
-                  { value: "teacher", label: "One teacher" },
-                  { value: "allTeachers", label: "All teachers" },
-                ]}
+                onChange={change(setScope)}
               />
-            </div>
-
-            {scope === "class" && (
-              <div className="ui-label">
-                <label htmlFor="pd-class">Class</label>
-                <CustomDropdown
-                  id="pd-class"
-                  label="Class to print"
+              {scope === "class" && (
+                <ChoiceRow
+                  label="Class"
+                  placeholder="No classes yet"
+                  options={toOptions(classes)}
                   value={classId}
-                  onChange={setClassId}
-                  placeholder="No classes available"
-                  options={classes.map((schoolClass) => ({
-                    value: String(schoolClass.id),
-                    label: schoolClass.name,
-                  }))}
+                  onChange={change(setClassId)}
                 />
-              </div>
-            )}
-
-            {scope === "teacher" && (
-              <div className="ui-label">
-                <label htmlFor="pd-teacher">Teacher</label>
-                <CustomDropdown
-                  id="pd-teacher"
-                  label="Teacher to print"
+              )}
+              {scope === "teacher" && (
+                <ChoiceRow
+                  label="Teacher"
+                  placeholder="No teachers yet"
+                  options={toOptions(teachers)}
                   value={teacherId}
-                  onChange={setTeacherId}
-                  placeholder="No teachers available"
-                  options={teachers.map((teacher) => ({
-                    value: String(teacher.id),
-                    label: teacher.name,
-                  }))}
+                  onChange={change(setTeacherId)}
                 />
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </section>
+          )}
 
-        <div className="pd-grid">
-          <label className="ui-label">
-            School name
-            <input
-              type="text"
-              className="ui-field"
-              maxLength={60}
-              value={options.schoolName}
-              onChange={(e) => setOption("schoolName", e.target.value)}
-            />
-          </label>
-          <label className="ui-label">
-            Title
-            <input
-              type="text"
-              className="ui-field"
-              maxLength={60}
-              placeholder="Automatic"
-              value={options.title}
-              onChange={(e) => setOption("title", e.target.value)}
-            />
-          </label>
-        </div>
-
-        <div className="pd-checks">
-          {checkbox("showLogo", "School logo")}
-          {checkbox("showTeacher", "Teacher names on class timetables")}
-          {checkbox("showRoom", "Rooms")}
-          {checkbox("merge", "Join double lessons")}
-          {checkbox("showDate", "Date printed")}
-        </div>
-
-        <div className="pd-grid">
-          <div className="ui-label">
-            <label htmlFor="pd-paper">Paper</label>
-            <CustomDropdown
-              id="pd-paper"
-              label="Paper"
-              value={options.paper}
-              onChange={(value) => setOption("paper", value)}
-              options={[
-                { value: "a4", label: "A4" },
-                { value: "a3", label: "A3" },
-                { value: "letter", label: "Letter" },
-              ]}
-            />
-          </div>
-          <div className="ui-label">
-            <label htmlFor="pd-orientation">Direction</label>
-            <CustomDropdown
-              id="pd-orientation"
-              label="Direction"
-              value={options.orientation}
-              onChange={(value) => setOption("orientation", value)}
-              options={[
-                { value: "landscape", label: "Landscape" },
-                { value: "portrait", label: "Portrait" },
-              ]}
-            />
-          </div>
-          <div className="ui-label">
-            <label htmlFor="pd-colour">Colours</label>
-            <CustomDropdown
-              id="pd-colour"
+          <section className="sheet-group" aria-label="Page">
+            <ChoiceRow label="Paper" options={PAPERS} {...bind("paper")} />
+            <SegmentRow label="Direction" options={DIRECTIONS} {...bind("orientation")} />
+            <SegmentRow
               label="Colours"
-              value={options.colour ? "colour" : "bw"}
-              onChange={(value) => setOption("colour", value === "colour")}
-              options={[
-                { value: "colour", label: "Colour" },
-                { value: "bw", label: "Black and white" },
-              ]}
+              options={COLOURS}
+              value={options.colour ? "colour" : "black"}
+              onChange={(value) => bind("colour").onChange(value === "colour")}
             />
-          </div>
+          </section>
+
+          <section className="sheet-group" aria-label="Show">
+            <SwitchRow label="School logo" {...bindSwitch("showLogo")} />
+            {view === "class" && (
+              <SwitchRow label="Teacher names" {...bindSwitch("showTeacher")} />
+            )}
+            <SwitchRow label="Rooms" {...bindSwitch("showRoom")} />
+            <SwitchRow label="Join double lessons" {...bindSwitch("merge")} />
+            <SwitchRow label="Date printed" {...bindSwitch("showDate")} />
+          </section>
+
+          <section className="sheet-group" aria-label="Words on the page">
+            <TextRow
+              label="Title"
+              maxLength={60}
+              {...bind("title")}
+              placeholder={autoTitle}
+            />
+            <TextRow label="School name" maxLength={60} {...bind("schoolName")} />
+            <TextRow label="Footer note" maxLength={120} {...bind("note")} />
+          </section>
         </div>
-
-        <label className="ui-label">
-          Footer note (optional)
-          <input
-            type="text"
-            className="ui-field"
-            maxLength={120}
-            placeholder="Timetable subject to change"
-            value={options.note}
-            onChange={(e) => setOption("note", e.target.value)}
-          />
-        </label>
-
-        {error && (
-          <p className="ui-error" role="alert">
-            {error}
-          </p>
-        )}
       </div>
     </Dialog>
   );
