@@ -23,6 +23,7 @@ import TeacherProfile from "./features/teachers/TeacherProfile";
 import Classes from "./features/classes/Classes";
 import ClassProfile from "./features/classes/ClassProfile";
 import { endSession, watchIdle } from "./utils/session";
+import { startScrollBounce } from "./utils/scrollBounce";
 
 
 
@@ -48,6 +49,8 @@ function App() {
       window.removeEventListener("session-expired", handleSessionExpired);
     };
   }, [navigate]);
+
+  useEffect(() => startScrollBounce(), []);
 
   const handleLogout = () => {
     endSession();
