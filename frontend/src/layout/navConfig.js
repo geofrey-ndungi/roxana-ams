@@ -8,6 +8,7 @@ import {
   Library,
   CircleHelp,
   UserGroup,
+  UserPlus,
   Users,
   DoorOpen,
   CalendarRange,
@@ -70,6 +71,7 @@ export const adminNav = {
   main: [
     { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
     { label: "Students", icon: UserGroup, to: "/students", section: "School management" },
+    { label: "New student", icon: UserPlus, to: "/new-student", section: "School management" },
     { label: "Teachers", icon: Users, to: "/teachers", section: "School management" },
     { label: "Classes", icon: DoorOpen, to: "/classes", section: "School management" },
     { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },

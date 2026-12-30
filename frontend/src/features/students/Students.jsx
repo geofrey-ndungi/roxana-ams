@@ -228,6 +228,13 @@ function Students() {
             ].join(", ")}
           </p>
         </div>
+        {canOpen && (
+          <div className="ui-actions">
+            <Link className="ui-button is-primary" to="/new-student">
+              New student
+            </Link>
+          </div>
+        )}
       </header>
 
       {students.length === 0 ? (

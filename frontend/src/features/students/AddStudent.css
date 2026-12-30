@@ -1,0 +1,295 @@
+/* The title and the buttons stay in view while the form scrolls under them */
+.ns-bar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  margin: -16px -40px 0;
+  padding: 14px 40px 18px;
+  background: var(--page);
+}
+
+.ns-bar .ui-error {
+  margin-right: 4px;
+  font-weight: 500;
+}
+
+.ns-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.ns-columns > * {
+  flex: 1 1 min(460px, 100%);
+  min-width: 0;
+}
+
+.ns-card {
+  padding-bottom: 8px;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.ns-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin-bottom: 4px;
+}
+
+.ns-form .ui-link.is-danger {
+  color: var(--danger);
+}
+
+/* The photo, or the initials while there is none */
+
+.ns-photo {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 14px;
+}
+
+.ns-photo > div {
+  min-width: 0;
+}
+
+.ns-photo .ui-heading {
+  overflow-wrap: anywhere;
+}
+
+.ns-photo-actions {
+  display: flex;
+  gap: 18px;
+}
+
+.ns-photo-actions .ui-link {
+  min-height: 36px;
+  font-size: 15px;
+}
+
+.ns-face {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--chart-soft);
+  color: #ffffff;
+  font-size: 30px;
+  font-weight: 600;
+  object-fit: cover;
+}
+
+.ns-face.has-name {
+  background: #dbe8f7;
+  color: #0f4a80;
+}
+
+/* Rows */
+
+.ns-row {
+  border-bottom: 1px solid var(--line);
+}
+
+.ns-row:last-child {
+  border-bottom: 0;
+}
+
+.ns-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 54px;
+}
+
+.ns-line > :first-child {
+  flex: none;
+  width: 160px;
+  font-weight: 500;
+}
+
+.ns-line input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.ns-line input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.ns-line .custom-dropdown {
+  flex: 1;
+  width: auto;
+}
+
+.ns-form .ns-line .custom-dropdown-trigger {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* The line under the row turns blue, instead of a ring around the field */
+.ns-form .ns-line :is(input, .custom-dropdown-trigger):focus-visible {
+  outline: 0;
+}
+
+.ns-row:focus-within {
+  border-bottom-color: var(--blue);
+  box-shadow: 0 1px 0 var(--blue);
+}
+
+.ns-gender button {
+  width: 92px;
+  height: 36px;
+  font-size: 15px;
+}
+
+.ns-birth {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ns-birth input:first-child {
+  flex: 0 0 40px;
+}
+
+.ns-birth .custom-dropdown {
+  flex: 0 1 128px;
+}
+
+.ns-birth input:last-child {
+  flex: 0 0 60px;
+}
+
+.is-bad .ns-line > :first-child,
+.is-bad .ns-line input::placeholder,
+.is-bad .ns-line .custom-dropdown-trigger > .is-placeholder {
+  color: var(--danger);
+}
+
+.ns-row > .ui-error {
+  margin: -8px 0 12px 176px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.ns-more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--blue);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ns-more:hover {
+    background: var(--card-hover);
+  }
+}
+
+@media (max-width: 1023px) {
+  .ns-bar {
+    top: 56px; /* under the phone menu bar */
+    margin-inline: -24px;
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 720px) {
+  .ns-bar {
+    margin-inline: -16px;
+    padding: 12px 16px;
+  }
+
+  .ns-line {
+    gap: 12px;
+  }
+
+  .ns-line > :first-child {
+    width: 118px;
+  }
+
+  .ns-row > .ui-error {
+    margin-left: 130px;
+  }
+
+  .ns-birth {
+    gap: 8px;
+  }
+}
+
+/* Once the student is saved */
+
+.as-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 40px;
+  text-align: center;
+  animation: ui-enter 260ms var(--ease-out);
+}
+
+.as-done h2 {
+  margin-top: 16px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+
+.as-login {
+  width: min(400px, 100%);
+  margin: 24px 0 14px;
+  padding: 4px 18px;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.as-login dd {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  user-select: all;
+}
+
+.as-done .ui-actions {
+  justify-content: center;
+  margin-top: 26px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-done {
+    animation-name: ui-fade;
+  }
+}
