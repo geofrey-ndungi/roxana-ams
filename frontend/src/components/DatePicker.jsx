@@ -54,10 +54,11 @@ const place = (trigger, popup, align) => {
 };
 
 // A button that opens a calendar. "children" is what the button says, and
-// days after "max" can't be chosen. align: "start" or "end", the side of the
+// days before "min" or after "max" can't be chosen. align: "start" or "end", the side of the
 // button that the calendar lines up with. value can be "" when there is none yet.
 function DatePicker({
   value,
+  min,
   max,
   today,
   onChange,
@@ -78,6 +79,7 @@ function DatePicker({
 
   const [year, month] = split(active);
   const firstDay = toIso(year, month, 1);
+  const isFirstMonth = Boolean(min) && min.slice(0, 7) >= active.slice(0, 7);
   const isLastMonth = Boolean(max) && max.slice(0, 7) <= active.slice(0, 7);
 
   useEffect(() => {
@@ -111,7 +113,10 @@ function DatePicker({
     moveFocus.current = false;
   }, [open, active]);
 
-  const show = (iso) => setActive(max && iso > max ? max : iso);
+  const show = (iso) => {
+    if (min && iso < min) setActive(min);
+    else setActive(max && iso > max ? max : iso);
+  };
 
   const toggle = () => {
     if (!open) {
@@ -192,6 +197,7 @@ function DatePicker({
             type="button"
             className="ui-icon-button"
             aria-label="Previous month"
+            disabled={isFirstMonth}
             onClick={() => show(addMonths(active, -1))}
           >
             <ChevronLeft size={20} aria-hidden="true" />
@@ -227,7 +233,7 @@ function DatePicker({
                   index === 0 ? { gridColumnStart: weekdayOf(iso) + 1 } : undefined
                 }
                 tabIndex={iso === active ? 0 : -1}
-                disabled={Boolean(max) && iso > max}
+                disabled={(Boolean(min) && iso < min) || (Boolean(max) && iso > max)}
                 aria-label={format(iso, {
                   weekday: "long",
                   day: "numeric",
