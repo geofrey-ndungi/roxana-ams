@@ -1687,3 +1687,96 @@ class SchoolYearTests(TestCase):
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.post("/api/terms/", {}).status_code, 405)
         self.assertEqual(self.client.patch(address, {"year": 2030}).status_code, 405)
+
+
+class CopyTimetableTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("boss", password="pw", role="ADMIN")
+        self.teacher = User.objects.create_user("teach", password="pw", role="TEACHER")
+        self.left = User.objects.create_user(
+            "gone", password="pw", role="TEACHER", first_name="Jane", last_name="Otieno"
+        )
+        year = AcademicYear.objects.create(
+            year=2026, start_date=date(2026, 1, 1), end_date=date(2026, 10, 20)
+        )
+        self.old, self.new = (
+            Term.objects.create(
+                academic_year=year, name=name, start_date=start, end_date=end
+            )
+            for name, start, end in [
+                ("TERM_1", date(2026, 1, 5), date(2026, 3, 30)),
+                ("TERM_2", date(2026, 5, 4), date(2026, 7, 30)),
+            ]
+        )
+        self.period = Period.objects.create(
+            name="Period 1", start_time=time(8), end_time=time(8, 35)
+        )
+        Period.objects.create(name="Period 2", start_time=time(8, 35), end_time=time(9, 10))
+        self.subject = Subject.objects.create(name="Mathematics")
+        self.first = self.lesson("Grade 5", self.teacher, day=1, room="Lab", is_double=True)
+        self.lesson("Grade 6", self.left, day=2)
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def lesson(self, class_name, teacher, **fields):
+        return Lesson.objects.create(
+            term=self.old,
+            school_class=SchoolClass.objects.create(name=class_name),
+            period=self.period,
+            subject=self.subject,
+            teacher=teacher,
+            **fields,
+        )
+
+    def copy(self, source=None, target=None):
+        return self.client.post(
+            "/api/lessons/copy/",
+            {"from": (source or self.old).pk, "to": (target or self.new).pk},
+            format="json",
+        )
+
+    def test_copies_every_lesson_and_leaves_the_old_ones(self):
+        response = self.copy()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(response.data), 2)
+        copied = self.new.lessons.get(school_class=self.first.school_class)
+        for field in ["day", "period", "subject", "teacher", "room", "is_double"]:
+            self.assertEqual(getattr(copied, field), getattr(self.first, field))
+        self.assertEqual(self.old.lessons.count(), 2)
+
+    def test_terms_say_which_year_they_are_in(self):
+        terms = self.client.get("/api/terms/").data
+        self.assertEqual({term["academic_year"] for term in terms}, {self.old.academic_year_id})
+
+    def test_never_writes_over_a_timetable(self):
+        self.copy()
+        again = self.copy()
+        self.assertEqual(again.status_code, 400)
+        self.assertEqual(again.data["detail"], "This term already has lessons.")
+        self.assertEqual(self.new.lessons.count(), 2)
+
+    def test_leaves_out_and_lists_lessons_of_teachers_who_left(self):
+        self.left.is_active = False
+        self.left.save()
+        [source] = self.client.get(f"/api/lessons/copy/?to={self.new.pk}").data
+        self.assertEqual((source["id"], source["lessons"], source["classes"]), (self.old.pk, 1, 1))
+        self.assertEqual(source["skipped"][0]["class_name"], "Grade 6")
+        self.assertEqual(source["skipped"][0]["reason"], "Jane Otieno no longer teaches here")
+        self.assertEqual(len(self.copy().data), 1)
+
+    def test_refuses_empty_or_unknown_terms(self):
+        self.assertEqual(self.copy(source=self.new, target=self.old).status_code, 400)
+        Lesson.objects.all().delete()
+        self.assertEqual(self.copy().status_code, 400)
+        for body in [{}, {"from": "x", "to": self.new.pk}, {"from": self.old.pk, "to": 999}]:
+            response = self.client.post("/api/lessons/copy/", body, format="json")
+            self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.get("/api/lessons/copy/").status_code, 400)
+
+    def test_only_for_administrators(self):
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.copy().status_code, 403)
+        self.assertEqual(
+            self.client.get(f"/api/lessons/copy/?to={self.new.pk}").status_code, 403
+        )
+        self.assertFalse(self.new.lessons.exists())

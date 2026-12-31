@@ -16,7 +16,7 @@ class AcademicYearSerializer(serializers.ModelSerializer):  # Translates django 
 class TermSerializer(serializers.ModelSerializer):
    class Meta:                     #this is required to tell the Django Rest Framework where to fing the fields/ models
     model = Term
-    fields = ["id","name", "start_date", "end_date", "is_active"]
+    fields = ["id", "academic_year", "name", "start_date", "end_date", "is_active"]
 
 class SchoolClassSerializer(serializers.ModelSerializer):
     class Meta:

@@ -19,6 +19,7 @@ from .school_year import (
     delete_year,
     describe_year,
 )
+from .timetable_copy import CopyError, copy_lessons, list_sources
 from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -1309,6 +1310,30 @@ class LessonViewSet(viewsets.ModelViewSet):
         return Response(
             LessonSerializer(lesson).data, status=201 if created else 200
         )
+
+    @action(detail=False, methods=["get", "post"], url_path="copy")
+    def copy(self, request):
+        """GET ?to=<term>: the terms it can be filled from.
+        POST {from, to}: fills it, and returns the new lessons."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can import a timetable."}, status=403
+            )
+        is_post = request.method == "POST"
+        ids = request.data if is_post else request.query_params
+        try:
+            target = Term.objects.get(pk=ids.get("to"))
+            source = Term.objects.get(pk=ids.get("from")) if is_post else None
+        except (Term.DoesNotExist, ValueError, TypeError):
+            return Response({"detail": "Choose a term."}, status=400)
+
+        if not is_post:
+            return Response(list_sources(target))
+        try:
+            lessons = copy_lessons(source, target)
+        except CopyError as error:
+            return Response({"detail": str(error)}, status=400)
+        return Response(LessonSerializer(lessons, many=True).data, status=201)
 
 
 class TeacherListView(APIView):
