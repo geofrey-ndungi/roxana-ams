@@ -120,6 +120,7 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     # A new password ends every login made with the old one (accounts/passwords.py)
     'CHECK_REVOKE_TOKEN': True,
+    'TOKEN_OBTAIN_SERIALIZER': 'accounts.tries.LoginSerializer',
     'TOKEN_REFRESH_SERIALIZER': 'accounts.passwords.CheckedTokenRefreshSerializer',
 }
 
@@ -137,6 +138,10 @@ DATABASES = {
         'PORT': config('DB_PORT'),
     }
 }
+
+
+# Checks the username and password, and limits wrong tries
+AUTHENTICATION_BACKENDS = ['accounts.tries.LimitedBackend']
 
 
 # Password validation

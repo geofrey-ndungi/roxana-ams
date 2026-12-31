@@ -3,7 +3,7 @@
 ## Now
 - [x] Commit and push Change password
 - [ ] Open the next pull request from feat/settings to feat/frontend
-- [ ] Limit wrong guesses on the sign in page (it has no limit yet)
+- [x] Limit wrong guesses on the sign in page
 - [ ] On the enroll board, move the 22 Grade 9 students to Leaving
 - [ ] Try the enroll board on a real phone
 
@@ -19,7 +19,7 @@
 ## Before the school goes live
 - [ ] Use HTTPS
 - [ ] Turn off `DEBUG` in `config/settings.py` and fill in `ALLOWED_HOSTS`
-- [ ] If the server runs several processes, set up a shared cache. The limit on wrong password guesses needs it
+- [ ] If the server runs several processes, set up a shared cache. The limits on wrong password guesses need it. Behind a proxy, also pass on the real address of each visitor, or everyone counts as one
 
 ## Later
 - [ ] Active sessions: show the real devices (they are made up for now)

@@ -3,7 +3,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from rest_framework import serializers, status
+from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import AuthenticationFailed, InvalidToken
@@ -13,10 +13,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from .models import User
+from .tries import TooManyTries, count_try
 
 # This many wrong current passwords, then a wait before the next try
 MAX_TRIES = 5
-WAIT = 15 * 60
 
 # Django's rules (AUTH_PASSWORD_VALIDATORS in settings.py), in shorter words
 PROBLEMS = {
@@ -31,17 +31,6 @@ class ChangePasswordSerializer(serializers.Serializer):
     # Spaces around it are dropped here because the login page does that too
     current = serializers.CharField(max_length=4096)
     new = serializers.CharField(max_length=128, trim_whitespace=False)
-
-
-def _count_try(user):
-    """Counts before checking, so many tries at the same moment can't slip by."""
-    key = f"password-tries:{user.pk}"
-    cache.add(key, 0, WAIT)
-    try:
-        return key, cache.incr(key)
-    except ValueError:  # the wait ended between the two lines above
-        cache.set(key, 1, WAIT)
-        return key, 1
 
 
 def _problem_with(new, current, user):
@@ -67,12 +56,9 @@ class ChangePasswordView(APIView):
         current = serializer.validated_data["current"]
         new = serializer.validated_data["new"]
 
-        key, tries = _count_try(request.user)
-        if tries > MAX_TRIES:
-            return Response(
-                {"detail": "Too many wrong tries. Try again in 15 minutes"},
-                status=status.HTTP_429_TOO_MANY_REQUESTS,
-            )
+        key = f"password-tries:{request.user.pk}"
+        if count_try(key) > MAX_TRIES:
+            raise TooManyTries()
 
         with transaction.atomic():
             user = User.objects.select_for_update().get(pk=request.user.pk)

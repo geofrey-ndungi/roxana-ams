@@ -31,11 +31,11 @@ function Login() {
       startSession(response.data);
       navigate("/");
     } catch (err) {
-      setError(
-        err.response?.status === 400 || err.response?.status === 401
-          ? "Invalid username or password."
-          : "Unable to sign in. Check your connection and try again.",
-      );
+      const status = err.response?.status;
+      if (status === 429) setError(`${err.response.data.detail}.`);
+      else if (status === 400 || status === 401)
+        setError("Invalid username or password.");
+      else setError("Unable to sign in. Check your connection and try again.");
       setPassword("");
       console.error(err);
     } finally {
