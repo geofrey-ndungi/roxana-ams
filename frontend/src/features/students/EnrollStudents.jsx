@@ -47,6 +47,10 @@ const matches = (student, text) =>
     value?.toLocaleLowerCase().includes(text),
   );
 
+// choice: "all", "none" for new students, or the name of a class
+const wasIn = (student, choice) =>
+  choice === "all" || student.lastClass === (choice === "none" ? "" : choice);
+
 function StudentTable({ students, selected, allSelected, someSelected, onToggle, onToggleAll }) {
   return (
     <div className="ui-table-wrap">
@@ -192,10 +196,7 @@ function EnrollStudents() {
   const text = query.trim().toLocaleLowerCase();
 
   const found = waiting.filter(
-    (student) =>
-      matches(student, text) &&
-      (lastClass === "all" ||
-        (lastClass === "none" ? !student.lastClass : student.lastClass === lastClass)),
+    (student) => matches(student, text) && wasIn(student, lastClass),
   );
   const chosen = waiting.filter((student) => selected.has(student.id));
   // Someone you search for may be missing because they have a class already
@@ -217,6 +218,15 @@ function EnrollStudents() {
     setQuery("");
     setLastClass("all");
     setPage(0);
+  };
+
+  // Unticks everyone the new choice hides, so that they aren't enrolled unseen
+  const changeLastClass = (value) => {
+    setLastClass(value);
+    setPage(0);
+    setSelected(
+      new Set(chosen.filter((student) => wasIn(student, value)).map(({ id }) => id)),
+    );
   };
 
   const changeYear = (value) => {
@@ -351,10 +361,7 @@ function EnrollStudents() {
                   fits
                   label="Last class"
                   value={lastClass}
-                  onChange={(value) => {
-                    setLastClass(value);
-                    setPage(0);
-                  }}
+                  onChange={changeLastClass}
                   options={[
                     { value: "all", label: "Any last class" },
                     ...lastClasses.map((name) => ({ value: name, label: name })),
