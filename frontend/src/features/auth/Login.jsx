@@ -7,6 +7,12 @@ import "./Login.css";
 import AppFooter from "../../layout/AppFooter";
 import Header from "../../layout/Header";
 
+// Why the server ended the session. Anything else was a timeout.
+const SIGNED_OUT = {
+  password_changed: "Your password was changed.",
+  session_ended: "This device was signed out.",
+};
+
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -31,11 +37,11 @@ function Login() {
       startSession(response.data);
       navigate("/");
     } catch (err) {
-      setError(
-        err.response?.status === 400 || err.response?.status === 401
-          ? "Invalid username or password."
-          : "Unable to sign in. Check your connection and try again.",
-      );
+      const status = err.response?.status;
+      if (status === 429) setError(`${err.response.data.detail}.`);
+      else if (status === 400 || status === 401)
+        setError("Invalid username or password.");
+      else setError("Unable to sign in. Check your connection and try again.");
       setPassword("");
       console.error(err);
     } finally {
@@ -55,7 +61,8 @@ function Login() {
 
           {sessionExpired && (
             <p className="login-notice" role="status">
-              Your session has timed out. Please sign in again.
+              {SIGNED_OUT[location.state?.reason] ?? "Your session has timed out."}{" "}
+              Please sign in again.
             </p>
           )}
 

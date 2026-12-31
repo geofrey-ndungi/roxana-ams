@@ -1,6 +1,11 @@
 from django.urls import path
-from .views import MeView
+from .passwords import ChangePasswordView
+from .views import LogoutView, MeView, SessionsView, SessionView
 
 urlpatterns = [
     path("me/", MeView.as_view(), name="me"),
+    path("me/password/", ChangePasswordView.as_view(), name="change-password"),
+    path("me/sessions/", SessionsView.as_view(), name="sessions"),
+    path("me/sessions/<uuid:pk>/", SessionView.as_view(), name="session"),
+    path("logout/", LogoutView.as_view(), name="logout"),
 ]

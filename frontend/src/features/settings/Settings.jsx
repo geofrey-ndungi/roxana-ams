@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   ArrowDownToLine,
@@ -9,18 +9,13 @@ import {
   Settings2,
   Shield,
 } from "lucide-react";
+import api from "../../api/axios";
 import { version } from "../../../package.json";
 import { plural } from "../../utils/format";
-import { CookiesSheet, PasswordSheet, SessionsSheet } from "./SettingsSheets";
+import { retryPause } from "../../utils/retry";
+import { CookiesSheet, SessionsSheet } from "./SettingsSheets";
 import ThemePicker from "./ThemePicker";
 import "./Settings.css";
-
-// Made-up devices, until the server can list the real ones.
-const SAMPLE_DEVICES = [
-  { id: 1, name: "Windows computer", detail: "Chrome, active now", isThis: true },
-  { id: 2, name: "Android phone", detail: "Chrome, yesterday" },
-  { id: 3, name: "Windows computer", detail: "Edge, 18 December" },
-];
 
 // A "?" and an "i" without the circle the icon set puts around them
 const glyph = (path) =>
@@ -78,12 +73,37 @@ function Group({ title, children }) {
 }
 
 function Settings() {
-  const { theme, onThemeChange, onLogout } = useOutletContext();
-  // Which sheet is open: "sessions", "password", "cookies" or null
+  const { theme, onThemeChange, onChangePassword, onLogout } = useOutletContext();
+  // Which sheet is open: "sessions", "cookies" or null
   const [sheet, setSheet] = useState(null);
-  const [devices, setDevices] = useState(SAMPLE_DEVICES);
+  const [devices, setDevices] = useState(null);
+  const [problem, setProblem] = useState(false);
+  // Goes up to ask the server for the devices again
+  const [asked, setAsked] = useState(0);
   const [keepsPreferences, setKeepsPreferences] = useState(true);
   const closeSheet = () => setSheet(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    const load = async () => {
+      try {
+        const { data } = await api.get("/me/sessions/");
+        if (isCurrent) setDevices(data);
+      } catch {
+        await retryPause(asked);
+        if (isCurrent) setProblem(true);
+      }
+    };
+    load();
+    return () => {
+      isCurrent = false;
+    };
+  }, [asked]);
+
+  const loadDevices = () => {
+    setProblem(false);
+    setAsked(asked + 1);
+  };
 
   return (
     <div className="ui-page set-page ui-enter">
@@ -99,14 +119,17 @@ function Settings() {
             label="Active sessions"
             Icon={MonitorSmartphone}
             tone="is-blue"
-            value={plural(devices.length, "device")}
-            onOpen={() => setSheet("sessions")}
+            value={devices && plural(devices.length, "device")}
+            onOpen={() => {
+              setSheet("sessions");
+              loadDevices(); // another device may have signed in since
+            }}
           />
           <Row
             label="Change password"
             Icon={Lock}
             tone="is-grey"
-            onOpen={() => setSheet("password")}
+            onOpen={onChangePassword}
           />
         </Group>
 
@@ -139,9 +162,14 @@ function Settings() {
       </div>
 
       {sheet === "sessions" && (
-        <SessionsSheet devices={devices} onChange={setDevices} onClose={closeSheet} />
+        <SessionsSheet
+          devices={devices}
+          problem={problem && !devices}
+          onRetry={loadDevices}
+          onChange={setDevices}
+          onClose={closeSheet}
+        />
       )}
-      {sheet === "password" && <PasswordSheet onClose={closeSheet} />}
       {sheet === "cookies" && (
         <CookiesSheet
           keepsPreferences={keepsPreferences}

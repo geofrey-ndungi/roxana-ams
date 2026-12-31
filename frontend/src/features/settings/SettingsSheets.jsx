@@ -1,11 +1,10 @@
-import { useId, useState } from "react";
+import { useState } from "react";
+import api from "../../api/axios";
 import Dialog from "../../components/Dialog";
 import Switch from "../../components/Switch";
+import { formatLastSeen } from "../../utils/format";
 
-// What opens from the settings page. Only the layout is here: nothing in these
-// sheets is sent to the server or saved yet.
-
-const MIN_PASSWORD = 8;
+// What opens from the settings page, next to PasswordSheet.jsx.
 
 function DoneSheet({ title, onClose, children }) {
   return (
@@ -22,148 +21,97 @@ function DoneSheet({ title, onClose, children }) {
   );
 }
 
-export function SessionsSheet({ devices, onChange, onClose }) {
+// devices: null while they load
+export function SessionsSheet({ devices, problem, onRetry, onChange, onClose }) {
+  const [busy, setBusy] = useState(null); // the id of a device, or "all"
+  const [note, setNote] = useState("");
+
+  const signOut = async (id, path, isLeft) => {
+    setBusy(id);
+    setNote("");
+    try {
+      await api.delete(path);
+      onChange(devices.filter(isLeft));
+    } catch (error) {
+      // Not there any more: it signed out by itself just now
+      if (error.response?.status === 404) onChange(devices.filter(isLeft));
+      else setNote("Couldn’t sign it out. Check your connection and try again");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <DoneSheet title="Active sessions" onClose={onClose}>
-      <ul className="set-card">
-        {devices.map((device) => (
-          <li key={device.id} className="set-row">
+      {problem && (
+        <div className="set-card set-problem">
+          <p>Couldn’t load your devices</p>
+          <button type="button" className="ui-link" onClick={onRetry}>
+            Try again
+          </button>
+        </div>
+      )}
+      {!devices && !problem && (
+        <div className="set-card" role="status" aria-label="Loading your devices">
+          <div className="set-row">
             <span className="set-cell">
-              <span className="set-label">
-                {device.name}
-                <small>{device.detail}</small>
-              </span>
-              {device.isThis ? (
-                <span className="ui-soft">This device</span>
-              ) : (
-                <button
-                  type="button"
-                  className="ui-link"
-                  aria-label={`Sign out ${device.name}, ${device.detail}`}
-                  onClick={() => onChange(devices.filter((other) => other !== device))}
-                >
-                  Sign out
-                </button>
-              )}
+              <span className="ui-bone set-bone" />
             </span>
-          </li>
-        ))}
-      </ul>
-      {devices.length > 1 && (
+          </div>
+        </div>
+      )}
+      {devices && (
+        <ul className="set-card" aria-busy={busy !== null}>
+          {devices.map(({ id, device, browser, last_seen, is_this }) => {
+            const detail = `${browser}, ${formatLastSeen(last_seen)}`;
+            return (
+              <li key={id} className="set-row">
+                <span className="set-cell">
+                  <span className="set-label">
+                    {device}
+                    <small>{detail}</small>
+                  </span>
+                  {is_this ? (
+                    <span className="ui-soft">This device</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ui-link"
+                      aria-label={`Sign out ${device}, ${detail}`}
+                      disabled={busy !== null}
+                      onClick={() =>
+                        signOut(id, `/me/sessions/${id}/`, (other) => other.id !== id)
+                      }
+                    >
+                      {busy === id ? "Signing out" : "Sign out"}
+                    </button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {devices?.length > 1 && (
         <button
           type="button"
           className="set-card set-danger"
-          onClick={() => onChange(devices.filter((device) => device.isThis))}
+          disabled={busy !== null}
+          onClick={() => signOut("all", "/me/sessions/", (device) => device.is_this)}
         >
-          Sign out of all other devices
+          {busy === "all" ? "Signing out" : "Sign out of all other devices"}
         </button>
+      )}
+      {note && (
+        <p className="set-note" role="alert">
+          {note}
+        </p>
       )}
     </DoneSheet>
   );
 }
 
-function PasswordRow({ label, onChange, ...input }) {
-  const id = useId();
-  return (
-    <div className="set-row">
-      <label className="set-cell" htmlFor={id}>
-        <span className="set-field-name">{label}</span>
-        <input
-          id={id}
-          type="password"
-          required
-          onChange={(event) => onChange(event.target.value)}
-          {...input}
-        />
-      </label>
-    </div>
-  );
-}
-
-export function PasswordSheet({ onClose }) {
-  const [current, setCurrent] = useState("");
-  const [fresh, setFresh] = useState("");
-  const [again, setAgain] = useState("");
-  const [leftFresh, setLeftFresh] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const isShort = fresh.length < MIN_PASSWORD;
-  const isDifferent = again !== fresh;
-
-  // Nothing is said about a password that is still being typed.
-  let note = "";
-  if (fresh && isShort && leftFresh) note = "Use at least 8 characters";
-  else if (isDifferent && again.length >= fresh.length && again)
-    note = "The new passwords don’t match";
-  else if (submitted) note = "Changing your password isn’t ready yet";
-
-  const update = (setValue) => (value) => {
-    setValue(value);
-    setSubmitted(false);
-  };
-
-  return (
-    <Dialog
-      bare
-      size="sheet"
-      title="Change password"
-      closeOnBackdrop={false}
-      onClose={onClose}
-    >
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSubmitted(true);
-        }}
-      >
-        <header className="sheet-head">
-          <button type="button" className="ui-link" onClick={onClose}>
-            Cancel
-          </button>
-          <h2>Change password</h2>
-          <button
-            type="submit"
-            className="ui-link"
-            disabled={!current || isShort || isDifferent}
-          >
-            Change
-          </button>
-        </header>
-        <div className="set-sheet">
-          <div className="set-card">
-            <PasswordRow
-              label="Current"
-              autoComplete="current-password"
-              placeholder="Required"
-              value={current}
-              onChange={update(setCurrent)}
-            />
-            <PasswordRow
-              label="New"
-              autoComplete="new-password"
-              placeholder="At least 8 characters"
-              value={fresh}
-              onChange={update(setFresh)}
-              onBlur={() => setLeftFresh(true)}
-            />
-            <PasswordRow
-              label="New again"
-              autoComplete="new-password"
-              placeholder="Required"
-              value={again}
-              onChange={update(setAgain)}
-            />
-          </div>
-          <p className="set-note" role="status">
-            {note}
-          </p>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
+// Only the layout for now: the choice isn't saved anywhere yet.
 export function CookiesSheet({ keepsPreferences, onChange, onClose }) {
   return (
     <DoneSheet title="Cookies and storage" onClose={onClose}>

@@ -1,6 +1,8 @@
 // The login session: the two tokens, and when the person last did something.
 // It is all in localStorage, so every open tab shares one session.
 
+import { API_URL } from "../api/url";
+
 const ACCESS = "access_token";
 const REFRESH = "refresh_token";
 const LAST_ACTIVE = "last_active";
@@ -15,13 +17,28 @@ const CHECK_EVERY = 1000;
 const SAVE_EVERY = 5 * 1000;
 const ACTIVITY = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"];
 
+// The server takes this device off the list of signed in devices, so its tokens
+// stop working. Nobody waits for it: "keepalive" lets it finish if the page closes.
+function tellServer(refresh) {
+  if (!refresh) return;
+  fetch(`${API_URL}/logout/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 export function startSession({ access, refresh }) {
+  // Signing in again without signing out first
+  tellServer(localStorage.getItem(REFRESH));
   localStorage.setItem(ACCESS, access);
   localStorage.setItem(REFRESH, refresh);
   localStorage.setItem(LAST_ACTIVE, String(Date.now()));
 }
 
 export function endSession() {
+  tellServer(localStorage.getItem(REFRESH));
   localStorage.removeItem(ACCESS);
   localStorage.removeItem(REFRESH);
 }
@@ -41,11 +58,14 @@ export function isIdle() {
 }
 
 // Ends the session and tells App.jsx, which opens the login page
-export function expireSession() {
+// detail: { reason }, the server's word for why, like "password_changed"
+export function expireSession(detail) {
+  // Several requests can fail together. The first one said why.
+  if (!hasSession()) return;
   // Without LAST_ACTIVE, other tabs know this was a timeout and not Log out
   localStorage.removeItem(LAST_ACTIVE);
   endSession();
-  window.dispatchEvent(new Event("session-expired"));
+  window.dispatchEvent(new CustomEvent("session-expired", { detail }));
 }
 
 // The "Stay signed in" button

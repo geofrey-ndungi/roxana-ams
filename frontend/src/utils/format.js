@@ -32,6 +32,16 @@ export const formatDayFull = (iso) => {
 export const formatDate = (iso, month = "long") =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
 
+// A moment in the last day or so: "active now", "today at 09:42" or "yesterday at 18:05"
+export const formatLastSeen = (iso) => {
+  const seen = new Date(iso);
+  const now = new Date();
+  // The server saves it every 2 minutes, so this is a little longer
+  if (now - seen < 5 * 60 * 1000) return "active now";
+  const time = seen.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `${seen.getDate() === now.getDate() ? "today" : "yesterday"} at ${time}`;
+};
+
 // plural(1, "student") gives "1 student", plural(3, "class", "classes") gives "3 classes".
 export const plural = (n, word, pluralWord) =>
   `${n} ${n === 1 ? word : pluralWord || word + "s"}`;

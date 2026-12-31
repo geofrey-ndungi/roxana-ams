@@ -301,46 +301,6 @@
   }
 }
 
-/* Shows for a moment after saving, then goes by itself */
-.eb-toast {
-  position: fixed;
-  z-index: 40;
-  bottom: 28px;
-  left: 50%;
-  margin: 0;
-  padding: 14px 24px;
-  border-radius: 26px;
-  background: #1d1d1f;
-  box-shadow: var(--shadow);
-  color: #ffffff;
-  font-weight: 500;
-  white-space: nowrap;
-  transform: translateX(-50%);
-  animation: eb-toast 3s var(--ease-out) forwards;
-}
-
-:root[data-theme="dark"] .eb-toast {
-  background: #3a3a3e;
-}
-
-@keyframes eb-toast {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 16px);
-  }
-
-  8%,
-  93% {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate(-50%, 8px);
-  }
-}
-
 @media (hover: hover) and (pointer: fine) {
   .eb-from .custom-dropdown-trigger:hover:not(:disabled) {
     background: var(--track);
@@ -387,21 +347,5 @@
   .eb-ghost > b,
   .eb-float {
     animation-name: ui-fade;
-  }
-
-  .eb-toast {
-    animation-name: eb-toast-fade;
-  }
-
-  @keyframes eb-toast-fade {
-    0%,
-    100% {
-      opacity: 0;
-    }
-
-    8%,
-    93% {
-      opacity: 1;
-    }
   }
 }
