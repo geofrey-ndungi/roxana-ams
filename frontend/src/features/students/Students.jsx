@@ -230,11 +230,11 @@ function Students() {
         </div>
         {canOpen && (
           <div className="ui-actions">
-            <Link className="ui-button" to="/students/enroll">
+            <Link className="ui-button is-beside-new" to="/students/enroll">
               Enroll students
             </Link>
             <Link className="ui-button is-primary is-new" to="/new-student">
-              <Plus size={22} strokeWidth={1.8} aria-hidden="true" />
+              <Plus size={17} strokeWidth={2} aria-hidden="true" />
               New student
             </Link>
           </div>
