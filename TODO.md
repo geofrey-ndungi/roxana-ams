@@ -31,7 +31,7 @@
 - [x] Academic years page
 - [x] Add the 2027 terms on the Academic years page, before 2 January
 - [x] Import a timetable from another term
-- [ ] Import the lessons into Term 1 2027 (Timetable, choose the term, Import)
+- [x] Import the lessons into Term 1 2027 (Timetable, choose the term, Import)
 - [ ] Save which subjects each teacher teaches, so Add a lesson lists only those teachers
 - [ ] The pages marked "Soon": Attendance, then Messages
 
