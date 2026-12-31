@@ -4,9 +4,10 @@ import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import ContactRow from "../../components/ContactRow";
-import PageMessage from "../../components/PageMessage";
+import LoadProblem from "../../components/LoadProblem";
 import PageSkeleton from "../../components/PageSkeleton";
 import { formatDate, plural } from "../../utils/format";
+import { retryPause } from "../../utils/retry";
 import { shortTitle } from "../exams/results/examHelpers";
 import EditStudentDialog from "./EditStudentDialog";
 import "./StudentProfile.css";
@@ -118,8 +119,7 @@ function StudentProfile() {
   useEffect(() => {
     if (!isAdmin) return undefined;
     let active = true;
-    // Without a connection it fails at once, and "Try again" would seem to do nothing
-    const pause = new Promise((resolve) => setTimeout(resolve, retryKey ? 500 : 0));
+    const pause = retryPause(retryKey);
 
     api
       .get(`/students/${studentId}/profile/`)
@@ -159,28 +159,18 @@ function StudentProfile() {
     return (
       <div className={`ui-page is-compact ${problem ? "is-message" : ""}`}>
         {backLink}
-        {problem === "missing" && (
-          <PageMessage icon="missing" title="Student not found">
-            <Link className="ui-button is-primary" to="/students">
-              See all students
-            </Link>
-          </PageMessage>
-        )}
-        {problem === "offline" && (
-          <PageMessage icon="offline" title="Couldn’t load this student">
-            <button
-              type="button"
-              className="ui-button is-primary"
-              disabled={retrying}
-              aria-busy={retrying}
-              onClick={() => {
-                setRetrying(true);
-                setRetryKey((current) => current + 1);
-              }}
-            >
-              {retrying ? "Loading" : "Try again"}
-            </button>
-          </PageMessage>
+        {problem && (
+          <LoadProblem
+            problem={problem}
+            name="student"
+            list="students"
+            listPath="/students"
+            retrying={retrying}
+            onRetry={() => {
+              setRetrying(true);
+              setRetryKey((current) => current + 1);
+            }}
+          />
         )}
         {!problem && (
           <PageSkeleton label="Loading student" cards={[[300, 230], [250, 320]]} />

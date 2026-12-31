@@ -4,7 +4,9 @@ import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import ContactRow from "../../components/ContactRow";
+import LoadProblem from "../../components/LoadProblem";
 import PageSkeleton from "../../components/PageSkeleton";
+import { retryPause } from "../../utils/retry";
 import { subjectColor } from "../timetable/timetable";
 import EditTeacherDialog from "./EditTeacherDialog";
 import "./Teachers.css";
@@ -27,30 +29,33 @@ function TeacherProfile() {
   const { user } = useOutletContext();
   const { teacherId } = useParams();
   const isAdmin = user?.role === "ADMIN";
-  const [teacher, setTeacher] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // Kept with its id, so another teacher's facts never show while one loads
+  const [loaded, setLoaded] = useState({ id: null, teacher: null, problem: "" });
   const [retryKey, setRetryKey] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (!isAdmin) return undefined;
     let active = true;
+    const pause = retryPause(retryKey);
 
     api
       .get(`/teachers/${teacherId}/`)
       .then(({ data }) => {
-        if (active) setTeacher(data);
-      })
-      .catch((requestError) => {
         if (!active) return;
-        setError(
-          requestError.response?.data?.detail ||
-            "Check your connection and try again.",
-        );
+        setLoaded({ id: teacherId, teacher: data, problem: "" });
+        setRetrying(false);
       })
-      .finally(() => {
-        if (active) setLoading(false);
+      .catch(async (requestError) => {
+        await pause;
+        if (!active) return;
+        setLoaded({
+          id: teacherId,
+          teacher: null,
+          problem: requestError.response?.status === 404 ? "missing" : "offline",
+        });
+        setRetrying(false);
       });
 
     return () => {
@@ -58,13 +63,9 @@ function TeacherProfile() {
     };
   }, [isAdmin, retryKey, teacherId]);
 
-  const retryLoading = () => {
-    setError("");
-    setLoading(true);
-    setRetryKey((current) => current + 1);
-  };
-
   if (!isAdmin) return <Navigate to="/" replace />;
+
+  const { teacher, problem } = loaded.id === teacherId ? loaded : {};
 
   const backLink = (
     <Link className="ui-link ui-back" to="/teachers">
@@ -73,20 +74,24 @@ function TeacherProfile() {
     </Link>
   );
 
-  if (loading || error || !teacher) {
+  if (!teacher) {
     return (
-      <div className="ui-page is-compact">
+      <div className={`ui-page is-compact ${problem ? "is-message" : ""}`}>
         {backLink}
-        {loading ? (
-          <PageSkeleton label="Loading teacher" cards={[[240, 320]]} />
+        {problem ? (
+          <LoadProblem
+            problem={problem}
+            name="teacher"
+            list="teachers"
+            listPath="/teachers"
+            retrying={retrying}
+            onRetry={() => {
+              setRetrying(true);
+              setRetryKey((current) => current + 1);
+            }}
+          />
         ) : (
-          <div className="ui-message" role="alert">
-            <h2>This teacher didn’t load</h2>
-            <p>{error}</p>
-            <button type="button" className="ui-button" onClick={retryLoading}>
-              Try again
-            </button>
-          </div>
+          <PageSkeleton label="Loading teacher" cards={[[240, 320]]} />
         )}
       </div>
     );
@@ -152,7 +157,7 @@ function TeacherProfile() {
         <EditTeacherDialog
           teacher={teacher}
           onSaved={(saved) => {
-            setTeacher(saved);
+            setLoaded({ id: teacherId, teacher: saved, problem: "" });
             setEditing(false);
           }}
           onClose={() => setEditing(false)}

@@ -3,10 +3,12 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronsUpDown, Share } from "lucide-r
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
+import LoadProblem from "../../components/LoadProblem";
 import PageSkeleton from "../../components/PageSkeleton";
 import SearchField from "../../components/SearchField";
 import Segments from "../../components/Segments";
 import { downloadCsv, formatDate, plural } from "../../utils/format";
+import { retryPause } from "../../utils/retry";
 import AttendanceBars from "./AttendanceBars";
 import EditClassDialog from "./EditClassDialog";
 import "./ClassProfile.css";
@@ -120,8 +122,9 @@ function ClassProfile() {
   const [students, setStudents] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   // The extra numbers from /school-classes/<id>/profile/ (attendance, subjects)
   const [extras, setExtras] = useState(null);
 
@@ -137,8 +140,8 @@ function ClassProfile() {
     let active = true;
 
     const load = async () => {
+      const pause = retryPause(retryKey);
       setLoading(true);
-      setError("");
       try {
         const [classResponse, studentResponse, teacherResponse, extrasResponse] =
           await Promise.all([
@@ -162,18 +165,17 @@ function ClassProfile() {
           setStudents(studentResponse.data.students);
           setTeachers(teacherResponse.data);
           setExtras(extrasResponse?.data || null);
+          setFailed(false);
         }
       } catch (requestError) {
-        if (active) {
-          const detail = requestError.response?.data?.detail;
-          setError(
-            (typeof detail === "string" && detail) ||
-              "Check your connection and try again.",
-          );
-          console.error(requestError);
-        }
+        console.error(requestError);
+        await pause;
+        if (active) setFailed(true);
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setRetrying(false);
+        }
       }
     };
 
@@ -228,7 +230,8 @@ function ClassProfile() {
     </Link>
   );
 
-  if (loading) {
+  // While it tries again, the message with the button stays
+  if (loading && !retrying) {
     return (
       <div className="ui-page is-compact">
         {backLink}
@@ -237,27 +240,22 @@ function ClassProfile() {
     );
   }
 
-  if (error || !schoolClass) {
+  if (failed || !schoolClass) {
     return (
-      <div className="ui-page is-compact">
+      <div className="ui-page is-compact is-message">
         {backLink}
-        <div className="ui-message" role="alert">
-          <h2>{error ? "This class didn’t load" : "Class not found"}</h2>
-          {error && <p>{error}</p>}
-          {error ? (
-            <button
-              type="button"
-              className="ui-button"
-              onClick={() => setRetryKey((current) => current + 1)}
-            >
-              Try again
-            </button>
-          ) : (
-            <Link to="/classes" className="ui-button">
-              All classes
-            </Link>
-          )}
-        </div>
+        <LoadProblem
+          problem={failed ? "offline" : "missing"}
+          name="class"
+          list="classes"
+          listPath="/classes"
+          icon="door"
+          retrying={retrying}
+          onRetry={() => {
+            setRetrying(true);
+            setRetryKey((current) => current + 1);
+          }}
+        />
       </div>
     );
   }
