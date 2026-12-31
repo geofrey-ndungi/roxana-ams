@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import Login from "./features/auth/Login";
 import Subjects from "./features/subjects/Subjects";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Route, Routes, useNavigate } from "react-router-dom";
 import ProtectedRoute from "./layout/ProtectedRoute";
 import Attendance from "./features/attendance/Attendance";
 import StudentProfile from "./features/students/StudentProfile";
@@ -9,6 +9,7 @@ import MyProfile from "./features/students/MyProfile";
 import Settings from "./features/settings/Settings";
 import AppLayout from "./layout/AppLayout";
 import IdleWarning from "./layout/IdleWarning";
+import NotFound from "./layout/NotFound";
 import RoleHome from "./layout/RoleHome";
 import Dashboard from "./features/dashboard/Dashboard";
 import MyAttendance from "./features/attendance/MyAttendance";
@@ -23,6 +24,7 @@ import EnrollBoard from "./features/students/EnrollBoard";
 import EnrollStudents from "./features/students/EnrollStudents";
 import Teachers from "./features/teachers/Teachers";
 import TeacherProfile from "./features/teachers/TeacherProfile";
+import AcademicYears from "./features/years/AcademicYears";
 import Classes from "./features/classes/Classes";
 import ClassProfile from "./features/classes/ClassProfile";
 import { endSession, watchIdle } from "./utils/session";
@@ -88,6 +90,7 @@ function App() {
           <Route path="/teachers/:teacherId" element={<TeacherProfile />} />
           <Route path="/classes" element={<Classes />} />
           <Route path="classes/:id" element={<ClassProfile />} />
+          <Route path="/academic-years" element={<AcademicYears />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/attendance" element={<Attendance />} />
           <Route path="/profile" element={<MyProfile />} />
@@ -107,8 +110,7 @@ function App() {
           <Route path="/examinations/analytics" element={<ExamAnalytics />} />
         </Route>
 
-        {/* An address that doesn't exist opens the home page, not a blank one */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );

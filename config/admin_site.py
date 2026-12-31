@@ -18,7 +18,7 @@ from academics.models import (
     Period,
     SchoolClass,
 )
-from academics.views import current_academic_year, current_term
+from academics.school_year import current_academic_year, current_term
 
 
 def logo(request):

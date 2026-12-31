@@ -13,6 +13,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Guardian, User
 from .examination_views import grade_for_percentage
+from .school_year import current_academic_year, current_term
 from .urls import urlpatterns
 from .models import (
     AcademicYear,
@@ -1532,3 +1533,157 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual(year_seen_by(self.math_teacher, second, 999999).status_code, 404)
         self.assertEqual(year_seen_by(self.math_teacher, second, "x").status_code, 400)
         self.assertEqual(year_seen_by(self.student_one, second, one.id).status_code, 403)
+
+
+class SchoolYearTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("boss", password="pw", role="ADMIN")
+        self.teacher = User.objects.create_user("teach", password="pw", role="TEACHER")
+        self.student = User.objects.create_user("amani", password="pw", role="STUDENT")
+        self.school_class = SchoolClass.objects.create(name="Grade 6")
+        self.year = AcademicYear.objects.create(
+            year=2026,
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 10, 20),
+            is_active=True,
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def plan(self, year=2027, **changes):
+        return {
+            "year": year,
+            "start_date": f"{year}-01-04",
+            "end_date": f"{year}-10-22",
+            "terms": [
+                {"start_date": f"{year}-01-04", "end_date": f"{year}-04-02"},
+                {"start_date": f"{year}-04-26", "end_date": f"{year}-07-30"},
+                {"start_date": f"{year}-08-23", "end_date": f"{year}-10-22"},
+            ],
+            **changes,
+        }
+
+    def add(self, **changes):
+        return self.client.post("/api/academic-years/", self.plan(**changes), format="json")
+
+    def change(self, year, **changes):
+        return self.client.put(
+            f"/api/academic-years/{year.pk}/", self.plan(year.year, **changes), format="json"
+        )
+
+    def test_dates_decide_the_current_year_and_term(self):
+        self.add()
+        for today, year, term in [
+            (date(2025, 12, 1), 2026, None),  # before the first one
+            (date(2026, 5, 1), 2026, None),
+            (date(2026, 12, 31), 2026, None),  # between two years
+            (date(2027, 1, 4), 2027, "TERM_1"),
+            (date(2027, 4, 10), 2027, "TERM_1"),  # between two terms
+            (date(2027, 4, 26), 2027, "TERM_2"),
+            # Not back to 2026, which is still marked active
+            (date(2027, 12, 1), 2027, "TERM_3"),
+        ]:
+            with self.subTest(today=today):
+                self.assertEqual(current_academic_year(today).year, year)
+                if term:
+                    self.assertEqual(current_term(today).name, term)
+
+    def test_adds_a_year_with_its_terms(self):
+        response = self.add()
+        self.assertEqual(response.status_code, 201)
+        year = AcademicYear.objects.get(year=2027)
+        self.assertEqual(
+            [term.name for term in year.terms.order_by("start_date")],
+            ["TERM_1", "TERM_2", "TERM_3"],
+        )
+        overview = self.client.get("/api/academic-years/overview/").json()
+        self.assertEqual([row["year"] for row in overview["years"]], [2027, 2026])
+        self.assertEqual(overview["today"], str(timezone.localdate()))
+        self.assertEqual(overview["years"][0]["terms"][1]["start_date"], "2027-04-26")
+
+    def test_refuses_dates_that_cannot_be_right(self):
+        def terms(number, start, end):
+            changed = self.plan()["terms"]
+            changed[number] = {"start_date": start, "end_date": end}
+            return {"terms": changed}
+
+        for name, changes in {
+            "same year": {"year": 2026},
+            "ends first": {"end_date": "2027-01-04"},
+            "wrong year": {"start_date": "2026-12-28"},
+            "overlaps a year": {"year": 2026, "start_date": "2026-10-01"},
+            "no terms": {"terms": []},
+            "no dates": {"terms": [{}, {}, {}]},
+            "not a year": {"year": "next"},
+            "term ends first": terms(0, "2027-04-02", "2027-01-04"),
+            "term too early": terms(0, "2027-01-03", "2027-04-02"),
+            "term too late": terms(2, "2027-08-23", "2027-10-23"),
+            "terms overlap": terms(1, "2027-04-02", "2027-07-30"),
+            "terms swapped": terms(2, "2027-04-05", "2027-04-20"),
+        }.items():
+            with self.subTest(name):
+                response = self.add(**changes)
+                self.assertEqual(response.status_code, 400)
+                self.assertIsInstance(response.json()["detail"], str)
+        self.assertEqual(AcademicYear.objects.count(), 1)
+        self.assertEqual(Term.objects.count(), 0)
+
+    def test_new_dates_keep_what_is_in_the_year(self):
+        term = Term.objects.create(
+            academic_year=self.year,
+            name="TERM_1",
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 3, 30),
+        )
+        exam = Examination.objects.create(
+            title="Opener", term=term, school_class=self.school_class, created_by=self.admin
+        )
+        enrollment = Enrollment.objects.create(
+            student=self.student, school_class=self.school_class, academic_year=self.year
+        )
+        Attendance.objects.create(enrollment=enrollment, date=date(2026, 1, 2), status="PRESENT")
+
+        response = self.change(self.year)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["students"], 1)
+        self.assertEqual(response.json()["attendance_days"], ["2026-01-02"])
+        self.assertFalse(response.json()["can_delete"])
+        term.refresh_from_db()
+        self.assertEqual(term.start_date, date(2026, 1, 4))
+        self.assertEqual(self.year.terms.count(), 3)
+        exam.refresh_from_db()
+        self.assertEqual(exam.term, term)
+        self.assertEqual(Attendance.objects.count(), 1)
+
+    def test_deletes_only_an_empty_year(self):
+        added = AcademicYear.objects.get(pk=self.add().json()["id"])
+        address = f"/api/academic-years/{added.pk}/"
+        enrollment = Enrollment.objects.create(
+            student=self.student, school_class=self.school_class, academic_year=added
+        )
+        self.assertEqual(self.client.delete(address).status_code, 400)
+        enrollment.delete()
+        exam = Examination.objects.create(
+            title="Opener",
+            term=added.terms.first(),
+            school_class=self.school_class,
+            created_by=self.admin,
+        )
+        self.assertEqual(self.client.delete(address).status_code, 400)
+        exam.delete()
+        self.assertEqual(self.client.delete(address).status_code, 204)
+        self.assertEqual(AcademicYear.objects.count(), 1)
+        self.assertEqual(Term.objects.count(), 0)
+
+    def test_only_admins_change_years(self):
+        address = f"/api/academic-years/{self.year.pk}/"
+        for user in (self.teacher, self.student):
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.get("/api/academic-years/overview/").status_code, 403)
+            self.assertEqual(self.add().status_code, 403)
+            self.assertEqual(self.change(self.year).status_code, 403)
+            self.assertEqual(self.client.delete(address).status_code, 403)
+        # A term can't be changed around the rules, not even by an admin
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post("/api/terms/", {}).status_code, 405)
+        self.assertEqual(self.client.patch(address, {"year": 2030}).status_code, 405)

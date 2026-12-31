@@ -139,7 +139,7 @@ function AdminExamList({
           className="ui-button is-primary is-new"
           onClick={onCreate}
         >
-          <Plus size={22} strokeWidth={1.8} aria-hidden="true" />
+          <Plus size={17} strokeWidth={2} aria-hidden="true" />
           New examination
         </button>
       </header>

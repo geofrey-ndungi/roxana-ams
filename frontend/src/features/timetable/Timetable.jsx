@@ -7,6 +7,7 @@ import PrintTimetableDialog from "./PrintTimetableDialog";
 import TimetableCalendar from "./TimetableCalendar";
 import { DAYS, placeLabel, timeLabel } from "./timetable";
 import api from "../../api/axios";
+import { currentOf } from "../../utils/years";
 import "./Timetable.css";
 
 
@@ -264,12 +265,7 @@ function Timetable() {
           teachers: teachers.data,
         });
 
-        // Start on the term that today falls inside, if there is one
-        const today = new Date().toLocaleDateString("en-CA");
-        const current =
-          terms.data.find((t) => t.start_date <= today && today <= t.end_date) ||
-          terms.data.find((t) => t.is_active) ||
-          terms.data[0];
+        const current = currentOf(terms.data);
 
         setTermId(current ? current.id : null);
         setClassId(classes.data.length ? classes.data[0].id : null);

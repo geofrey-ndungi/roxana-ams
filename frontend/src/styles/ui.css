@@ -245,12 +245,27 @@
   color: var(--blue);
 }
 
-/* Makes something new: a thin plus and lighter, larger words */
+/* Makes something new: a plus in front, and a little smaller */
+.ui-button.is-new,
+.ui-button.is-beside-new {
+  position: relative;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: calc(10px * var(--corner));
+  font-weight: 500;
+}
+
 .ui-button.is-new {
-  padding: 0 20px 0 14px;
-  font-size: 17px;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  padding-left: 12px;
+}
+
+/* Still 44px tall for a finger */
+.ui-button.is-new::after,
+.ui-button.is-beside-new::after {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
 }
 
 .ui-button.is-new:active:not(:disabled) {

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import "./DatePicker.css";
 
@@ -35,15 +35,44 @@ const weekdayOf = (iso) => (new Date(iso).getUTCDay() + 6) % 7;
 const format = (iso, options) =>
   new Date(iso).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
 
+const GAP = 8;
+
+// Under the button, or above it when there is more room there
+const place = (trigger, popup, align) => {
+  const button = trigger.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = popup;
+  const below = window.innerHeight - button.bottom - GAP;
+  const isAbove = below < height + GAP && button.top - GAP > below;
+  const top = isAbove ? button.top - GAP - height : button.bottom + GAP;
+  const left = align === "start" ? button.left : button.right - width;
+  const inside = (wanted, room) => Math.max(GAP, Math.min(wanted, room - GAP));
+  popup.style.top = `${inside(top, window.innerHeight - height)}px`;
+  popup.style.left = `${inside(left, window.innerWidth - width)}px`;
+  popup.style.transformOrigin = `${align === "start" ? "60px" : "calc(100% - 100px)"} ${
+    isAbove ? "100%" : "0"
+  }`;
+};
+
 // A button that opens a calendar. "children" is what the button says, and
-// days after "max" can't be chosen.
-function DatePicker({ value, max, today, onChange, label, className = "", children }) {
+// days after "max" can't be chosen. align: "start" or "end", the side of the
+// button that the calendar lines up with. value can be "" when there is none yet.
+function DatePicker({
+  value,
+  max,
+  today,
+  onChange,
+  label,
+  align = "end",
+  className = "",
+  children,
+}) {
   const [open, setOpen] = useState(false);
   // The day the arrow keys are on. The calendar shows its month.
-  const [active, setActive] = useState(value);
+  const [active, setActive] = useState(value || today);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const activeRef = useRef(null);
+  const popupRef = useRef(null);
   const moveFocus = useRef(false);
   const popupId = useId();
 
@@ -60,6 +89,23 @@ function DatePicker({ value, max, today, onChange, label, className = "", childr
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [open]);
 
+  // The calendar opens in the browser's top layer, so a sheet can't cut it off.
+  // That means placing it ourselves.
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const popup = popupRef.current;
+    const follow = () => place(triggerRef.current, popup, align);
+    popup.showPopover();
+    follow();
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+      if (popup.isConnected) popup.hidePopover();
+    };
+  }, [open, align]);
+
   useEffect(() => {
     if (open && moveFocus.current) activeRef.current?.focus();
     moveFocus.current = false;
@@ -69,7 +115,7 @@ function DatePicker({ value, max, today, onChange, label, className = "", childr
 
   const toggle = () => {
     if (!open) {
-      show(value);
+      show(value || today);
       moveFocus.current = true;
     }
     setOpen(!open);
@@ -131,7 +177,9 @@ function DatePicker({ value, max, today, onChange, label, className = "", childr
       </button>
 
       <div
+        ref={popupRef}
         id={popupId}
+        popover="manual"
         className={`date-picker-popup ${open ? "is-open" : ""}`}
         role="dialog"
         aria-label="Choose a day"

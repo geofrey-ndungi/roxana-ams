@@ -2,9 +2,9 @@
 
 ## Now
 - [x] Commit and push Change password
-- [ ] Open the next pull request from feat/settings to feat/frontend
+- [x] Open the next pull request from feat/settings to feat/frontend
 - [x] Limit wrong guesses on the sign in page
-- [ ] On the enroll board, move the 22 Grade 9 students to Leaving
+- [x] On the enroll board, move the 22 Grade 9 students to Leaving
 - [ ] Try the enroll board on a real phone
 
 ## When the app can send email
@@ -14,7 +14,7 @@
 - [ ] Changing the email address also needs the password
 - [ ] Change password: email a 6-digit code first. It works once, for about 10 minutes
 - [ ] Email people after their password was changed
-- [ ] Build the "Forgot password?" page
+- [ ] Build the "Forgot password?" page (the link on the sign in page opens "Page not found" until then)
 
 ## Before the school goes live
 - [ ] Use HTTPS
@@ -25,15 +25,18 @@
 - [x] Active sessions: show the real devices
 - [ ] Settings: save the preferences, academic transcript PDF
 - [ ] Write the text for Help center, Privacy policy and Terms of service
-- [ ] "Page not found" screen
+- [x] "Page not found" screen
+- [ ] Build the Help page (the "Help" link on the sign in page opens "Page not found" until then)
 - [ ] New design for the enroll list
-- [ ] The pages marked "Soon": Academic years first, then Attendance and Messages
+- [x] Academic years page
+- [ ] Add the 2027 terms on the Academic years page, before 2 January
+- [ ] The pages marked "Soon": Attendance, then Messages
 
 ---
 
-# Notes from the enroll board pull request (already merged into feat/frontend)
+# Notes from pull requests (all merged into feat/frontend)
 
-Not in feat/frontend yet, so they go in the next pull request:
+The latest one added:
 - The "not found" and "couldn't load" screens for teachers and classes
 - Change password
 - Limit on wrong guesses when signing in
