@@ -22,7 +22,7 @@
 - [ ] If the server runs several processes, set up a shared cache. The limits on wrong password guesses need it. Behind a proxy, also pass on the real address of each visitor, or everyone counts as one
 
 ## Later
-- [ ] Active sessions: show the real devices (they are made up for now)
+- [x] Active sessions: show the real devices
 - [ ] Settings: save the preferences, academic transcript PDF
 - [ ] Write the text for Help center, Privacy policy and Terms of service
 - [ ] "Page not found" screen
@@ -36,6 +36,8 @@
 Not in feat/frontend yet, so they go in the next pull request:
 - The "not found" and "couldn't load" screens for teachers and classes
 - Change password
+- Limit on wrong guesses when signing in
+- Active sessions. It needs `python manage.py migrate` after merging, and everyone signs in again once
 
 ## After merging
 Run `python manage.py migrate`. It adds a table for students who are leaving.

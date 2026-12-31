@@ -1,4 +1,4 @@
-"""Changing your own password, and ending the logins made with the old one."""
+"""Changing your own password."""
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -6,13 +6,9 @@ from django.db import transaction
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.exceptions import AuthenticationFailed, InvalidToken
-from rest_framework_simplejwt.serializers import TokenRefreshSerializer
-from rest_framework_simplejwt.settings import api_settings
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from .models import User
+from .sessions import start_session
 from .tries import TooManyTries, count_try
 
 # This many wrong current passwords, then a wait before the next try
@@ -74,24 +70,6 @@ class ChangePasswordView(APIView):
             user.set_password(new)
             user.save(update_fields=["password"])
 
-        # Every older token stopped working just now, so this device needs new ones
-        refresh = RefreshToken.for_user(user)
-        return Response({"access": str(refresh.access_token), "refresh": str(refresh)})
-
-
-class CheckedTokenRefreshSerializer(TokenRefreshSerializer):
-    """Refuses a refresh token from before the last password change.
-
-    CHECK_REVOKE_TOKEN only looks at access tokens. Without this, another device
-    would keep getting access tokens that don't work, and never see the login page.
-    """
-
-    def validate(self, attrs):
-        token = self.token_class(attrs["refresh"])
-        user = User.objects.filter(pk=token.get(api_settings.USER_ID_CLAIM)).first()
-        made_with = token.get(api_settings.REVOKE_TOKEN_CLAIM)
-        if user is None or made_with is None:
-            raise InvalidToken()
-        if made_with != get_md5_hash_password(user.password):
-            raise AuthenticationFailed("The password was changed.", code="password_changed")
-        return super().validate(attrs)
+            # Saving it signed out every device, so this one is signed in again
+            tokens = start_session(user, request)
+        return Response(tokens)

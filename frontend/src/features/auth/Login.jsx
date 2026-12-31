@@ -7,6 +7,12 @@ import "./Login.css";
 import AppFooter from "../../layout/AppFooter";
 import Header from "../../layout/Header";
 
+// Why the server ended the session. Anything else was a timeout.
+const SIGNED_OUT = {
+  password_changed: "Your password was changed.",
+  session_ended: "This device was signed out.",
+};
+
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -55,9 +61,8 @@ function Login() {
 
           {sessionExpired && (
             <p className="login-notice" role="status">
-              {location.state?.passwordChanged
-                ? "Your password was changed. Please sign in again."
-                : "Your session has timed out. Please sign in again."}
+              {SIGNED_OUT[location.state?.reason] ?? "Your session has timed out."}{" "}
+              Please sign in again.
             </p>
           )}
 

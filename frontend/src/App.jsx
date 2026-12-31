@@ -41,7 +41,7 @@ function App() {
         replace: true,
         state: {
           sessionExpired: !event.detail?.loggedOut,
-          passwordChanged: Boolean(event.detail?.passwordChanged),
+          reason: event.detail?.reason,
         },
       });
     };

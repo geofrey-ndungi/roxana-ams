@@ -5,8 +5,7 @@ from django.contrib.auth.backends import ModelBackend
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from rest_framework import status
-from rest_framework.exceptions import APIException, AuthenticationFailed
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework.exceptions import APIException
 
 from .models import User
 
@@ -75,15 +74,3 @@ class LimitedBackend(ModelBackend):
             for key, _ in shared:
                 _forget_try(key)
         return user
-
-
-class LoginSerializer(TokenObtainPairSerializer):
-    """The app's login, which says so when someone has to wait."""
-
-    def validate(self, attrs):
-        try:
-            return super().validate(attrs)
-        except AuthenticationFailed:
-            if getattr(self.context["request"], "too_many_tries", False):
-                raise TooManyTries()
-            raise

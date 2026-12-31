@@ -101,7 +101,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (  #tells Django Rest Framework how to figure out who's making a request and if the request has a valid JWT token
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'accounts.sessions.SessionAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (            # means every API endpoint now requires a logged-in user by default, unless we explicitly say otherwise on a specific view.
         'rest_framework.permissions.IsAuthenticated',
@@ -118,10 +118,10 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
-    # A new password ends every login made with the old one (accounts/passwords.py)
+    # A new password ends every login made with the old one (accounts/sessions.py)
     'CHECK_REVOKE_TOKEN': True,
-    'TOKEN_OBTAIN_SERIALIZER': 'accounts.tries.LoginSerializer',
-    'TOKEN_REFRESH_SERIALIZER': 'accounts.passwords.CheckedTokenRefreshSerializer',
+    'TOKEN_OBTAIN_SERIALIZER': 'accounts.sessions.LoginSerializer',
+    'TOKEN_REFRESH_SERIALIZER': 'accounts.sessions.CheckedTokenRefreshSerializer',
 }
 
 

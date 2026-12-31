@@ -1,11 +1,14 @@
+from datetime import timedelta
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.core.cache import cache
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import User
+from .models import Session, User
 from .passwords import MAX_TRIES
 from .tries import SAME_PERSON
 
@@ -202,3 +205,155 @@ class LoginLimitTests(TestCase):
         for _ in range(SAME_PERSON):
             self.assertEqual(admin_login("wrong"), 200)
         self.assertEqual(admin_login(OLD), 200)  # the login page again
+
+
+WINDOWS_EDGE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
+ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+IPHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+LINUX_FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"
+
+
+class SessionTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user("amani", password=OLD)
+        self.other = User.objects.create_user("zawadi", password=OLD)
+
+    def login(self, username="amani", browser=WINDOWS_EDGE):
+        device = APIClient(HTTP_USER_AGENT=browser)
+        response = device.post(
+            "/api/token/", {"username": username, "password": OLD}, format="json"
+        )
+        self.assertEqual(response.status_code, 200)
+        device.refresh = response.json()["refresh"]
+        device.credentials(HTTP_AUTHORIZATION=f"Bearer {response.json()['access']}")
+        return device
+
+    def works(self, device):
+        """Both tokens have to agree about it."""
+        access = device.get("/api/me/")
+        refresh = self.refresh(device)
+        self.assertEqual(access.status_code, refresh.status_code)
+        return access.status_code == 200
+
+    def refresh(self, device):
+        return APIClient().post(
+            "/api/token/refresh/", {"refresh": device.refresh}, format="json"
+        )
+
+    def logout(self, token):
+        return APIClient().post("/api/logout/", {"refresh": token}, format="json")
+
+    def sessions(self, device):
+        response = device.get("/api/me/sessions/")
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def test_lists_your_own_devices_with_this_one_first(self):
+        here = self.login()
+        for browser in (ANDROID_CHROME, IPHONE_SAFARI, LINUX_FIREFOX, ""):
+            self.login(browser=browser)
+        self.login("zawadi")
+        sessions = self.sessions(here)
+        self.assertEqual([row["is_this"] for row in sessions], [True] + [False] * 4)
+        self.assertEqual(
+            {(row["device"], row["browser"]) for row in sessions},
+            {
+                ("Windows computer", "Edge"),
+                ("Android phone", "Chrome"),
+                ("iPhone", "Safari"),
+                ("Linux computer", "Firefox"),
+                ("Unknown device", "Unknown browser"),
+            },
+        )
+        self.assertEqual(sessions[0]["device"], "Windows computer")
+
+    def test_signs_out_one_device(self):
+        here, phone, tablet = self.login(), self.login(browser=ANDROID_CHROME), self.login()
+        row = next(r for r in self.sessions(here) if r["device"] == "Android phone")
+        self.assertEqual(here.delete(f"/api/me/sessions/{row['id']}/").status_code, 204)
+
+        self.assertFalse(self.works(phone))
+        self.assertEqual(self.refresh(phone).json()["code"], "session_ended")
+        self.assertTrue(self.works(here))
+        self.assertTrue(self.works(tablet))
+        self.assertEqual(here.delete(f"/api/me/sessions/{row['id']}/").status_code, 404)
+
+    def test_signs_out_all_the_others(self):
+        here, phone, stranger = self.login(), self.login(), self.login("zawadi")
+        self.assertEqual(here.delete("/api/me/sessions/").status_code, 204)
+        self.assertTrue(self.works(here))
+        self.assertFalse(self.works(phone))
+        self.assertTrue(self.works(stranger))
+
+    def test_cannot_touch_someone_elses_device(self):
+        here, stranger = self.login(), self.login("zawadi")
+        row = self.sessions(stranger)[0]
+        self.assertEqual(here.delete(f"/api/me/sessions/{row['id']}/").status_code, 404)
+        self.assertEqual(here.delete(f"/api/me/sessions/{uuid4()}/").status_code, 404)
+        self.assertTrue(self.works(stranger))
+
+    def test_needs_a_login(self):
+        nobody = APIClient()
+        self.assertEqual(nobody.get("/api/me/sessions/").status_code, 401)
+        self.assertEqual(nobody.delete("/api/me/sessions/").status_code, 401)
+        self.assertEqual(nobody.delete(f"/api/me/sessions/{uuid4()}/").status_code, 401)
+
+    def test_logging_out_ends_the_tokens(self):
+        here, phone = self.login(), self.login()
+        self.assertEqual(self.logout(here.refresh).status_code, 204)
+        self.assertFalse(self.works(here))
+        self.assertTrue(self.works(phone))
+        # Again, or with nonsense, does nothing and says nothing
+        for token in (here.refresh, "nonsense", None, 5, {}):
+            with self.subTest(token=token):
+                self.assertEqual(self.logout(token).status_code, 204)
+        self.assertTrue(self.works(phone))
+
+    def test_a_new_password_ends_every_session(self):
+        self.login()
+        self.login("zawadi")
+        self.user.set_password(NEW)
+        self.user.save()
+        self.assertEqual(self.user.device_sessions.count(), 0)
+        self.assertEqual(self.other.device_sessions.count(), 1)
+
+    def test_other_changes_to_a_person_end_nothing(self):
+        here = self.login()
+        self.user.first_name = "Amani"
+        self.user.save()
+        self.assertTrue(self.works(here))
+
+    def test_changing_it_yourself_leaves_only_this_device(self):
+        here = self.login()
+        self.login()
+        response = here.post(
+            "/api/me/password/", {"current": OLD, "new": NEW}, format="json"
+        )
+        here.credentials(HTTP_AUTHORIZATION=f"Bearer {response.json()['access']}")
+        self.assertEqual([row["is_this"] for row in self.sessions(here)], [True])
+
+    def test_last_seen_is_saved_now_and_then(self):
+        here = self.login()
+        row = Session.objects.get()
+        here.get("/api/me/")
+        self.assertEqual(Session.objects.get().last_seen, row.last_seen)
+        Session.objects.update(last_seen=timezone.now() - timedelta(minutes=3))
+        here.get("/api/me/")
+        self.assertGreater(Session.objects.get().last_seen, row.last_seen)
+
+    def test_old_rows_are_cleaned_up(self):
+        here = self.login()
+        self.login()
+        old = Session.objects.exclude(pk=self.sessions(here)[0]["id"])
+        old.update(last_seen=timezone.now() - timedelta(days=1, minutes=1))
+        self.assertEqual(len(self.sessions(here)), 1)
+        self.login("zawadi")
+        self.assertEqual(self.user.device_sessions.count(), 1)
+
+    def test_tokens_from_before_this_list_are_refused(self):
+        device = APIClient()
+        token = RefreshToken.for_user(self.user)
+        device.refresh = str(token)
+        device.credentials(HTTP_AUTHORIZATION=f"Bearer {token.access_token}")
+        self.assertFalse(self.works(device))

@@ -156,6 +156,28 @@ button.set-row:active {
   margin-top: 16px;
 }
 
+.set-sheet :is(.ui-link, .set-danger):disabled {
+  color: var(--soft);
+  cursor: default;
+}
+
+.set-problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 0 18px 0 20px;
+}
+
+.set-problem p {
+  margin: 0;
+}
+
+.set-bone {
+  width: 60%;
+  height: 16px;
+}
+
 .set-groups .set-danger {
   font-weight: 500;
 }
