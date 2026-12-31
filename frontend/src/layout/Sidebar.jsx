@@ -24,7 +24,7 @@ const accountGroups = [
   [
     // Only students have a page of their own for now.
     { label: "Profile", Icon: UserRound, to: { STUDENT: "/profile" } },
-    { label: "Change password", Icon: KeyRound },
+    { label: "Change password", Icon: KeyRound, isPassword: true },
     { label: "Settings and privacy", Icon: Settings2, to: "/settings" },
     { label: "Permissions", Icon: ShieldCheck, adminOnly: true },
   ],
@@ -46,6 +46,7 @@ function Sidebar({
   mainItems,
   schoolItems = [],
   sectionTitle,
+  onChangePassword,
   onLogout,
 }) {
   const [collapsed, setCollapsed] = useState(
@@ -182,7 +183,7 @@ function Sidebar({
     };
   }, [accountOpen]);
 
-  const renderAccountOption = ({ label, Icon, to, isLogout }) => {
+  const renderAccountOption = ({ label, Icon, to, isPassword, isLogout }) => {
     const icon = <Icon size={18} strokeWidth={1.75} aria-hidden="true" />;
     const path = typeof to === "string" ? to : to?.[user?.role];
 
@@ -201,9 +202,18 @@ function Sidebar({
         </Link>
       );
     }
-    if (isLogout) {
+    if (isPassword || isLogout) {
+      const openPassword = () => {
+        setAccountOpen(false);
+        setMobileOpen(false);
+        onChangePassword();
+      };
       return (
-        <button type="button" className="account-option" onClick={onLogout}>
+        <button
+          type="button"
+          className="account-option"
+          onClick={isLogout ? onLogout : openPassword}
+        >
           {icon}
           {label}
         </button>

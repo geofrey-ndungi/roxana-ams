@@ -55,7 +55,9 @@ function Login() {
 
           {sessionExpired && (
             <p className="login-notice" role="status">
-              Your session has timed out. Please sign in again.
+              {location.state?.passwordChanged
+                ? "Your password was changed. Please sign in again."
+                : "Your session has timed out. Please sign in again."}
             </p>
           )}
 

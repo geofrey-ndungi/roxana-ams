@@ -118,6 +118,9 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    # A new password ends every login made with the old one (accounts/passwords.py)
+    'CHECK_REVOKE_TOKEN': True,
+    'TOKEN_REFRESH_SERIALIZER': 'accounts.passwords.CheckedTokenRefreshSerializer',
 }
 
 

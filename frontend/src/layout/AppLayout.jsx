@@ -2,10 +2,13 @@ import { useState, useEffect, useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
 import { Outlet } from "react-router-dom";
 import api from "../api/axios";
+import Toast from "../components/Toast";
+import PasswordSheet from "../features/settings/PasswordSheet";
 import AppFooter from "./AppFooter";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import WorkspaceBar from "./WorkspaceBar";
+import { hasSession } from "../utils/session";
 import { studentNav, teacherNav, adminNav } from "./navConfig";
 
 // Which sidebar links each role gets
@@ -21,6 +24,8 @@ function AppLayout({ onLogout }) {
   const [theme, setTheme] = useState(() =>
     localStorage.getItem("roxana-appearance") === "dark" ? "dark" : "light",
   );
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [toast, setToast] = useState("");
 
   // tokens.css reads the theme from <html>. The login page is always light.
   useLayoutEffect(() => {
@@ -52,7 +57,8 @@ function AppLayout({ onLogout }) {
       } catch (err) {
         console.error(err);
       } finally {
-        setLoaded(true);
+        // Signed out: the login page is about to open, so no page opens first
+        if (hasSession()) setLoaded(true);
       }
     };
 
@@ -60,6 +66,34 @@ function AppLayout({ onLogout }) {
   }, []);
 
   if (!loaded) return null;
+
+  const openPassword = () => setChangingPassword(true);
+  const context = {
+    user,
+    theme,
+    onThemeChange: changeTheme,
+    onChangePassword: openPassword,
+    onLogout,
+  };
+
+  // Opens from the settings page and from the popup over your name
+  const passwordSheet = (
+    <>
+      {changingPassword && (
+        <PasswordSheet
+          username={user?.username}
+          onClose={() => setChangingPassword(false)}
+          onChanged={() => {
+            setChangingPassword(false);
+            setToast("Password changed. Other devices are signed out");
+          }}
+        />
+      )}
+      <div role="status">
+        {toast && <Toast onDone={() => setToast("")}>{toast}</Toast>}
+      </div>
+    </>
+  );
 
   const role = user?.role;
   const nav = navByRole[role];
@@ -78,13 +112,15 @@ function AppLayout({ onLogout }) {
           mainItems={nav.main}
           schoolItems={nav.school}
           sectionTitle={nav.sectionTitle}
+          onChangePassword={openPassword}
           onLogout={onLogout}
         />
         <main className="app-main">
           <WorkspaceBar user={user} />
-          <Outlet context={{ user, theme, onThemeChange: changeTheme, onLogout }} />
+          <Outlet context={context} />
           <AppFooter />
         </main>
+        {passwordSheet}
       </div>
     );
   }
@@ -94,8 +130,9 @@ function AppLayout({ onLogout }) {
     <>
       <Header isLoggedIn={true} onLogout={onLogout} />
       <WorkspaceBar user={user} showAccount />
-      <Outlet context={{ user, theme, onThemeChange: changeTheme, onLogout }} />
+      <Outlet context={context} />
       <AppFooter />
+      {passwordSheet}
     </>
   );
 }

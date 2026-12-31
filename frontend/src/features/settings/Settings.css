@@ -181,6 +181,10 @@ button.set-row:active {
   opacity: 1;
 }
 
+.set-cell:has([aria-invalid="true"]) .set-field-name {
+  color: var(--danger);
+}
+
 /* The line under the row turns blue, instead of a ring around the field */
 .set-sheet .set-cell input:focus-visible {
   outline: 0;

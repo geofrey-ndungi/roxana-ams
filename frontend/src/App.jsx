@@ -35,12 +35,14 @@ function App() {
 
   useEffect(() => {
     const handleSessionExpired = (event) => {
-      // Navigate to login, passing a flag along so Login knows to
-      // show the "session timed out" message.
-      // Not when they pressed Log out in another tab.
+      // Navigate to login, passing flags along so Login knows which
+      // message to show. None when they pressed Log out in another tab.
       navigate("/login", {
         replace: true,
-        state: { sessionExpired: !event.detail?.loggedOut },
+        state: {
+          sessionExpired: !event.detail?.loggedOut,
+          passwordChanged: Boolean(event.detail?.passwordChanged),
+        },
       });
     };
 

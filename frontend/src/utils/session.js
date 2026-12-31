@@ -41,11 +41,14 @@ export function isIdle() {
 }
 
 // Ends the session and tells App.jsx, which opens the login page
-export function expireSession() {
+// detail: { passwordChanged: true } when a new password ended it
+export function expireSession(detail) {
+  // Several requests can fail together. The first one said why.
+  if (!hasSession()) return;
   // Without LAST_ACTIVE, other tabs know this was a timeout and not Log out
   localStorage.removeItem(LAST_ACTIVE);
   endSession();
-  window.dispatchEvent(new Event("session-expired"));
+  window.dispatchEvent(new CustomEvent("session-expired", { detail }));
 }
 
 // The "Stay signed in" button

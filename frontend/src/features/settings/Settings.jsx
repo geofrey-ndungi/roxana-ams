@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { version } from "../../../package.json";
 import { plural } from "../../utils/format";
-import { CookiesSheet, PasswordSheet, SessionsSheet } from "./SettingsSheets";
+import { CookiesSheet, SessionsSheet } from "./SettingsSheets";
 import ThemePicker from "./ThemePicker";
 import "./Settings.css";
 
@@ -78,8 +78,8 @@ function Group({ title, children }) {
 }
 
 function Settings() {
-  const { theme, onThemeChange, onLogout } = useOutletContext();
-  // Which sheet is open: "sessions", "password", "cookies" or null
+  const { theme, onThemeChange, onChangePassword, onLogout } = useOutletContext();
+  // Which sheet is open: "sessions", "cookies" or null
   const [sheet, setSheet] = useState(null);
   const [devices, setDevices] = useState(SAMPLE_DEVICES);
   const [keepsPreferences, setKeepsPreferences] = useState(true);
@@ -106,7 +106,7 @@ function Settings() {
             label="Change password"
             Icon={Lock}
             tone="is-grey"
-            onOpen={() => setSheet("password")}
+            onOpen={onChangePassword}
           />
         </Group>
 
@@ -141,7 +141,6 @@ function Settings() {
       {sheet === "sessions" && (
         <SessionsSheet devices={devices} onChange={setDevices} onClose={closeSheet} />
       )}
-      {sheet === "password" && <PasswordSheet onClose={closeSheet} />}
       {sheet === "cookies" && (
         <CookiesSheet
           keepsPreferences={keepsPreferences}

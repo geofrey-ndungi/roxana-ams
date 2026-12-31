@@ -46,7 +46,14 @@ api.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           return api(originalRequest);
         } catch (refreshError) {
-          expireSession();
+          // The password was changed on this device while we were waiting, so
+          // there are new tokens. The request goes out again with those.
+          const latest = localStorage.getItem("refresh_token");
+          if (latest && latest !== refreshToken) return api(originalRequest);
+
+          expireSession({
+            passwordChanged: refreshError.response?.data?.code === "password_changed",
+          });
           return Promise.reject(refreshError);
         }
       } else {
