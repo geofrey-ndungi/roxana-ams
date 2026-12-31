@@ -3,11 +3,6 @@
   line-height: 22px;
 }
 
-.ay-page .is-new {
-  border-radius: 18px;
-  corner-shape: round;
-}
-
 .ay-year {
   padding: 18px 24px 20px;
   border-radius: var(--radius-card);
