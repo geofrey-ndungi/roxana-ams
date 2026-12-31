@@ -1,6 +1,9 @@
+import os
+
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.files.storage import FileSystemStorage
 
 
 
@@ -357,3 +360,86 @@ class ExaminationMark(models.Model):
 
     def __str__(self):
         return f"{self.enrollment} - {self.examination_subject}: {self.score}"
+
+
+class PrivateStorage(FileSystemStorage):
+    """Not in media/, which anyone can open. The API checks who is asking first."""
+
+    base_url = None
+
+    @property
+    def base_location(self):
+        return settings.PRIVATE_ROOT
+
+    @property
+    def location(self):
+        return os.path.abspath(self.base_location)
+
+
+class Announcement(models.Model):
+    """A short text for everyone, the teachers, the students or some classes."""
+
+    class Audience(models.TextChoices):
+        EVERYONE = "EVERYONE", "Everyone"
+        TEACHERS = "TEACHERS", "Teachers"
+        STUDENTS = "STUDENTS", "Students"
+        CLASSES = "CLASSES", "Classes"
+
+    title = models.CharField(max_length=80)
+    text = models.TextField(max_length=5000)
+    audience = models.CharField(max_length=10, choices=Audience.choices)
+    # Only for CLASSES: their students, in the year below
+    classes = models.ManyToManyField(
+        SchoolClass, related_name="announcements", blank=True
+    )
+    # The year it was sent in, so next year's students don't become its readers
+    academic_year = models.ForeignKey(
+        AcademicYear,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="announcements",
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="announcements",
+    )
+    # Sent by an administrator. People see "School office" and not a name.
+    from_office = models.BooleanField(default=False)
+    file = models.FileField(storage=PrivateStorage, blank=True)
+    # What it was called on the sender's computer
+    file_name = models.CharField(max_length=255, blank=True)
+    until = models.DateField(null=True, blank=True)  # the last day it is shown
+    pinned = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.title
+
+
+class AnnouncementRead(models.Model):
+    """This person has opened this announcement."""
+
+    announcement = models.ForeignKey(
+        Announcement, on_delete=models.CASCADE, related_name="reads"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="announcements_read",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["announcement", "user"], name="one_read_per_person"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} read {self.announcement}"
