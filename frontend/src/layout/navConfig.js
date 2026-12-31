@@ -75,7 +75,7 @@ export const adminNav = {
     { label: "Teachers", icon: Users, to: "/teachers", section: "School management" },
     { label: "Classes", icon: DoorOpen, to: "/classes", section: "School management" },
     { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
-    { label: "Academic years", icon: CalendarRange, soon: true, section: "School management" },
+    { label: "Academic years", icon: CalendarRange, to: "/academic-years", section: "School management" },
     { label: "Attendance", icon: ClipboardCheck, soon: true, section: "Daily operations" },
     { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
     {

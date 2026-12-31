@@ -28,7 +28,9 @@
 - [x] "Page not found" screen
 - [ ] Build the Help page (the "Help" link on the sign in page opens "Page not found" until then)
 - [ ] New design for the enroll list
-- [ ] The pages marked "Soon": Academic years first, then Attendance and Messages
+- [x] Academic years page
+- [ ] Add the 2027 terms on the Academic years page, before 2 January
+- [ ] The pages marked "Soon": Attendance, then Messages
 
 ---
 

@@ -24,6 +24,7 @@ import EnrollBoard from "./features/students/EnrollBoard";
 import EnrollStudents from "./features/students/EnrollStudents";
 import Teachers from "./features/teachers/Teachers";
 import TeacherProfile from "./features/teachers/TeacherProfile";
+import AcademicYears from "./features/years/AcademicYears";
 import Classes from "./features/classes/Classes";
 import ClassProfile from "./features/classes/ClassProfile";
 import { endSession, watchIdle } from "./utils/session";
@@ -89,6 +90,7 @@ function App() {
           <Route path="/teachers/:teacherId" element={<TeacherProfile />} />
           <Route path="/classes" element={<Classes />} />
           <Route path="classes/:id" element={<ClassProfile />} />
+          <Route path="/academic-years" element={<AcademicYears />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/attendance" element={<Attendance />} />
           <Route path="/profile" element={<MyProfile />} />

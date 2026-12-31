@@ -18,17 +18,20 @@ from .models import (
 class TermInline(TabularInline):
     model = Term
     extra = 1
+    exclude = ["is_active"]  # the dates decide it (school_year.py)
 
 
 @admin.register(AcademicYear)
 class AcademicYearAdmin(ModelAdmin):
-    list_display = ["year", "start_date", "end_date", "is_active"]
+    list_display = ["year", "start_date", "end_date"]
+    exclude = ["is_active"]
     inlines = [TermInline]
 
 
 @admin.register(Term)
 class TermAdmin(ModelAdmin):
-    list_display = ["name", "academic_year", "start_date", "end_date", "is_active"]
+    list_display = ["name", "academic_year", "start_date", "end_date"]
+    exclude = ["is_active"]
     list_filter = ["academic_year"]
 
 @admin.register(SchoolClass)

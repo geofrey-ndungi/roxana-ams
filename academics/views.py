@@ -12,6 +12,13 @@ from .serializers import (AcademicYearSerializer,
                           EditTeacherSerializer)
 from .examination_views import student_exam_results
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
+from .school_year import (
+    SchoolYearSerializer,
+    current_academic_year,
+    current_term,
+    delete_year,
+    describe_year,
+)
 from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -30,35 +37,60 @@ from django.core.exceptions import ValidationError
 
 
 class AcademicYearViewSet(viewsets.ModelViewSet):
-    queryset = AcademicYear.objects.all()  # Usig all AcademicYear rows
+    """Adding, changing and deleting are for the Academic years page."""
+
+    queryset = AcademicYear.objects.all()
     serializer_class = AcademicYearSerializer
     permission_classes = [IsAdminOrReadOnly]
+    http_method_names = ["get", "post", "put", "delete", "head", "options"]
+
+    @action(detail=False)
+    def overview(self, request):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can see this page."}, status=403
+            )
+        return Response(
+            {
+                "today": timezone.localdate(),
+                "years": [describe_year(year) for year in self.get_queryset()],
+            }
+        )
+
+    def _save(self, request, year=None):
+        serializer = SchoolYearSerializer(year, data=request.data)
+        if not serializer.is_valid():
+            problems = serializer.errors.get("non_field_errors")
+            return Response(
+                {"detail": problems[0] if problems else "Check the year and its dates"},
+                status=400,
+            )
+        try:
+            saved = serializer.save()
+        except IntegrityError:  # someone else added the same year just now
+            return Response({"detail": "That year is already here"}, status=400)
+        return Response(describe_year(saved), status=200 if year else 201)
+
+    def create(self, request, *args, **kwargs):
+        return self._save(request)
+
+    def update(self, request, *args, **kwargs):
+        return self._save(request, self.get_object())
+
+    def destroy(self, request, *args, **kwargs):
+        if not delete_year(self.get_object().pk):
+            return Response(
+                {"detail": "This year has students, lessons or exams in it"}, status=400
+            )
+        return Response(status=204)
 
 
+class TermViewSet(viewsets.ReadOnlyModelViewSet):
+    """Only to read: the terms are saved together with their year."""
 
-class TermViewSet(viewsets.ModelViewSet):
-    queryset  = Term.objects.all()   # Using all Term rows(objects created)
+    queryset = Term.objects.all()
     serializer_class = TermSerializer
     permission_classes = [IsAdminOrReadOnly]
-
-
-def current_academic_year(today):
-    """The year that today falls inside, else the active one, else the newest."""
-    return (
-        AcademicYear.objects.filter(start_date__lte=today, end_date__gte=today).first()
-        or AcademicYear.objects.filter(is_active=True).first()
-        or AcademicYear.objects.first()
-    )
-
-
-def current_term(today):
-    """The term that today falls inside, else the active one, else the newest."""
-    terms = Term.objects.select_related("academic_year")
-    return (
-        terms.filter(start_date__lte=today, end_date__gte=today).first()
-        or terms.filter(is_active=True).first()
-        or terms.order_by("-academic_year__year", "-start_date").first()
-    )
 
 
 def present_rate(counts):
@@ -742,14 +774,7 @@ class StudentDirectoryView(APIView):
             )
 
         today = timezone.localdate()
-        academic_year = (
-            AcademicYear.objects.filter(
-                start_date__lte=today,
-                end_date__gte=today,
-            ).first()
-            or AcademicYear.objects.filter(is_active=True).first()
-            or AcademicYear.objects.first()
-        )
+        academic_year = current_academic_year(today)
         current_enrollments = Enrollment.objects.none()
         if academic_year:
             current_enrollments = (
@@ -895,13 +920,7 @@ class TeacherDashboardView(APIView):
         if not school_class:
             return Response({**base, "school_class": None})
 
-        # The academic year that today falls inside. If the dates aren't
-        # filled in properly, fall back to the active one, then the newest.
-        year = (
-            AcademicYear.objects.filter(start_date__lte=today, end_date__gte=today).first()
-            or AcademicYear.objects.filter(is_active=True).first()
-            or AcademicYear.objects.first()
-        )
+        year = current_academic_year(today)
 
         enrollments = (
             Enrollment.objects.filter(school_class=school_class, academic_year=year)
@@ -1022,12 +1041,7 @@ class AdminDashboardView(APIView):
 
         today = timezone.localdate()
 
-        # Same year rule as the teacher dashboard
-        year = (
-            AcademicYear.objects.filter(start_date__lte=today, end_date__gte=today).first()
-            or AcademicYear.objects.filter(is_active=True).first()
-            or AcademicYear.objects.first()
-        )
+        year = current_academic_year(today)
 
         enrollments = (
             Enrollment.objects.filter(academic_year=year)
@@ -1422,14 +1436,7 @@ class MyTimetableView(APIView):
 
         today = timezone.localdate()
 
-        # The term that today falls inside. If the dates aren't filled in
-        # properly, fall back to the active term, then the newest one.
-        terms = Term.objects.select_related("academic_year")
-        term = (
-            terms.filter(start_date__lte=today, end_date__gte=today).first()
-            or terms.filter(is_active=True).first()
-            or terms.order_by("-academic_year__year", "-start_date").first()
-        )
+        term = current_term(today)
 
         result = {
             "role": user.role,

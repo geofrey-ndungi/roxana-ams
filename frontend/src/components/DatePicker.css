@@ -15,33 +15,35 @@
 }
 
 .date-picker-popup {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 8px);
-  right: 0;
+  position: fixed;
+  inset: auto;
+  display: block;
   width: 308px;
+  margin: 0;
   padding: 10px 14px 14px;
   box-sizing: border-box;
   border-radius: calc(16px * var(--corner));
   corner-shape: squircle;
+  border: 0;
   background: var(--menu);
+  color: var(--ink);
   box-shadow: var(--shadow);
   backdrop-filter: blur(24px) saturate(180%);
   opacity: 0;
   transform: scale(0.96);
-  transform-origin: calc(100% - 100px) 0;
   visibility: hidden;
   transition:
     opacity 120ms var(--ease-out),
     transform 120ms var(--ease-out),
-    visibility 120ms;
+    visibility 120ms,
+    overlay 120ms allow-discrete;
 }
 
 .date-picker-popup.is-open {
   opacity: 1;
   transform: none;
   visibility: visible;
-  transition-duration: 180ms, 180ms, 0s;
+  transition-duration: 180ms, 180ms, 0s, 0s;
 }
 
 .date-picker-head {
