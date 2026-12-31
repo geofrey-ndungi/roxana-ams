@@ -215,11 +215,9 @@ function EditStudentDialog({ student: saved, onSaved, onClose }) {
       {asking && (
         <AlertDialog
           title="Discard changes?"
-          leaveLabel="Discard"
-          stayLabel="Keep editing"
-          danger
-          onLeave={onClose}
-          onStay={() => setAsking(false)}
+          left={{ label: "Discard", onClick: onClose, isDanger: true }}
+          right={{ label: "Keep editing", onClick: () => setAsking(false) }}
+          onClose={() => setAsking(false)}
         />
       )}
     </>

@@ -17,6 +17,8 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 24px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .alert-text p {
@@ -47,7 +49,12 @@
   font-weight: 600;
 }
 
-.alert-buttons .is-danger {
+.alert-buttons button:disabled {
+  color: var(--soft);
+  cursor: default;
+}
+
+.alert-buttons .is-danger:not(:disabled) {
   color: var(--danger);
 }
 
@@ -57,11 +64,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .alert-buttons button:hover {
+  .alert-buttons button:hover:not(:disabled) {
     background: color-mix(in srgb, var(--ink) 5%, transparent);
   }
 }
 
-.alert-buttons button:active {
+.alert-buttons button:active:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 10%, transparent);
 }

@@ -1,0 +1,39 @@
+/* As tall as the window, so that the message sits in the middle */
+.ui-page.is-message {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* A little above the middle, which looks more centred than the middle itself */
+.page-message {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  padding: 20px 0 14vh;
+  text-align: center;
+}
+
+.page-message > svg {
+  color: #8e8e96;
+}
+
+.page-message h1 {
+  margin: 16px 0 22px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 36px;
+  text-wrap: balance;
+}
+
+.page-message .ui-button {
+  min-width: 116px; /* "Try again" and "Loading" take the same space */
+  padding: 0 24px;
+  border-radius: 22px;
+  corner-shape: round;
+}

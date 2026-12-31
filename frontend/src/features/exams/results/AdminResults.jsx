@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../../../api/axios";
+import AlertDialog from "../../../components/AlertDialog";
 import PageSkeleton from "../../../components/PageSkeleton";
 import { plural } from "../../../utils/format";
 import { examName } from "../examAnalytics";
 import AdminClassResults from "./AdminClassResults";
 import AdminExamClasses from "./AdminExamClasses";
 import AdminExamList from "./AdminExamList";
-import ConfirmDialog from "./ConfirmDialog";
 import ExamFormDialog from "./ExamFormDialog";
 import ExamNotFound from "./ExamNotFound";
 import ReleaseDialog from "./ReleaseDialog";
@@ -340,13 +340,16 @@ function AdminResults() {
       )}
 
       {confirmation && (
-        <ConfirmDialog
+        <AlertDialog
           title={confirmation.title}
-          message={confirmation.message}
-          confirmLabel={confirmation.confirmLabel}
-          busy={busy}
-          onConfirm={handleConfirm}
-          onCancel={() => setConfirmation(null)}
+          text={`${confirmation.message} You can’t undo this.`}
+          left={{ label: "Cancel", onClick: () => setConfirmation(null) }}
+          right={{
+            label: confirmation.confirmLabel,
+            onClick: handleConfirm,
+            isDanger: true,
+          }}
+          onClose={() => setConfirmation(null)}
         />
       )}
 

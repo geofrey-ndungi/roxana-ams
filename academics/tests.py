@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import tempfile
 from datetime import date, time, timedelta
@@ -12,6 +13,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Guardian, User
 from .examination_views import grade_for_percentage
+from .urls import urlpatterns
 from .models import (
     AcademicYear,
     Attendance,
@@ -573,6 +575,26 @@ class AddStudentTests(TestCase):
         self.assertEqual(self.add().status_code, 401)
 
 
+class LoginRequiredTests(TestCase):
+    """Nothing in the API opens for someone who isn't logged in."""
+
+    def test_every_address_needs_a_login(self):
+        client = APIClient()
+        checked = 0
+        for route in urlpatterns:
+            pattern = str(route.pattern)
+            if "format" in pattern:
+                continue  # the same addresses again, with ".json"
+            # Any number will do for "<int:pk>" and "(?P<pk>[^/.]+)"
+            path = re.sub(r"<int:\w+>|\(\?P<\w+>[^)]*\)", "1", pattern).strip("^$")
+            for method in ("get", "post"):
+                with self.subTest(path=path, method=method):
+                    response = getattr(client, method)(f"/api/{path}")
+                    self.assertEqual(response.status_code, 401)
+            checked += 1
+        self.assertGreater(checked, 20)
+
+
 class EnrollStudentsTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
@@ -643,6 +665,106 @@ class EnrollStudentsTests(TestCase):
             with self.subTest(changes=changes):
                 self.assertEqual(self.enroll(**changes).status_code, 400)
         self.assertEqual(Enrollment.objects.count(), 0)
+
+    def arrange(self, *moves, **changes):
+        return self.client.post(
+            "/api/enrollments/arrange/",
+            {
+                "academic_year": self.year.pk,
+                "moves": [
+                    {"student": student.pk, "from": before, "to": after}
+                    for student, before, after in moves
+                ],
+                **changes,
+            },
+            format="json",
+        )
+
+    def places(self):
+        return dict(
+            Enrollment.objects.filter(academic_year=self.year).values_list(
+                "student", "school_class"
+            )
+        )
+
+    def leavers(self):
+        return [row["student"] for row in self.client.get("/api/enrollments/leavers/").data]
+
+    def test_board_saves_every_kind_of_move(self):
+        one, two, three = self.students
+        five, six = self.grade5.pk, self.grade6.pk
+        response = self.arrange((one, None, six), (two, None, five), (three, None, "leaving"))
+        self.assertEqual(response.data, {"saved": 3})
+        self.assertEqual(self.places(), {one.pk: six, two.pk: five})
+        self.assertEqual(self.leavers(), [three.pk])
+
+        # And back again: to another class, to no class, and from leaving to a class
+        kept = Enrollment.objects.get(student=two)
+        response = self.arrange((one, six, None), (two, five, six), (three, "leaving", five))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.places(), {two.pk: six, three.pk: five})
+        self.assertEqual(Enrollment.objects.get(student=two).pk, kept.pk)
+        self.assertEqual(self.leavers(), [])
+
+    def test_board_refuses_an_old_view_and_saves_nothing(self):
+        one, two, _ = self.students
+        self.arrange((one, None, self.grade5.pk))
+        response = self.arrange((two, None, self.grade6.pk), (one, None, self.grade6.pk))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("S0 was just moved by someone else", response.data["detail"])
+        self.assertEqual(self.places(), {one.pk: self.grade5.pk})
+
+    def test_board_keeps_attendance(self):
+        one = self.students[0]
+        five, six = self.grade5.pk, self.grade6.pk
+        self.arrange((one, None, five))
+        Attendance.objects.create(
+            enrollment=Enrollment.objects.get(student=one),
+            date=date(2027, 1, 5),
+            status="PRESENT",
+            recorded_by=self.admin,
+        )
+        for place in (None, "leaving"):
+            response = self.arrange((one, five, place))
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("attendance or marks in Grade 5 for 2027", response.data["detail"])
+        self.assertEqual(self.arrange((one, five, six)).status_code, 200)
+        self.assertEqual(Attendance.objects.get().enrollment.school_class, self.grade6)
+
+    def test_someone_who_got_a_class_after_all_is_not_leaving(self):
+        self.arrange((self.students[0], None, "leaving"))
+        self.assertEqual(self.enroll().status_code, 201)
+        self.assertEqual(self.leavers(), [])
+
+    def test_board_refuses_wrong_requests(self):
+        one = self.students[0]
+        good = {"student": one.pk, "from": None, "to": self.grade5.pk}
+        for changes in (
+            {"moves": []},
+            {"moves": "1"},
+            {"moves": [1]},
+            {"moves": [{**good, "student": True}]},
+            {"moves": [{**good, "student": self.admin.pk}]},
+            {"moves": [{**good, "to": 9999}]},
+            {"moves": [{**good, "to": "home"}]},
+            {"moves": [{**good, "to": [1]}]},
+            {"moves": [{"student": one.pk, "to": self.grade5.pk}]},
+            {"moves": [good, good]},
+            {"academic_year": "abc"},
+        ):
+            with self.subTest(changes=changes):
+                data = {"moves": [good], **changes}
+                self.assertEqual(self.arrange(**data).status_code, 400)
+        self.assertEqual(self.places(), {})
+
+    def test_only_admins_can_use_the_board(self):
+        for role in ("TEACHER", "STUDENT"):
+            user = User.objects.create_user(username=role, password="x", role=role)
+            self.client.force_authenticate(user)
+            self.assertEqual(
+                self.arrange((self.students[0], None, self.grade5.pk)).status_code, 403
+            )
+            self.assertEqual(self.client.get("/api/enrollments/leavers/").status_code, 403)
 
     def test_only_admins_can_enroll(self):
         for role in ("TEACHER", "STUDENT"):

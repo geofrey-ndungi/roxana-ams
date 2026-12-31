@@ -235,12 +235,6 @@
   color: var(--danger);
 }
 
-/* The last step before something is deleted */
-.ui-button.is-delete {
-  background: #c9252d;
-  color: #ffffff;
-}
-
 /* White, with a blue icon in front */
 .ui-button.is-white {
   padding: 0 20px 0 16px;
@@ -857,10 +851,6 @@ a.ui-card {
 
   .ui-button.is-white:hover:not(:disabled) {
     background: var(--track);
-  }
-
-  .ui-button.is-delete:hover:not(:disabled) {
-    background: #ad1d25;
   }
 
   .ui-button.is-primary:hover:not(:disabled) {

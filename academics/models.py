@@ -101,6 +101,26 @@ class Enrollment(models.Model):
         return f"{self.student.username} - {self.school_class} ({self.academic_year})"
 
 
+class Leaver(models.Model):
+    """A student who isn't coming back for this year, so they need no class."""
+
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="leaving",
+        limit_choices_to={"role": "STUDENT"},
+    )
+    academic_year = models.ForeignKey(
+        AcademicYear, on_delete=models.CASCADE, related_name="leavers"
+    )
+
+    class Meta:
+        unique_together = ["student", "academic_year"]
+
+    def __str__(self):
+        return f"{self.student.username} left before {self.academic_year}"
+
+
 
 class Attendance(models.Model):
     class Status(models.TextChoices):

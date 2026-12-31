@@ -36,12 +36,6 @@ export const formatDate = (iso, month = "long") =>
 export const plural = (n, word, pluralWord) =>
   `${n} ${n === 1 ? word : pluralWord || word + "s"}`;
 
-// ["Ann", "Ben", "Cara", "Dan", "Eve"] becomes "Ann, Ben, Cara +2 more"
-export const listNames = (names) => {
-  if (names.length <= 3) return names.join(", ");
-  return `${names.slice(0, 3).join(", ")} +${names.length - 3} more`;
-};
-
 // Downloads rows (a list of lists) as a CSV file that Excel can open.
 export const downloadCsv = (filename, rows) => {
   // Every cell goes in quotes, with any quote inside it doubled,
