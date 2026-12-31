@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import tempfile
 from datetime import date, time, timedelta
@@ -12,6 +13,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Guardian, User
 from .examination_views import grade_for_percentage
+from .urls import urlpatterns
 from .models import (
     AcademicYear,
     Attendance,
@@ -571,6 +573,26 @@ class AddStudentTests(TestCase):
             self.assertEqual(self.add().status_code, 403)
         self.client.force_authenticate(None)
         self.assertEqual(self.add().status_code, 401)
+
+
+class LoginRequiredTests(TestCase):
+    """Nothing in the API opens for someone who isn't logged in."""
+
+    def test_every_address_needs_a_login(self):
+        client = APIClient()
+        checked = 0
+        for route in urlpatterns:
+            pattern = str(route.pattern)
+            if "format" in pattern:
+                continue  # the same addresses again, with ".json"
+            # Any number will do for "<int:pk>" and "(?P<pk>[^/.]+)"
+            path = re.sub(r"<int:\w+>|\(\?P<\w+>[^)]*\)", "1", pattern).strip("^$")
+            for method in ("get", "post"):
+                with self.subTest(path=path, method=method):
+                    response = getattr(client, method)(f"/api/{path}")
+                    self.assertEqual(response.status_code, 401)
+            checked += 1
+        self.assertGreater(checked, 20)
 
 
 class EnrollStudentsTests(TestCase):
