@@ -6,6 +6,7 @@
 - [x] Limit wrong guesses on the sign in page
 - [x] On the enroll board, move the 22 Grade 9 students to Leaving
 - [ ] Try the enroll board on a real phone
+- [x] Build Announcements
 
 ## When the app can send email
 - [ ] Choose an email service, and an address for the school
@@ -33,7 +34,7 @@
 - [x] Import a timetable from another term
 - [x] Import the lessons into Term 1 2027 (Timetable, choose the term, Import)
 - [ ] Save which subjects each teacher teaches, so Add a lesson lists only those teachers
-- [ ] The pages marked "Soon": Attendance, then Messages
+- [ ] The page marked "Soon" for the admin: Attendance
 
 ---
 
