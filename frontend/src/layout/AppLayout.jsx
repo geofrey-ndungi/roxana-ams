@@ -9,6 +9,7 @@ import Header from "./Header";
 import Sidebar from "./Sidebar";
 import WorkspaceBar from "./WorkspaceBar";
 import { hasSession } from "../utils/session";
+import { savedTheme, showTheme } from "../utils/theme";
 import { studentNav, teacherNav, adminNav } from "./navConfig";
 
 // Which sidebar links each role gets
@@ -21,20 +22,11 @@ const navByRole = {
 function AppLayout({ onLogout }) {
   const [user, setUser] = useState(null);
   const [loaded, setLoaded] = useState(false);
-  const [theme, setTheme] = useState(() =>
-    localStorage.getItem("roxana-appearance") === "dark" ? "dark" : "light",
-  );
+  const [theme, setTheme] = useState(savedTheme);
   const [changingPassword, setChangingPassword] = useState(false);
   const [toast, setToast] = useState("");
 
-  // tokens.css reads the theme from <html>. The login page is always light.
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("roxana-appearance", theme);
-    return () => {
-      delete document.documentElement.dataset.theme;
-    };
-  }, [theme]);
+  useLayoutEffect(() => showTheme(theme), [theme]);
 
   // Fades the whole page from one theme to the other, where the browser can.
   const changeTheme = (value) => {
