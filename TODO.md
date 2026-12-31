@@ -1,0 +1,65 @@
+# To do
+
+## Now
+- [x] Commit and push Change password
+- [ ] Open the next pull request from feat/settings to feat/frontend
+- [ ] Limit wrong guesses on the sign in page (it has no limit yet)
+- [ ] On the enroll board, move the 22 Grade 9 students to Leaving
+- [ ] Try the enroll board on a real phone
+
+## When the app can send email
+- [ ] Choose an email service, and an address for the school
+- [ ] Decide what happens for students without an email: send the code to a guardian, or let the admin reset the password
+- [ ] Each person confirms their email address once
+- [ ] Changing the email address also needs the password
+- [ ] Change password: email a 6-digit code first. It works once, for about 10 minutes
+- [ ] Email people after their password was changed
+- [ ] Build the "Forgot password?" page
+
+## Before the school goes live
+- [ ] Use HTTPS
+- [ ] Turn off `DEBUG` in `config/settings.py` and fill in `ALLOWED_HOSTS`
+- [ ] If the server runs several processes, set up a shared cache. The limit on wrong password guesses needs it
+
+## Later
+- [ ] Active sessions: show the real devices (they are made up for now)
+- [ ] Settings: save the preferences, academic transcript PDF
+- [ ] Write the text for Help center, Privacy policy and Terms of service
+- [ ] "Page not found" screen
+- [ ] New design for the enroll list
+- [ ] The pages marked "Soon": Academic years first, then Attendance and Messages
+
+---
+
+# Notes from the enroll board pull request (already merged into feat/frontend)
+
+Not in feat/frontend yet, so they go in the next pull request:
+- The "not found" and "couldn't load" screens for teachers and classes
+- Change password
+
+## After merging
+Run `python manage.py migrate`. It adds a table for students who are leaving.
+(Already done on this computer. Any other computer or server still needs it.)
+
+## Added
+- **Enroll students board:** pick a class, then drag each student to their next class, to repeat, or to Leaving.
+  - A whole class can be moved with one button, and several students can be moved together.
+  - Nothing is stored until Save, which saves every move or none.
+  - Students who already have attendance or marks for the year can change class, but can't be moved to Leaving or to no class, because that would delete those records.
+  - The old list is still there under "List".
+- **Leaving:** the system now records which students aren't coming back for a year.
+
+## Security
+- The API now asks for a login everywhere. Before, classes, subjects, terms, periods and academic years could be read without one.
+
+## Fixed
+- When enrolling from the list, students hidden by the class filter are now unticked. Before, they stayed ticked and would have been enrolled too.
+- A student who doesn't exist now shows "Student not found" instead of a "Try again" button that could never work.
+
+## Redesigned
+- Short yes or no popups now share one style.
+- "Student not found" and "Couldn't load this student" have new screens.
+
+## Testing
+- All 57 backend tests pass, including one that tries every API address without a login. The lint check and build are clean.
+- The board was tested in the browser with a mouse, a keyboard and simulated touch, in light and dark mode. It hasn't been tried on a real phone yet.
