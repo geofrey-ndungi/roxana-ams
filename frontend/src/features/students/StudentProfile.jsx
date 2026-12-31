@@ -4,6 +4,7 @@ import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import ContactRow from "../../components/ContactRow";
+import PageMessage from "../../components/PageMessage";
 import PageSkeleton from "../../components/PageSkeleton";
 import { formatDate, plural } from "../../utils/format";
 import { shortTitle } from "../exams/results/examHelpers";
@@ -109,29 +110,33 @@ function StudentProfile() {
   const { studentId } = useParams();
   const isAdmin = user?.role === "ADMIN";
   // Kept with its id, so another student's facts never show while one loads
-  const [loaded, setLoaded] = useState({ id: null, student: null, error: "" });
+  const [loaded, setLoaded] = useState({ id: null, student: null, problem: "" });
   const [retryKey, setRetryKey] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (!isAdmin) return undefined;
     let active = true;
+    // Without a connection it fails at once, and "Try again" would seem to do nothing
+    const pause = new Promise((resolve) => setTimeout(resolve, retryKey ? 500 : 0));
 
     api
       .get(`/students/${studentId}/profile/`)
       .then(({ data }) => {
-        if (active) setLoaded({ id: studentId, student: data, error: "" });
+        if (!active) return;
+        setLoaded({ id: studentId, student: data, problem: "" });
+        setRetrying(false);
       })
-      .catch((requestError) => {
+      .catch(async (requestError) => {
+        await pause;
         if (!active) return;
         setLoaded({
           id: studentId,
           student: null,
-          error:
-            requestError.response?.status === 404
-              ? "This student was not found."
-              : "Check your connection and try again.",
+          problem: requestError.response?.status === 404 ? "missing" : "offline",
         });
+        setRetrying(false);
       });
 
     return () => {
@@ -141,7 +146,7 @@ function StudentProfile() {
 
   if (!isAdmin) return <Navigate to="/" replace />;
 
-  const { student, error } = loaded.id === studentId ? loaded : {};
+  const { student, problem } = loaded.id === studentId ? loaded : {};
 
   const backLink = (
     <Link className="ui-link ui-back" to="/students">
@@ -152,24 +157,32 @@ function StudentProfile() {
 
   if (!student) {
     return (
-      <div className="ui-page is-compact">
+      <div className={`ui-page is-compact ${problem ? "is-message" : ""}`}>
         {backLink}
-        {error ? (
-          <div className="ui-message" role="alert">
-            <h2>This student didn’t load</h2>
-            <p>{error}</p>
+        {problem === "missing" && (
+          <PageMessage icon="missing" title="Student not found">
+            <Link className="ui-button is-primary" to="/students">
+              See all students
+            </Link>
+          </PageMessage>
+        )}
+        {problem === "offline" && (
+          <PageMessage icon="offline" title="Couldn’t load this student">
             <button
               type="button"
-              className="ui-button"
+              className="ui-button is-primary"
+              disabled={retrying}
+              aria-busy={retrying}
               onClick={() => {
-                setLoaded({ id: null, student: null, error: "" });
+                setRetrying(true);
                 setRetryKey((current) => current + 1);
               }}
             >
-              Try again
+              {retrying ? "Loading" : "Try again"}
             </button>
-          </div>
-        ) : (
+          </PageMessage>
+        )}
+        {!problem && (
           <PageSkeleton label="Loading student" cards={[[300, 230], [250, 320]]} />
         )}
       </div>
@@ -266,7 +279,7 @@ function StudentProfile() {
         <EditStudentDialog
           student={student}
           onSaved={(saved) => {
-            setLoaded({ id: studentId, student: saved, error: "" });
+            setLoaded({ id: studentId, student: saved, problem: "" });
             setEditing(false);
           }}
           onClose={() => setEditing(false)}
