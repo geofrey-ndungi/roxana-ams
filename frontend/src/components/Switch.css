@@ -28,6 +28,11 @@
   transform: translateX(20px);
 }
 
+.switch:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .switch::before {
     transition: none;

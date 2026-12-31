@@ -1,0 +1,125 @@
+.copy-sheet[open],
+.copy-sheet form {
+  display: flex;
+  flex-direction: column;
+}
+
+.copy-sheet {
+  overflow: hidden;
+}
+
+.copy-sheet form {
+  min-height: 0;
+}
+
+.copy-body {
+  flex: 1;
+  min-height: 0;
+  padding: 20px 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.copy-body > .ui-error {
+  margin: 0 20px 14px;
+}
+
+.copy-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.copy-row:last-child {
+  border-bottom: 0;
+}
+
+.copy-row input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.copy-row:has(input:focus-visible) {
+  border-radius: 8px;
+  outline: 3px solid var(--blue);
+  outline-offset: -1px;
+}
+
+.copy-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+/* Always takes its place, so the row doesn't move when it is picked */
+.copy-tick {
+  flex: none;
+  color: var(--blue);
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity 120ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.copy-row input:checked ~ .copy-tick {
+  opacity: 1;
+  transform: none;
+}
+
+.copy-skipped {
+  margin-top: 24px;
+  animation: ui-fade 180ms ease;
+}
+
+.copy-skipped h3 {
+  margin: 0 20px 8px;
+  color: var(--waiting);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.copy-skipped ul {
+  margin: 0;
+  list-style: none;
+}
+
+.copy-skipped li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+
+.copy-skipped li:last-child {
+  border-bottom: 0;
+}
+
+.copy-skipped li span {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 19px;
+}
+
+@media (max-width: 560px) {
+  .copy-body {
+    padding: 16px 12px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-tick {
+    transform: none;
+    transition: opacity 120ms ease;
+  }
+}

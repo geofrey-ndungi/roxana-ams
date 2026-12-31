@@ -228,7 +228,7 @@ function YearSheet({ year, years, today, onDone, onClose }) {
             {year?.can_delete && (
               <button
                 type="button"
-                className="ay-delete"
+                className="sheet-delete"
                 disabled={busy}
                 onClick={() => setAsking("delete")}
               >

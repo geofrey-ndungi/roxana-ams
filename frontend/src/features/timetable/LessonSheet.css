@@ -1,0 +1,76 @@
+.dialog.lesson-sheet {
+  --sheet-width: 460px;
+  --label-width: 116px;
+}
+
+.lesson-sheet .sheet-head {
+  min-height: 70px;
+}
+
+.lesson-sheet .sheet-head > div {
+  text-align: center;
+}
+
+.lesson-sheet .sheet-head p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 19px;
+}
+
+.lesson-body {
+  padding: 20px 20px 24px;
+}
+
+.lesson-body > .ui-error {
+  margin: 0 20px 14px;
+}
+
+/* Waits for a subject. Its words say so, so it isn't faded as well */
+.lesson-sheet .custom-dropdown-trigger:disabled {
+  opacity: 1;
+}
+
+.lesson-sheet .is-placeholder {
+  font-weight: 400;
+}
+
+.lesson-sheet .sheet-row:has(small) {
+  min-height: 62px;
+}
+
+.lesson-sheet .sheet-row small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+/* Under the teacher, above the line of that row */
+.sheet-row:has(+ .lesson-no:not(:empty)) {
+  border-bottom-color: transparent;
+}
+
+.lesson-no {
+  margin: 0;
+  padding: 0 0 10px calc(var(--label-width) + 16px);
+  border-bottom: 1px solid var(--line);
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.lesson-no:empty {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .dialog.lesson-sheet {
+    --label-width: 108px;
+  }
+
+  .lesson-body {
+    padding: 16px 12px 24px;
+  }
+}
