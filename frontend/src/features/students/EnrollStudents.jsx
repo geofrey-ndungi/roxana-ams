@@ -3,42 +3,29 @@ import { Link, Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import Avatar from "../../components/Avatar";
-import Breadcrumbs from "../../components/Breadcrumbs";
 import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
 import Pager from "../../components/Pager";
 import SearchField from "../../components/SearchField";
 import { plural } from "../../utils/format";
 import { enrollmentYear, yearOptions } from "../../utils/years";
+import EnrollHeader, { EnrollBreadcrumbs } from "./EnrollHeader";
+import { loadLists, placeStudents } from "./enrollment";
 import "./EnrollStudents.css";
 
 const PAGE_SIZE = 25;
 
-// Splits the students for one year: who has a class already, and who doesn't,
-// with the class they were last in before that year.
-const sortStudents = ({ students, enrollments, classes, years }, yearId) => {
-  const classNames = new Map(classes.map(({ id, name }) => [id, name]));
-  const yearNumbers = new Map(years.map(({ id, year }) => [id, year]));
-  const chosen = yearNumbers.get(Number(yearId));
-  const placed = new Map();
-  const last = new Map();
-
-  enrollments.forEach((enrollment) => {
-    const year = yearNumbers.get(enrollment.academic_year);
-    const name = classNames.get(enrollment.school_class);
-    if (year === chosen) placed.set(enrollment.student, name);
-    else if (year < chosen && !(last.get(enrollment.student)?.year > year)) {
-      last.set(enrollment.student, { year, name });
-    }
-  });
-
+// Splits the students for one year: who still needs a class, and who has one
+const sortStudents = (lists, yearId) => {
+  const classNames = new Map(lists.classes.map(({ id, name }) => [id, name]));
+  const students = placeStudents(lists, yearId).map((student) => ({
+    ...student,
+    lastClass: student.lastClass?.name || "",
+    className: classNames.get(student.place),
+  }));
   return {
-    waiting: students
-      .filter((student) => !placed.has(student.id))
-      .map((student) => ({ ...student, lastClass: last.get(student.id)?.name || "" })),
-    placed: students
-      .filter((student) => placed.has(student.id))
-      .map((student) => ({ ...student, className: placed.get(student.id) })),
+    waiting: students.filter((student) => student.place === null),
+    placed: students.filter((student) => student.className),
   };
 };
 
@@ -98,21 +85,6 @@ function StudentTable({ students, selected, allSelected, someSelected, onToggle,
   );
 }
 
-const loadLists = async () => {
-  const [students, enrollments, classes, years] = await Promise.all([
-    api.get("/students/"),
-    api.get("/enrollments/"),
-    api.get("/school-classes/"),
-    api.get("/academic-years/"),
-  ]);
-  return {
-    students: students.data.students,
-    enrollments: enrollments.data,
-    classes: classes.data,
-    years: years.data,
-  };
-};
-
 function EnrollStudents() {
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
@@ -157,19 +129,10 @@ function EnrollStudents() {
 
   if (!isAdmin) return <Navigate to="/" replace />;
 
-  const breadcrumbs = (
-    <Breadcrumbs
-      items={[
-        { label: "Students", to: "/students" },
-        { label: "Enroll students", current: true },
-      ]}
-    />
-  );
-
   if (!lists) {
     return (
       <div className="ui-page">
-        {breadcrumbs}
+        <EnrollBreadcrumbs />
         {failed ? (
           <div className="ui-message" role="alert">
             <h2>Students didn’t load</h2>
@@ -277,19 +240,8 @@ function EnrollStudents() {
 
   return (
     <div className="ui-page ui-enter">
-      {breadcrumbs}
-      <header className="ui-header en-header">
-        <div>
-          <h1 className="ui-title">Enroll students</h1>
-          {year && (
-            <p className="ui-sub">
-              {waiting.length === 1
-                ? `1 student has no class for ${year.year}`
-                : `${waiting.length} students have no class for ${year.year}`}
-            </p>
-          )}
-        </div>
-      </header>
+      <EnrollBreadcrumbs />
+      <EnrollHeader view="/students/enroll/list" year={year} waiting={waiting.length} />
 
       {notice && (
         <p className="ui-notice" role="status">

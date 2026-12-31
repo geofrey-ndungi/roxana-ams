@@ -1,5 +1,5 @@
 from rest_framework import viewsets
-from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Attendance, Period, Lesson
+from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leaver, Attendance, Period, Lesson
 from .serializers import (AcademicYearSerializer,
                           TermSerializer, 
                           EnrollmentSerializer, 
@@ -12,7 +12,7 @@ from .serializers import (AcademicYearSerializer,
                           EditTeacherSerializer)
 from .examination_views import student_exam_results
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
-from django.db.models import Count, F, Prefetch
+from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.utils import timezone
@@ -402,6 +402,131 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             )
 
         return Response({"enrolled": len(student_ids)}, status=201)
+
+    @action(detail=False, methods=["get"], url_path="leavers")
+    def leavers(self, request):
+        """Who left before which year. Someone who got a class after all isn't one."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can see who is leaving."}, status=403
+            )
+        came_back = Enrollment.objects.filter(
+            student=OuterRef("student"), academic_year=OuterRef("academic_year")
+        )
+        return Response(
+            Leaver.objects.filter(~Exists(came_back)).values("student", "academic_year")
+        )
+
+    @action(detail=False, methods=["post"], url_path="arrange")
+    def arrange(self, request):
+        """
+        Saves the board on the "Enroll students" page, for one year. Each move is
+        {"student": 1, "from": null, "to": 5}, where a place is the id of a class,
+        "leaving", or null for no class yet. "from" is where the administrator saw
+        them, so that a change by someone else isn't overwritten.
+        """
+
+        def is_place(value):
+            return value is None or value == "leaving" or type(value) is int
+
+        moves = request.data.get("moves")
+        if (
+            not isinstance(moves, list)
+            or not moves
+            or not all(
+                isinstance(move, dict)
+                and type(move.get("student")) is int
+                and "from" in move
+                and "to" in move
+                and is_place(move["from"])
+                and is_place(move["to"])
+                for move in moves
+            )
+            or len({move["student"] for move in moves}) != len(moves)
+        ):
+            return Response({"detail": "Move at least one student."}, status=400)
+
+        try:
+            year = AcademicYear.objects.get(pk=request.data.get("academic_year"))
+        except (AcademicYear.DoesNotExist, TypeError, ValueError):
+            return Response({"detail": "Choose a year."}, status=400)
+
+        ids = [move["student"] for move in moves]
+        students = User.objects.filter(role="STUDENT", is_active=True).in_bulk(ids)
+        if len(students) != len(ids):
+            return Response(
+                {"detail": "Some of these students no longer exist."}, status=400
+            )
+        class_ids = {move["to"] for move in moves if type(move["to"]) is int}
+        if SchoolClass.objects.filter(pk__in=class_ids).count() != len(class_ids):
+            return Response(
+                {"detail": "One of these classes no longer exists."}, status=400
+            )
+
+        def refuse(student, reason):
+            name = student.get_full_name() or student.username
+            return Response({"detail": f"Nothing was saved. {name} {reason}"}, status=400)
+
+        # All or nothing: every move is checked before the first one is saved
+        try:
+            with transaction.atomic():
+                enrolled = {
+                    enrollment.student_id: enrollment
+                    for enrollment in Enrollment.objects.select_for_update()
+                    .filter(student__in=ids, academic_year=year)
+                    .select_related("school_class")
+                }
+                leaving = set(
+                    Leaver.objects.filter(
+                        student__in=ids, academic_year=year
+                    ).values_list("student_id", flat=True)
+                )
+                for move in moves:
+                    student = students[move["student"]]
+                    enrollment = enrolled.get(student.pk)
+                    if enrollment:
+                        place = enrollment.school_class_id
+                    else:
+                        place = "leaving" if student.pk in leaving else None
+                    if place != move["from"]:
+                        return refuse(student, "was just moved by someone else.")
+                    # Without the enrollment, these would be deleted with it
+                    if (
+                        enrollment
+                        and type(move["to"]) is not int
+                        and (
+                            enrollment.attendance_records.exists()
+                            or enrollment.examination_marks.exists()
+                        )
+                    ):
+                        return refuse(
+                            student,
+                            f"already has attendance or marks in "
+                            f"{enrollment.school_class.name} for {year.year}.",
+                        )
+
+                Leaver.objects.filter(student__in=ids, academic_year=year).delete()
+                for move in moves:
+                    student_id, place = move["student"], move["to"]
+                    if type(place) is int:
+                        # The same enrollment moves, so its attendance and marks come along
+                        Enrollment.objects.update_or_create(
+                            student_id=student_id,
+                            academic_year=year,
+                            defaults={"school_class_id": place},
+                        )
+                        continue
+                    if student_id in enrolled:
+                        enrolled[student_id].delete()
+                    if place == "leaving":
+                        Leaver.objects.create(student_id=student_id, academic_year=year)
+        except IntegrityError:
+            return Response(
+                {"detail": "Nothing was saved, because the list just changed. Try again."},
+                status=400,
+            )
+
+        return Response({"saved": len(moves)})
 
 
 class AttendanceViewSet(viewsets.ModelViewSet):

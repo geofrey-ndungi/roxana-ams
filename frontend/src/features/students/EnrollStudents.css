@@ -2,6 +2,11 @@
   margin-top: 12px;
 }
 
+.en-views button {
+  height: 40px;
+  font-size: 15px;
+}
+
 .en-place {
   display: flex;
   flex-wrap: wrap;
