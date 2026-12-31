@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
+import AlertDialog from "../../components/AlertDialog";
 import Avatar from "../../components/Avatar";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import CustomDropdown from "../../components/CustomDropdown";
-import Dialog from "../../components/Dialog";
 import PageSkeleton from "../../components/PageSkeleton";
 import Pager from "../../components/Pager";
 import SearchField from "../../components/SearchField";
-import { listNames, plural } from "../../utils/format";
+import { plural } from "../../utils/format";
 import { enrollmentYear, yearOptions } from "../../utils/years";
 import "./EnrollStudents.css";
 
@@ -419,35 +419,14 @@ function EnrollStudents() {
       )}
 
       {confirming && (
-        <Dialog
+        <AlertDialog
           title={`Enroll ${plural(chosen.length, "student")}?`}
-          subtitle={`${schoolClass.name}, ${year.year}`}
-          canClose={!busy}
+          text={`${chosen.length === 1 ? chosen[0].name : "They"} will join ${schoolClass.name} in ${year.year}.`}
+          left={{ label: "Cancel", onClick: () => setConfirming(false) }}
+          right={{ label: busy ? "Enrolling" : "Enroll", onClick: enroll }}
+          busy={busy}
           onClose={() => setConfirming(false)}
-          footer={
-            <>
-              <button
-                type="button"
-                className="ui-button"
-                disabled={busy}
-                onClick={() => setConfirming(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="ui-button is-primary"
-                disabled={busy}
-                aria-busy={busy}
-                onClick={enroll}
-              >
-                {busy ? "Enrolling…" : "Enroll"}
-              </button>
-            </>
-          }
-        >
-          <p>{listNames(chosen.map((student) => student.name))}</p>
-        </Dialog>
+        />
       )}
     </div>
   );

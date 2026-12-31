@@ -18,17 +18,18 @@ function IdleWarning({ onLogout }) {
 
   if (seconds === null) return null;
 
+  const stay = () => {
+    staySignedIn();
+    setSeconds(null);
+  };
+
   return (
     <AlertDialog
       title="Are you still there?"
       text={`You’ll be signed out in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`}
-      leaveLabel="Sign out"
-      stayLabel="Stay signed in"
-      onLeave={onLogout}
-      onStay={() => {
-        staySignedIn();
-        setSeconds(null);
-      }}
+      left={{ label: "Sign out", onClick: onLogout }}
+      right={{ label: "Stay signed in", onClick: stay }}
+      onClose={stay}
     />
   );
 }
