@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
+import Toast from "../../components/Toast";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
@@ -328,11 +329,7 @@ function Board({ people, classes, years, year, onSaved }) {
         {spoken}
       </p>
       <div role="status">
-        {toast && (
-          <p className="eb-toast" onAnimationEnd={() => setToast("")}>
-            {toast}
-          </p>
-        )}
+        {toast && <Toast onDone={() => setToast("")}>{toast}</Toast>}
       </div>
 
       {question && (
