@@ -7,6 +7,7 @@ import {
   formatDayFull,
   formatWeekdayShort,
 } from "../../../utils/format";
+import LatestAnnouncements from "../../announcements/LatestAnnouncements";
 import FollowUp from "./FollowUp";
 import LessonsToday from "./LessonsToday";
 import StudentList from "./StudentList";
@@ -15,7 +16,14 @@ import "./TeacherDashboard.css";
 
 const DAYS_SHOWN = 5;
 
-const getDashboard = () => api.get("/teacher/dashboard/");
+// Loaded together, so the announcements don't push the page down when they come
+const getDashboard = async () => {
+  const [dashboard, news] = await Promise.all([
+    api.get("/teacher/dashboard/"),
+    api.get("/announcements/", { params: { take: 2 } }).catch(() => null),
+  ]);
+  return { ...dashboard.data, announcements: news?.data.items ?? [] };
+};
 
 const loadError = (error) => {
   console.error(error);
@@ -185,6 +193,8 @@ function ClassDashboard({ data, onStudentsChange }) {
         </div>
       </header>
 
+      <LatestAnnouncements items={data.announcements} />
+
       <div className="ui-row">
         <section className="ui-card cd-side cd-today">
           <h2 className="ui-heading">Today</h2>
@@ -227,7 +237,7 @@ function TeacherDashboard() {
   useEffect(() => {
     let active = true;
     getDashboard()
-      .then((response) => active && setData(response.data))
+      .then((dashboard) => active && setData(dashboard))
       .catch((requestError) => active && setError(loadError(requestError)));
     return () => {
       active = false;
@@ -238,8 +248,7 @@ function TeacherDashboard() {
     setError("");
     setData(null);
     try {
-      const response = await getDashboard();
-      setData(response.data);
+      setData(await getDashboard());
     } catch (requestError) {
       setError(loadError(requestError));
     }
@@ -269,6 +278,7 @@ function TeacherDashboard() {
             <h1 className="ui-title">Dashboard</h1>
           </div>
         </header>
+        <LatestAnnouncements items={data.announcements} />
         <div className="ui-stack">
           <div className="ui-message">
             <h2>No class yet</h2>
