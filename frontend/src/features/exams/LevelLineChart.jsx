@@ -94,9 +94,9 @@ export default function LevelLineChart({
     ].filter((row) => row && !isMissing(row[1]));
 
   return (
-    <section className="ui-card xc-card" aria-labelledby={titleId}>
-      <div className="ui-card-head">
-        <h2 id={titleId} className="ui-heading">{title}</h2>
+    <section className="xc-card" aria-labelledby={titleId}>
+      <div className="xc-head">
+        <h2 id={titleId}>{title}</h2>
         <div className="xc-key">
           {hasPrevious && (
             <>
