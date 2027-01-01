@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChartColumn } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
-import PageSkeleton from "../../components/PageSkeleton";
 import SearchField from "../../components/SearchField";
 import { examName, isMissing, mark, oneDecimal } from "./examAnalytics";
 import ExamLineChart from "./ExamLineChart";
@@ -27,7 +27,6 @@ const LEVELS = [
   { code: "ME", name: "Meeting" },
   { code: "EE", name: "Exceeding" },
 ];
-const SIDES = [LEVELS.slice(0, 2), LEVELS.slice(2)];
 
 const countLevel = (subject, code) =>
   subject.grade_distribution
@@ -67,14 +66,12 @@ function Deviation({ value }) {
 
 function TopStudents({ ranked, positions, onOpen }) {
   return (
-    <section className="xa-top" aria-labelledby="xa-top-title">
-      <h2 className="ui-heading" id="xa-top-title">
-        Top students
-      </h2>
+    <section className="ex-top" aria-labelledby="ex-top-title">
+      <h2 id="ex-top-title">Top students</h2>
       <ol>
         {ranked.slice(0, 3).map((student) => (
-          <li key={student.id} className="ui-card">
-            <Avatar name={student.name} photo={student.photo} size="large" />
+          <li key={student.id}>
+            <Avatar name={student.name} photo={student.photo} />
             <div>
               <button
                 type="button"
@@ -83,15 +80,13 @@ function TopStudents({ ranked, positions, onOpen }) {
               >
                 {student.name}
               </button>
-              <p className="xa-top-total">
-                <b>{mark(student.total)}</b> marks
-              </p>
-              <span>
+              <p>
                 {PLACES[positions.get(student.id) - 1]}
                 {!isMissing(student.points) &&
                   `, ${student.points} ${student.points === 1 ? "point" : "points"}`}
-              </span>
+              </p>
             </div>
+            <b>{mark(student.total)}</b>
           </li>
         ))}
       </ol>
@@ -100,6 +95,7 @@ function TopStudents({ ranked, positions, onOpen }) {
 }
 
 function StudentMarks({
+  className,
   students,
   subjects,
   positions,
@@ -215,15 +211,13 @@ function StudentMarks({
   };
 
   return (
-    <section className="ui-card has-rows" aria-labelledby="xa-marks-title">
-      <div className="ui-card-head">
-        <h2 className="ui-heading" id="xa-marks-title">
-          Student marks
-        </h2>
+    <section aria-labelledby="xa-marks-title">
+      <div className="ex-head">
+        <h2 id="xa-marks-title">Student marks</h2>
         <SearchField
           className="xa-noprint"
-          label="Filter this class"
-          placeholder="Filter this class"
+          label="Find a student in this class"
+          placeholder={className ? `Search ${className}` : "Search"}
           value={query}
           onChange={(value) => onViewChange({ ...view, query: value })}
         />
@@ -236,7 +230,7 @@ function StudentMarks({
       >
         <table
           className={`ui-table xa-marks ${subjects.length > 8 ? "is-wide" : ""}`}
-          style={{ "--xa-min": `${218 + subjects.length * 80 + 174}px` }}
+          style={{ "--xa-min": `${272 + subjects.length * 80 + 194}px` }}
         >
           <thead>
             <tr>
@@ -294,133 +288,88 @@ function StudentMarks({
         <button
           type="button"
           ref={moreRef}
-          className="ui-button is-small xa-more xa-noprint"
+          className="ui-link ex-more xa-noprint"
           onClick={toggleAll}
         >
           {showAll
             ? `Show first ${FIRST_ROWS}`
-            : `Show all ${students.length} students`}
+            : `Show all ${students.length}`}
         </button>
       )}
       {rows.length === 0 && (
-        <p className="ui-empty" role="status">
-          No student matches “{query.trim()}”.
+        <p className="ui-soft ex-empty" role="status">
+          No results
         </p>
       )}
     </section>
   );
 }
 
-function StudentLevels({ subjects }) {
-  const totals = SIDES.map((levels) =>
-    Math.max(
-      ...subjects.map((subject) =>
-        levels.reduce((sum, level) => sum + countLevel(subject, level.code), 0)
-      )
-    )
-  );
-  // Both sides share one scale, with room kept for the labels above them.
-  const least = (totals[0] + totals[1]) * 0.3;
-  const widths = totals.map((total) => Math.max(total, least));
-
+// How many students are at each level, as one bar
+function Levels({ subject }) {
   return (
-    <section
-      className="ui-card xa-main"
-      aria-labelledby="xa-levels-title"
-      style={{ "--xa-left": `${widths[0]}fr`, "--xa-right": `${widths[1]}fr` }}
-    >
-      <div className="ui-card-head">
-        <h2 className="ui-heading" id="xa-levels-title">
-          Students at each level
-        </h2>
-        <div className="xc-key" aria-hidden="true">
-          {LEVELS.map((level) => (
-            <span key={level.code}>
-              <i className={`ui-dot xa-${level.code}`} />
-              {level.name}
+    <div className="ex-levels">
+      {LEVELS.map(({ code, name }) => {
+        const count = countLevel(subject, code);
+        return (
+          count > 0 && (
+            <span
+              key={code}
+              className={`is-${code}`}
+              style={{ flexGrow: count }}
+              role="img"
+              aria-label={`${name} ${count}`}
+              title={name}
+            >
+              {count}
             </span>
-          ))}
-        </div>
-      </div>
-      <ul>
-        {subjects.map((subject) => (
-          <li key={subject.id} className="xa-level-row">
-            <span className="xa-level-name">{subject.name}</span>
-            {SIDES.map((levels, side) => {
-              const shown = levels
-                .map((level) => ({
-                  ...level,
-                  students: countLevel(subject, level.code),
-                }))
-                .filter((level) => level.students > 0);
-              const sum = shown.reduce(
-                (total, level) => total + level.students,
-                0
-              );
-              return (
-                <div key={side} className="xa-level-side">
-                  <div style={{ width: `${(sum / widths[side]) * 100}%` }}>
-                    {shown.map((level) => (
-                      <span
-                        key={level.code}
-                        className={`xa-${level.code}`}
-                        style={{ flexGrow: level.students }}
-                        role="img"
-                        aria-label={`${level.name} ${level.students}`}
-                      >
-                        {level.students}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </li>
-        ))}
-      </ul>
-    </section>
+          )
+        );
+      })}
+    </div>
   );
 }
 
-function LearningAreas({ subjects, hasPrevious }) {
+function LearningAreas({ subjects, hasPrevious, hasLevels }) {
   return (
-    <section
-      className="ui-card has-rows xa-side"
-      aria-labelledby="xa-areas-title"
-    >
-      <h2 className="ui-heading" id="xa-areas-title">
-        Marks by learning area
-      </h2>
-      <div className="ui-table-wrap">
-        <table className="ui-table xa-areas">
+    <section aria-labelledby="ex-areas-title">
+      <div className="ex-head">
+        <h2 id="ex-areas-title">Learning areas</h2>
+      </div>
+      <div
+        className="ui-table-wrap"
+        tabIndex={0}
+        role="region"
+        aria-labelledby="ex-areas-title"
+      >
+        <table className={`ui-table ex-areas ${hasLevels ? "has-levels" : ""}`}>
           <thead>
             <tr>
               <th scope="col">Learning area</th>
-              <th scope="col" className="is-number">
-                Mean
-              </th>
-              {hasPrevious && (
-                <th scope="col" className="is-number">
-                  Dev
+              <th scope="col">Mean</th>
+              {hasPrevious && <th scope="col">Dev</th>}
+              <th scope="col">Highest</th>
+              <th scope="col">Lowest</th>
+              {hasLevels && (
+                <th scope="col">
+                  <div className="ex-level-names">
+                    {LEVELS.map(({ code, name }) => (
+                      <span key={code} className={`is-${code}`}>
+                        {name}
+                      </span>
+                    ))}
+                  </div>
                 </th>
               )}
-              <th scope="col" className="is-number">
-                Highest
-              </th>
-              <th scope="col" className="is-number">
-                Lowest
-              </th>
             </tr>
           </thead>
           <tbody>
             {subjects.map((subject) => (
               <tr key={subject.id}>
                 <th scope="row">{subject.name}</th>
-                <td className="is-number xa-strong">
-                  {oneDecimal(subject.average_percentage)}
-                </td>
+                <td className="xa-strong">{oneDecimal(subject.average_percentage)}</td>
                 {hasPrevious && (
-                  <td className="is-number">
+                  <td>
                     <Deviation
                       value={
                         isMissing(subject.previous_average_percentage)
@@ -431,16 +380,47 @@ function LearningAreas({ subjects, hasPrevious }) {
                     />
                   </td>
                 )}
-                <td className="is-number">
-                  {mark(subject.highest_percentage)}
-                </td>
-                <td className="is-number">{mark(subject.lowest_percentage)}</td>
+                <td>{mark(subject.highest_percentage)}</td>
+                <td>{mark(subject.lowest_percentage)}</td>
+                {hasLevels && (
+                  <td>
+                    <Levels subject={subject} />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     </section>
+  );
+}
+
+function Skeleton() {
+  const bone = (width, height, margin = 0) => (
+    <span className="ui-bone" style={{ width, height, margin }} />
+  );
+  const rows = (widths) =>
+    widths.map((width) => (
+      <span key={width}>{bone(`${width}%`, 12, "0 0 30px")}</span>
+    ));
+  return (
+    <div role="status" aria-label="Loading exam analytics">
+      <div className="ex-row">
+        <div className="ex-bones">
+          {bone(220, 16)}
+          {bone("100%", 184, "20px 0 0")}
+        </div>
+        <div className="ex-bones ex-top">
+          {bone(100, 16, "0 0 28px")}
+          {rows([86, 72, 80])}
+        </div>
+      </div>
+      <div className="ex-bones">
+        {bone(120, 16, "0 0 28px")}
+        {rows([92, 84, 96, 78, 88])}
+      </div>
+    </div>
   );
 }
 
@@ -451,6 +431,7 @@ function ExamAnalytics() {
   const [analytics, setAnalytics] = useState(null);
   const [analyticsExamId, setAnalyticsExamId] = useState("");
   const [error, setError] = useState("");
+  const [asked, setAsked] = useState(0); // goes up to load it again
   // Kept here so the sort and search survive a visit to a student's page.
   const [view, setView] = useState({
     sort: { key: "total", descending: true },
@@ -479,10 +460,10 @@ function ExamAnalytics() {
       })
       .catch((requestError) => {
         setError(
-          requestError.response?.data?.detail || "Couldn't load examinations."
+          requestError.response?.data?.detail || "Exam analytics didn’t load"
         );
       });
-  }, [user?.role]);
+  }, [user?.role, asked]);
 
   useEffect(() => {
     if (!examinationId) return;
@@ -502,14 +483,14 @@ function ExamAnalytics() {
         if (active) {
           setError(
             requestError.response?.data?.detail ||
-              "Couldn't load exam analytics."
+              "Exam analytics didn’t load"
           );
         }
       });
     return () => {
       active = false;
     };
-  }, [examinationId]);
+  }, [examinationId, asked]);
 
   // While another exam loads, the last one stays on screen, dimmed.
   const isStale = analyticsExamId !== examinationId;
@@ -574,63 +555,66 @@ function ExamAnalytics() {
     );
   }
 
-  let content = null;
-  if (!error) {
-    if (examinations?.length === 0) {
-      content = (
-        <section className="ui-message">
-          <h2>
-            {user?.role === "TEACHER"
-              ? "No results have been released"
-              : "No examinations yet"}
-          </h2>
-        </section>
-      );
-    } else if (!analytics || (studentId && isStale)) {
-      content = (
-        <PageSkeleton
-          label="Loading exam analytics"
-          hasTitle={false}
-          cards={[[124, 124, 124], 320, 480]}
-        />
-      );
-    } else if (analytics.subjects.length === 0) {
-      const other = examinations
-        .slice(examinations.indexOf(exam) + 1)
-        .find((item) => item.released_at);
-      content = (
-        <section className={`ui-message ${isStale ? "is-stale" : ""}`}>
-          <h2>No marks entered for this exam</h2>
-          {other && (
-            <button
-              type="button"
-              className="ui-button"
-              onClick={() => pickExam(other.id)}
-            >
-              Show {labelOf(other)}
-            </button>
-          )}
-        </section>
-      );
-    } else {
-      const { students, subjects } = analytics;
-      const hasPrevious = students.some(
-        (student) => !isMissing(student.deviation)
-      );
-      const hasLevels = subjects.some(
-        (subject) => subject.grade_distribution.length
-      );
-      const best = byAverage(subjects);
-      content = (
-        <div
-          className={`ui-stack ui-enter ${isStale ? "is-stale" : ""}`}
-          aria-busy={isStale}
+  let content;
+  if (error) {
+    content = (
+      <section className="ui-message ex-message" role="alert">
+        <h2>{error}</h2>
+        <button
+          type="button"
+          className="ui-button is-small"
+          onClick={() => {
+            setError("");
+            setAsked(asked + 1);
+          }}
         >
-          <TopStudents
-            ranked={ranked}
-            positions={positions}
-            onOpen={showStudent}
-          />
+          Try again
+        </button>
+      </section>
+    );
+  } else if (examinations?.length === 0) {
+    content = (
+      <section className="ui-message ex-message">
+        <ChartColumn size={56} strokeWidth={1.1} aria-hidden="true" />
+        <h2>
+          {user?.role === "TEACHER"
+            ? "No results have been released"
+            : "No examinations yet"}
+        </h2>
+      </section>
+    );
+  } else if (!analytics || (studentId && isStale)) {
+    content = <Skeleton />;
+  } else if (analytics.subjects.length === 0) {
+    const other = examinations
+      .slice(examinations.indexOf(exam) + 1)
+      .find((item) => item.released_at);
+    content = (
+      <section className={`ui-message ex-message ${isStale ? "is-stale" : ""}`}>
+        <ChartColumn size={56} strokeWidth={1.1} aria-hidden="true" />
+        <h2>No marks yet</h2>
+        {other && (
+          <button
+            type="button"
+            className="ui-button is-small"
+            onClick={() => pickExam(other.id)}
+          >
+            Show {labelOf(other)}
+          </button>
+        )}
+      </section>
+    );
+  } else {
+    const { students, subjects } = analytics;
+    const hasPrevious = students.some(
+      (student) => !isMissing(student.deviation)
+    );
+    content = (
+      <div
+        className={`ex-content ${isStale ? "is-stale" : ""}`}
+        aria-busy={isStale}
+      >
+        <div className="ex-row">
           {subjects.length > 1 && (
             <ExamLineChart
               title="Class average by learning area"
@@ -642,33 +626,47 @@ function ExamAnalytics() {
               }))}
             />
           )}
-          <StudentMarks
-            students={students}
-            subjects={subjects}
+          <TopStudents
+            ranked={ranked}
             positions={positions}
-            hasPrevious={hasPrevious}
-            missing={missing}
-            view={view}
-            onViewChange={setView}
             onOpen={showStudent}
           />
-          <div className="ui-row xa-lower">
-            {hasLevels && <StudentLevels subjects={best} />}
-            <LearningAreas subjects={best} hasPrevious={hasPrevious} />
-          </div>
         </div>
-      );
-    }
+        <LearningAreas
+          subjects={byAverage(subjects)}
+          hasPrevious={hasPrevious}
+          hasLevels={subjects.some(
+            (subject) => subject.grade_distribution.length
+          )}
+        />
+        <StudentMarks
+          className={analytics.class_name}
+          students={students}
+          subjects={subjects}
+          positions={positions}
+          hasPrevious={hasPrevious}
+          missing={missing}
+          view={view}
+          onViewChange={setView}
+          onOpen={showStudent}
+        />
+      </div>
+    );
   }
 
   return (
-    <div className="ui-page xa-page" ref={pageRef}>
-      <header className="ui-header">
-        <h1 className="ui-title">Exam analytics</h1>
+    <div className="ui-panes xa-page ex-page" ref={pageRef}>
+      <header className="ex-title">
+        <h1>Exam analytics</h1>
         {examinations?.length > 0 && (
-          <div className="ui-actions">
+          <div>
+            <span className="ui-soft xa-noprint" aria-hidden="true">
+              Exam
+            </span>
             <CustomDropdown
-              className="xa-picker"
+              isSmall
+              fits
+              className="ex-picker"
               label="Exam"
               value={examinationId}
               options={examinations.map((item) => ({
@@ -679,7 +677,7 @@ function ExamAnalytics() {
             />
             <button
               type="button"
-              className="ui-button xa-noprint"
+              className="ui-button is-beside-new xa-noprint"
               onClick={() => window.print()}
             >
               Print
@@ -687,12 +685,6 @@ function ExamAnalytics() {
           </div>
         )}
       </header>
-
-      {error && (
-        <p className="ui-notice is-error" role="alert">
-          {error}
-        </p>
-      )}
       {content}
     </div>
   );

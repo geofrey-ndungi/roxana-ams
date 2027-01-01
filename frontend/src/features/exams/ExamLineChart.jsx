@@ -3,9 +3,9 @@ import { smoothPath } from "../../utils/smoothPath";
 import { isMissing, oneDecimal } from "./examAnalytics";
 import "./ExamChart.css";
 
-const HEIGHT = 212;
-const TOP = 34;
-const BOTTOM = 34;
+const HEIGHT = 184;
+const TOP = 28;
+const BOTTOM = 30;
 const STEP = 100;
 
 // items: [{ key, label, value, previous }]
@@ -40,9 +40,9 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
   const picked = hasPrevious && active !== null ? items[active] : null;
 
   return (
-    <section className="ui-card xc-card" aria-labelledby={titleId}>
-      <div className="ui-card-head">
-        <h2 id={titleId} className="ui-heading">{title}</h2>
+    <section className="ex-chart" aria-labelledby={titleId}>
+      <div className="ex-head">
+        <h2 id={titleId}>{title}</h2>
         {hasPrevious && (
           <div className="xc-key">
             <span>
@@ -117,7 +117,7 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
                     <b
                       className="xc-value"
                       style={{
-                        transform: `translateY(${above ? y - 34 : y + 12}px)`,
+                        transform: `translateY(${above ? y - 32 : y + 10}px)`,
                       }}
                     >
                       {Number(item.value).toFixed(digits)}
