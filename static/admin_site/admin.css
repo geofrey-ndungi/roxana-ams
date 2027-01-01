@@ -651,6 +651,177 @@ div:has(> div > #nav-sidebar),
   outline-offset: 1px;
 }
 
+/* Before Alpine has started (loading.js) */
+
+.rx-starting [x-show] {
+  display: none !important;
+}
+
+.rx-starting.rx-menu [x-show="sidebarOpen"] {
+  display: block !important;
+}
+
+/* While the next page loads (loading.js) */
+
+.rx-progress {
+  position: fixed;
+  z-index: 80;
+  top: 0;
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  height: 3px;
+  pointer-events: none;
+}
+
+.rx-bar ~ .rx-progress {
+  top: var(--rx-bar-height);
+}
+
+.rx-progress::before {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--rx-link);
+  animation: rx-slide 1.1s ease-in-out infinite;
+  content: "";
+}
+
+/* The same list with another filter or page stays, a little lighter */
+.rx-waiting #content {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.rx-leaving #main > :not(.rx-skeleton) {
+  display: none;
+}
+
+.rx-skeleton {
+  padding: 24px 32px;
+  animation: rx-appear 150ms ease-out;
+}
+
+.rx-skeleton h1 {
+  margin-bottom: 24px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 36px;
+}
+
+.rx-skeleton i {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--rx-menu-on);
+  animation: rx-breathe 1.6s ease-in-out infinite;
+}
+
+.rx-skeleton h1 i {
+  width: 220px;
+  height: 28px;
+}
+
+.rx-skeleton .is-tools {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.rx-skeleton .is-tools i {
+  width: 120px;
+  height: 40px;
+}
+
+.rx-skeleton .is-tools i:first-child {
+  width: min(320px, 50%);
+}
+
+.rx-skeleton .is-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 32px;
+  align-items: center;
+  height: 49px;
+  border-bottom: 1px solid var(--rx-line);
+}
+
+.rx-skeleton .is-field {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 576px);
+  gap: 32px;
+  align-items: center;
+  height: 63px;
+  border-bottom: 1px solid var(--rx-line);
+}
+
+.rx-skeleton .is-field i:last-child {
+  height: 38px;
+}
+
+button.rx-busy {
+  position: relative;
+  color: transparent !important;
+  cursor: progress;
+}
+
+button.rx-busy::after {
+  position: absolute;
+  inset: 0;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  border: 2px solid var(--rx-busy, #ffffff);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: rx-turn 700ms linear infinite;
+  content: "";
+}
+
+@keyframes rx-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes rx-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rx-breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes rx-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-progress::before {
+    width: 100%;
+    animation: rx-breathe 1.6s ease-in-out infinite;
+  }
+
+  .rx-skeleton i {
+    animation: none;
+  }
+
+  button.rx-busy::after {
+    animation-duration: 2s;
+  }
+}
+
 /* Sign in */
 
 .login #page {
@@ -717,6 +888,17 @@ div:has(> div > #nav-sidebar),
 }
 
 @media (max-width: 700px) {
+  .rx-skeleton {
+    padding-inline: 16px;
+  }
+
+  .rx-skeleton .is-field {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    height: auto;
+    padding-block: 12px;
+  }
+
   #main > div:has(> div > #header-inner),
   #main > div:has(> #content),
   #main > div:has(> div > ul),

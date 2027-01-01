@@ -3139,3 +3139,60 @@ class NewTeacherTests(TestCase):
         self.assertEqual((teacher.role, teacher.is_superuser), ("TEACHER", False))
         self.client.force_authenticate(teacher)
         self.assertEqual(self.add().status_code, 403)
+
+
+class AdminSiteTests(TestCase):
+    """The pages must not ask the database once for every name on them."""
+
+    def setUp(self):
+        self.client.force_login(
+            User.objects.create_superuser("root", password="pw", role="ADMIN")
+        )
+        self.add(1)
+
+    def add(self, number):
+        year = AcademicYear.objects.create(
+            year=2026 + number,
+            start_date=date(2026 + number, 1, 1),
+            end_date=date(2026 + number, 12, 31),
+        )
+        term = Term.objects.create(
+            name="TERM_1", academic_year=year, start_date=year.start_date,
+            end_date=date(2026 + number, 4, 1),
+        )
+        teacher = User.objects.create_user(f"teacher{number}", role="TEACHER")
+        student = User.objects.create_user(f"student{number}", role="STUDENT")
+        school_class = SchoolClass.objects.create(name=f"Grade {number}")
+        subject = Subject.objects.create(name=f"Subject {number}", code=f"S{number}")
+        enrollment = Enrollment.objects.create(
+            student=student, school_class=school_class, academic_year=year
+        )
+        Attendance.objects.create(
+            enrollment=enrollment, date=date(2026 + number, 1, 5), status="PRESENT",
+            recorded_by=teacher,
+        )
+        exam = Examination.objects.create(
+            title="Exam", school_class=school_class, term=term, created_by=teacher
+        )
+        paper = ExaminationSubject.objects.create(
+            examination=exam, subject=subject, teacher=teacher
+        )
+        self.mark = ExaminationMark.objects.create(
+            examination_subject=paper, enrollment=enrollment, score=50
+        )
+
+    def queries(self, path):
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(self.client.get(path).status_code, 200)
+        return len(queries)
+
+    def test_more_records_need_no_more_queries(self):
+        lists = ["enrollment", "attendance", "examination", "examinationmark", "lesson", "term"]
+        paths = [f"/admin/academics/{name}/" for name in lists]
+        paths += ["/admin/academics/examinationmark/add/", "/admin/academics/attendance/add/"]
+        for path in paths:
+            self.queries(path)  # Django remembers a few things after the first time
+        before = {path: self.queries(path) for path in paths}
+        for number in range(2, 7):
+            self.add(number)
+        self.assertEqual({path: self.queries(path) for path in paths}, before)
