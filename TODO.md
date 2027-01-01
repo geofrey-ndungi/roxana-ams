@@ -34,7 +34,7 @@
 - [x] Import a timetable from another term
 - [x] Import the lessons into Term 1 2027 (Timetable, choose the term, Import)
 - [ ] Save which subjects each teacher teaches, so Add a lesson lists only those teachers
-- [ ] The page marked "Soon" for the admin: Attendance
+- [x] The page marked "Soon" for the admin: Attendance
 
 ---
 
