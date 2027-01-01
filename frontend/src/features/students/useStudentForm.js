@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { EMPTY_GUARDIAN, REQUIRED, birthDate, findMissing } from "./studentForm";
 
 // What was filled in about a student, and what is wrong with it. Used by
-// "New student" and "Edit student".
-function useStudentForm(initial, required = REQUIRED) {
+// "New student" and "Edit student", and by "New teacher" without any guardians.
+// findWrong(values): more messages, by field, for what is filled in wrongly.
+function useStudentForm(initial, required = REQUIRED, findWrong = () => ({})) {
   const [student, setStudent] = useState(initial);
   // Messages about what was filled in. Empty fields are worked out below.
   const [errors, setErrors] = useState({});
@@ -63,12 +64,13 @@ function useStudentForm(initial, required = REQUIRED) {
 
   // True when it can be sent. If not, the wrong fields turn red.
   const check = () => {
-    const birthIsWrong = birthDate(student.birth) === null;
-    if (!missing.count && !birthIsWrong) {
+    const wrong = findWrong(student);
+    if (birthDate(student.birth) === null) wrong.birth = "Enter a full, real date.";
+    if (!missing.count && !Object.keys(wrong).length) {
       setErrors({});
       return true;
     }
-    fail(birthIsWrong ? { birth: "Enter a full, real date." } : {});
+    fail(wrong);
     return false;
   };
 

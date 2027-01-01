@@ -1,7 +1,6 @@
 from rest_framework.routers import DefaultRouter
 from django.urls import path
 from .views import (AcademicYearViewSet, 
-                    SubjectViewSet,
                     TermViewSet,
                     SchoolClassViewSet,
                     EnrollmentViewSet,
@@ -24,11 +23,15 @@ from .examination_views import (
     ExaminationResultsView,
     ExaminationSubjectListView,
     ExaminationSubjectMarksView,
+    ExaminationSubjectReopenView,
     ExaminationSubjectSubmitView,
 )
+from .attendance_views import AdminAttendanceView, AdminClassAttendanceView
 from .announcement_views import AnnouncementViewSet
+from .report_cards import ReportCardsView, ReportCommentView
+from .student_dashboard import StudentDashboardView
+from .subject_views import SubjectViewSet
 from .workspace_search import WorkspaceSearchView
-
 
 
 
@@ -72,6 +75,21 @@ urlpatterns = router.urls + [
         name="examination-subject-submit",
     ),
     path(
+        "examination-subjects/<int:pk>/reopen/",
+        ExaminationSubjectReopenView.as_view(),
+        name="examination-subject-reopen",
+    ),
+    path(
+        "report-cards/<int:pk>/",
+        ReportCardsView.as_view(),
+        name="report-cards",
+    ),
+    path(
+        "report-cards/<int:pk>/students/<int:enrollment_pk>/comment/",
+        ReportCommentView.as_view(),
+        name="report-comment",
+    ),
+    path(
         "examination-results/",
         ExaminationResultsView.as_view(),
         name="examination-results",
@@ -89,6 +107,13 @@ urlpatterns = router.urls + [
     ),
     path("teacher/dashboard/", TeacherDashboardView.as_view(), name="teacher-dashboard"),
     path("admin/dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
+    path("student/dashboard/", StudentDashboardView.as_view(), name="student-dashboard"),
+    path("admin/attendance/", AdminAttendanceView.as_view(), name="admin-attendance"),
+    path(
+        "admin/attendance/classes/<int:pk>/",
+        AdminClassAttendanceView.as_view(),
+        name="admin-class-attendance",
+    ),
     path("teachers/", TeacherListView.as_view(), name="teacher-list"),
     path("teachers/<int:pk>/", TeacherDetailView.as_view(), name="teacher-detail"),
     path("timetable/me/", MyTimetableView.as_view(), name="my-timetable"),

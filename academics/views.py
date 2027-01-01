@@ -1,9 +1,8 @@
-from rest_framework import viewsets
-from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leaver, Attendance, Period, Lesson
+from rest_framework import serializers, viewsets
+from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leaver, Attendance, Period, Lesson, NO_SCHOOL, is_school_day
 from .serializers import (AcademicYearSerializer,
                           TermSerializer, 
                           EnrollmentSerializer, 
-                          SubjectSerializer, 
                           SchoolClassSerializer,
                           AttendanceSerializer,
                           PeriodSerializer, LessonSerializer,
@@ -11,6 +10,7 @@ from .serializers import (AcademicYearSerializer,
                           EditStudentSerializer,
                           EditTeacherSerializer)
 from .examination_views import student_exam_results
+from .new_teacher import NewTeacherSerializer, add_teacher
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
 from .school_year import (
     SchoolYearSerializer,
@@ -19,6 +19,7 @@ from .school_year import (
     delete_year,
     describe_year,
 )
+from .subject_teachers import SubjectError, classes_of, marks_to_enter
 from .timetable_copy import CopyError, copy_lessons, list_sources
 from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
@@ -337,13 +338,6 @@ class SchoolClassViewSet(viewsets.ModelViewSet):
         return queryset
 
 
-class SubjectViewSet(viewsets.ModelViewSet):
-    queryset = Subject.objects.all()
-    serializer_class = SubjectSerializer
-    permission_classes = [IsAdminOrReadOnly]
-
-
-
 class EnrollmentViewSet(viewsets.ModelViewSet):
     queryset = Enrollment.objects.all()
     serializer_class = EnrollmentSerializer
@@ -362,8 +356,19 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             queryset = queryset.none()  # any other role sees nothing
 
         # Optional filters: /api/enrollments/?school_class=1&academic_year=2
+        # ?date=2026-10-16 gives the students of the school year on that day
         school_class = self.request.query_params.get("school_class")
         academic_year = self.request.query_params.get("academic_year")
+        raw_date = self.request.query_params.get("date")
+
+        if raw_date:
+            try:
+                day = datetime.date.fromisoformat(raw_date)
+            except ValueError as error:
+                raise serializers.ValidationError(
+                    {"detail": "The date must look like 2026-10-16."}
+                ) from error
+            queryset = queryset.filter(academic_year=current_academic_year(day))
 
         if school_class:
             queryset = queryset.filter(school_class_id=school_class)
@@ -614,6 +619,9 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                 status=400,
             )
 
+        if not is_school_day(day):
+            return Response({"detail": NO_SCHOOL}, status=400)
+
         # Check every record before saving anything
         valid_statuses = {value for value, _ in Attendance.Status.choices}
         for record in records:
@@ -627,10 +635,18 @@ class AttendanceViewSet(viewsets.ModelViewSet):
             [record.get("enrollment") for record in records]
         )
 
+        year = current_academic_year(day)
         for record in records:
             enrollment = enrollments.get(record.get("enrollment"))
             if enrollment is None:
                 return Response({"detail": "One of the students was not found."}, status=400)
+
+            # Someone enrolled for next year already isn't in the class yet
+            if year is None or enrollment.academic_year_id != year.id:
+                return Response(
+                    {"detail": "One of the students is not in the class that year."},
+                    status=400,
+                )
 
             # A teacher can only save attendance for their own class
             if user.role == "TEACHER" and enrollment.school_class.class_teacher_id != user.id:
@@ -640,23 +656,38 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                 )
 
         # All or nothing: if anything fails, none of it is saved
+        now = timezone.now()
         with transaction.atomic():
+            saved = {
+                attendance.enrollment_id: attendance
+                for attendance in Attendance.objects.select_for_update().filter(
+                    date=day, enrollment__in=enrollments
+                )
+            }
             for record in records:
+                status = record["status"]
+                reason = (record.get("reason") or "")[:255] if status == "EXCUSED" else ""
+                # The office can add a reason for any student who is away. Saving
+                # the class again, with nothing new about the student, keeps it.
+                previous = saved.get(record["enrollment"])
+                is_same = previous is not None and previous.status == status
+                if is_same and (status != "EXCUSED" or "reason" not in record):
+                    reason = previous.reason
+                # Nothing new, so it stays marked by whoever marked it, and when
+                if is_same and previous.reason == reason:
+                    continue
                 Attendance.objects.update_or_create(
                     enrollment_id=record["enrollment"],
                     date=day,
                     defaults={
-                        "status": record["status"],
-                        "reason": (
-                            (record.get("reason") or "")[:255]
-                            if record["status"] == "EXCUSED"
-                            else ""
-                        ),
+                        "status": status,
+                        "reason": reason,
                         "recorded_by": user,
+                        "recorded_at": now,
                     },
                 )
 
-        return Response({"saved": len(records)}) 
+        return Response({"saved": len(records), "saved_at": now})
 
 
 
@@ -711,7 +742,19 @@ class MyProfileView(APIView):
     """Everything the profile page needs for the logged-in user."""
 
     def get(self, request):
-        return Response(student_profile_data(request, request.user))
+        data = student_profile_data(request, request.user)
+        # The one the whole school is in, for the top bar
+        year = current_academic_year(timezone.localdate())
+        data["school_year"] = year.year if year else None
+        if request.user.role == "TEACHER":
+            data["email"] = request.user.email
+            data["phone_number"] = request.user.phone_number
+            # Empty for someone who only teaches subjects, or has just joined
+            data["class_teacher_of"] = list(
+                request.user.classes_taught.values_list("name", flat=True)
+            )
+            data["teaches"] = classes_of(request.user)
+        return Response(data)
 
 
 class AdminStudentProfileView(APIView):
@@ -919,7 +962,14 @@ class TeacherDashboardView(APIView):
         # The class this teacher is in charge of
         school_class = user.classes_taught.first()
         if not school_class:
-            return Response({**base, "school_class": None})
+            return Response(
+                {
+                    **base,
+                    "school_class": None,
+                    "teaches": classes_of(user),
+                    "marks_to_enter": marks_to_enter(user),
+                }
+            )
 
         year = current_academic_year(today)
 
@@ -1365,6 +1415,43 @@ class TeacherListView(APIView):
             ]
         )
 
+    def post(self, request):
+        """Adds a teacher, with their class and their subjects, in one go."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can add teachers."}, status=403
+            )
+
+        serializer = NewTeacherSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            teacher, password = add_teacher(serializer.validated_data)
+        except SubjectError as error:
+            return Response({"detail": str(error)}, status=400)
+        except IntegrityError:
+            # Someone else took the same username just now
+            return Response(
+                {"detail": "The teacher was not added. Please try again."}, status=400
+            )
+
+        return Response(
+            {
+                "id": teacher.pk,
+                "name": teacher.get_full_name(),
+                "username": teacher.username,
+                "password": password,
+                "photo": (
+                    request.build_absolute_uri(teacher.photo.url)
+                    if teacher.photo
+                    else None
+                ),
+                "class_teacher_of": list(
+                    teacher.classes_taught.values_list("name", flat=True)
+                ),
+            },
+            status=201,
+        )
+
 
 class TeacherDetailView(APIView):
     """An administrator-facing teacher profile, which they can also edit."""
@@ -1421,6 +1508,7 @@ class TeacherDetailView(APIView):
                 "email": teacher.email,
                 "phone_number": teacher.phone_number,
                 "gender": teacher.get_gender_display() if teacher.gender else None,
+                "gender_code": teacher.gender,
                 "residence": teacher.residence,
                 "date_of_birth": teacher.date_of_birth,
                 "photo": (

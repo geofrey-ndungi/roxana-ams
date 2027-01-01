@@ -22,9 +22,8 @@ import {
 
 export const studentNav = {
   main: [
-    { label: "Dashboard", icon: LayoutGrid, soon: true },
+    { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
     { label: "My Profile", icon: User, to: "/profile", section: "School management" },
-    { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
     { label: "Attendance", icon: ClipboardCheck, to: "/my-attendance", section: "Daily operations" },
     { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
     {
@@ -45,10 +44,9 @@ export const studentNav = {
   ],
 };
 
-export const teacherNav = {
+export const classTeacherNav = {
   main: [
     { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
-    { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
     { label: "Attendance", icon: ClipboardCheck, to: "/attendance", section: "Daily operations" },
     { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
     {
@@ -67,6 +65,19 @@ export const teacherNav = {
   school: [],
 };
 
+// Someone who only teaches subjects has no register to mark and no report cards
+const CLASS_TEACHER_ONLY = ["/attendance", "/examinations/report-cards"];
+const isForEveryone = ({ to }) => !CLASS_TEACHER_ONLY.includes(to);
+
+export const teacherNav = {
+  ...classTeacherNav,
+  main: classTeacherNav.main
+    .filter(isForEveryone)
+    .map((item) =>
+      item.children ? { ...item, children: item.children.filter(isForEveryone) } : item,
+    ),
+};
+
 export const adminNav = {
   main: [
     { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
@@ -76,7 +87,7 @@ export const adminNav = {
     { label: "Classes", icon: DoorOpen, to: "/classes", section: "School management" },
     { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
     { label: "Academic years", icon: CalendarRange, to: "/academic-years", section: "School management" },
-    { label: "Attendance", icon: ClipboardCheck, soon: true, section: "Daily operations" },
+    { label: "Attendance", icon: ClipboardCheck, to: "/attendance", section: "Daily operations" },
     { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
     {
       label: "Examinations",

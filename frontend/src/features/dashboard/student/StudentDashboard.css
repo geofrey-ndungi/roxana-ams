@@ -1,0 +1,354 @@
+/* What only the student's dashboard has. The rest is in ../Overview.css */
+
+.sd-head {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+.sd-head > div {
+  min-width: 0;
+}
+
+.sd-head h1 {
+  overflow-wrap: anywhere;
+}
+
+.sd-head > p {
+  flex: none;
+  margin: 0 0 0 auto;
+}
+
+.sd-section {
+  border-top: 1px solid var(--line);
+}
+
+.sd-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 54px;
+  padding: 0 28px;
+}
+
+.sd-section > header a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.sd-empty {
+  margin: 0;
+  padding: 0 28px 20px;
+  color: var(--soft);
+}
+
+.sd-head .ui-bone.avatar {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+/* Lessons */
+
+.sd-lessons {
+  --row: 50px;
+  --main-row: 70px;
+  position: relative;
+  animation: ui-fade 240ms ease;
+}
+
+.sd-lessons ul {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Every row above the big one has the same height, so it knows where to go.
+   It slides down when the next lesson starts. */
+.sd-highlight {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--main-row);
+  background: color-mix(in srgb, var(--blue) 13%, var(--card));
+  transform: translateY(calc(var(--at) * var(--row)));
+  transition: transform 480ms var(--ease-drawer);
+}
+
+.sd-lessons li {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-sizing: border-box;
+  height: var(--row);
+  padding: 0 28px;
+  border-top: 1px solid var(--line);
+  transition:
+    height 480ms var(--ease-drawer),
+    border-color 300ms ease;
+}
+
+.sd-lessons li.is-main {
+  height: var(--main-row);
+}
+
+.sd-lessons li.is-main,
+.sd-lessons li.is-main + li {
+  border-color: transparent;
+}
+
+.sd-time {
+  flex: none;
+  width: 104px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.sd-lessons p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.sd-lessons p > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-lessons b {
+  font-weight: 600;
+  transition:
+    font-size 480ms var(--ease-drawer),
+    line-height 480ms var(--ease-drawer);
+}
+
+.sd-lessons small {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.sd-word {
+  flex: none;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.is-main .sd-time {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sd-lessons .is-main b {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 24px;
+}
+
+.sd-lessons .is-past b {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+/* Results */
+
+.sd-results {
+  display: flex;
+  gap: 20px 48px;
+  padding: 2px 28px 22px;
+}
+
+.sd-results > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.sd-mean {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  margin: 0 0 12px;
+  color: var(--soft);
+}
+
+.sd-mean b {
+  color: var(--ink);
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 42px;
+}
+
+.sd-mean strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sd-mean .is-EE {
+  color: var(--success);
+}
+
+.sd-mean .is-ME {
+  color: var(--blue);
+}
+
+.sd-mean .is-AE {
+  color: var(--waiting);
+}
+
+.sd-mean .is-BE {
+  color: var(--danger);
+}
+
+.sd-pairs {
+  margin: 0;
+}
+
+.sd-pairs div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+}
+
+.sd-pairs dt {
+  flex: none;
+}
+
+.sd-results dt {
+  color: var(--soft);
+}
+
+.sd-pairs dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.sd-pairs .is-absent {
+  color: var(--danger);
+}
+
+.sd-pairs .is-late {
+  color: var(--waiting);
+}
+
+.sd-pairs .is-excused {
+  color: var(--blue);
+}
+
+.sd-exams {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 17px;
+  list-style: none;
+  text-align: center;
+}
+
+.sd-exams li {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.sd-exams small {
+  display: block;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+/* Attendance */
+
+.sd-attendance {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sd-attendance .ov-rate {
+  gap: 0 10px;
+  margin: 0;
+  padding: 0 20px 10px;
+}
+
+.sd-attendance > p {
+  margin: 0;
+  padding: 0 20px 10px;
+}
+
+.sd-attendance .sd-pairs {
+  padding: 0 20px;
+}
+
+@media (max-width: 900px) {
+  .sd-head {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .sd-head > div {
+    flex: 1;
+  }
+
+  .sd-head > p {
+    width: 100%;
+    margin: 0;
+  }
+
+  .sd-section > header,
+  .sd-lessons li {
+    padding: 0 16px;
+  }
+
+  .sd-lessons li {
+    gap: 12px;
+  }
+
+  .sd-time {
+    width: 96px;
+    font-size: 13px;
+  }
+
+  .sd-empty {
+    padding: 0 16px 20px;
+  }
+
+  .sd-results {
+    display: block;
+    padding: 2px 16px 22px;
+  }
+
+  .sd-exams {
+    margin-top: 20px;
+  }
+
+  .sd-attendance > p,
+  .sd-attendance .ov-rate,
+  .sd-attendance .sd-pairs {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-highlight,
+  .sd-lessons li,
+  .sd-lessons b {
+    transition: none;
+  }
+}

@@ -2,22 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../../api/axios";
 import { timeLabel, toMinutes } from "../../timetable/timetable";
-
-// The minutes since midnight now, kept up to date while the page is open.
-function useMinutesNow() {
-  const read = () => {
-    const now = new Date();
-    return now.getHours() * 60 + now.getMinutes();
-  };
-  const [minutes, setMinutes] = useState(read);
-
-  useEffect(() => {
-    const timer = setInterval(() => setMinutes(read()), 30000);
-    return () => clearInterval(timer);
-  }, []);
-
-  return minutes;
-}
+import { useSchoolClock } from "../useSchoolClock";
 
 // Today's lessons in order, each with the time it starts and ends.
 const lessonsOn = ({ lessons, periods, today }) => {
@@ -45,7 +30,7 @@ const lessonsOn = ({ lessons, periods, today }) => {
 function LessonsToday() {
   const [timetable, setTimetable] = useState(null);
   const [failed, setFailed] = useState(false);
-  const now = useMinutesNow();
+  const { minutes: now } = useSchoolClock();
 
   useEffect(() => {
     let active = true;

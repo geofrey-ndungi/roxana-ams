@@ -1,123 +1,352 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../../api/axios";
+import AlertDialog from "../../../components/AlertDialog";
 import CustomDropdown from "../../../components/CustomDropdown";
-import PageSkeleton from "../../../components/PageSkeleton";
+import Toast from "../../../components/Toast";
+import useLeaveQuestion from "../../../components/useLeaveQuestion";
+import { retryPause } from "../../../utils/retry";
+import useAutosave from "../../../utils/useAutosave";
+import {
+  BackToList,
+  EmptyPane,
+  PaneProblem,
+  PaneTitle,
+  PanesSkeleton,
+  RowBones,
+  SaveState,
+} from "../ExamPanes";
 import { examName } from "../examAnalytics";
+import useOpenItem from "../useOpenItem";
+import MarkSheet from "./MarkSheet";
 import Rankings from "./Rankings";
-import TeacherMarksEntry from "./TeacherMarksEntry";
-import TeacherMarksTable from "./TeacherMarksTable";
-import useExamAction from "./useExamAction";
-import useExaminations from "./useExaminations";
+import { errorMessage, groupExaminations } from "./examHelpers";
+import { countDone, isBad, sendMarks, toSheet } from "./marks";
 import useExamResult from "./useExamResult";
+import "./TeacherResults.css";
+
+const PAGE = "/examinations/results";
+
+const nameOf = (paper) => `${paper.subject_name}, ${paper.exam.class_name}`;
+
+// The papers this teacher marks, for each examination. The server keeps one
+// examination for every class, and here they are together.
+const toGroups = (examinations) =>
+  groupExaminations(examinations.filter((exam) => exam.subjects.length)).map((group) => ({
+    key: group.key,
+    name: examName(group.title, group.term),
+    papers: group.exams
+      .flatMap((exam) => exam.subjects.map((subject) => ({ ...subject, exam })))
+      .sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+  }));
+
+const hasBad = ({ students, max }) => students.some(({ score }) => isBad(score, max));
+
+function PaperRow({ paper, sheet, isOpen, onOpen }) {
+  const submitted = sheet?.submitted ?? (paper.submitted || Boolean(paper.exam.released_at));
+  const done = sheet ? countDone(sheet) : paper.done;
+  const total = sheet ? sheet.students.length : paper.exam.student_count;
+  return (
+    <button
+      type="button"
+      className="an-row"
+      aria-current={isOpen || undefined}
+      onClick={onOpen}
+    >
+      <span className="an-title">
+        <span>{nameOf(paper)}</span>
+      </span>
+      <span className={`an-line ${submitted ? "" : "is-waiting"}`}>
+        {submitted ? "Submitted" : done ? `${done} of ${total} marked` : "Not started"}
+      </span>
+    </button>
+  );
+}
+
+// Only when the administrator released the results with rankings
+function PaperRankings({ paper, onError }) {
+  const { result } = useExamResult({
+    examId: paper.exam.id,
+    releasedAt: paper.exam.released_at,
+    onError,
+  });
+  const rankings = (result?.rankings ?? []).filter(
+    (row) => row.type === "CLASS" || row.subject === paper.subject,
+  );
+  if (!rankings.length) return null;
+  return (
+    <div className="tr-rankings ui-enter">
+      <Rankings rankings={rankings} />
+    </div>
+  );
+}
 
 function TeacherResults() {
-  const {
-    examinations,
-    loading,
-    selectedId,
-    setSelectedId,
-    error,
-    setError,
-    reload,
-  } = useExaminations();
-  const { busy, notice, showNotice, runAction } = useExamAction(setError);
-  const [entrySubjectId, setEntrySubjectId] = useState("");
-  const [tableSubjectId, setTableSubjectId] = useState(null);
-  const [studentSearch, setStudentSearch] = useState("");
+  const { openId, open, close, isNarrow } = useOpenItem("paper");
+  const [groups, setGroups] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  const [groupKey, setGroupKey] = useState("");
+  const [sheets, setSheets] = useState({}); // by the id of the paper
+  const [sheetFailed, setSheetFailed] = useState(null); // the id of a paper
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState("");
+  const autosave = useAutosave(sendMarks);
+  const { save, drop, flush, clear } = autosave;
 
-  const selectedExam = examinations.find(
-    (exam) => String(exam.id) === String(selectedId)
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.get("/examinations/"), retryPause(tries)])
+      .then(([{ data }]) => active && setGroups(toGroups(data)))
+      .catch(() => active && setFailed(true));
+    return () => {
+      active = false;
+    };
+  }, [tries]);
+
+  const wanted = useMemo(
+    () => groups?.find(({ papers }) => papers.some(({ id }) => String(id) === openId)),
+    [groups, openId],
   );
-  // Teachers only see results once the admin has released them.
-  const { result, resultExamId } = useExamResult({
-    examId: selectedId,
-    releasedAt: selectedExam?.released_at,
-    enabled: Boolean(selectedExam?.released_at),
-    onError: setError,
-  });
+  const group = wanted ?? groups?.find(({ key }) => key === groupKey) ?? groups?.[0];
+  const paper =
+    wanted?.papers.find(({ id }) => String(id) === openId) ??
+    (isNarrow ? undefined : group?.papers[0]);
+  const paperId = paper?.id;
+  const sheet = sheets[paperId];
+  const isReleased = Boolean(paper?.exam.released_at);
 
-  const changeExam = (value) => {
-    setSelectedId(value);
-    setEntrySubjectId("");
-    setTableSubjectId(null);
-    setStudentSearch("");
-    setError("");
+  const mustLoad = Boolean(paperId) && !sheet && sheetFailed !== paperId;
+  useEffect(() => {
+    if (!mustLoad) return undefined;
+    let active = true;
+    api
+      .get(`/examination-subjects/${paperId}/marks/`)
+      .then(({ data }) => {
+        if (active) setSheets((current) => ({ ...current, [paperId]: toSheet(data) }));
+      })
+      .catch(() => active && setSheetFailed(paperId));
+    return () => {
+      active = false;
+    };
+  }, [mustLoad, paperId]);
+
+  const [question] = useLeaveQuestion(
+    Object.values(sheets).some(hasBad) || autosave.isUnsaved,
+    // Going to another class keeps everything
+    (to) => to.pathname === PAGE,
+  );
+
+  const changeSheet = (changes) =>
+    setSheets((current) => ({
+      ...current,
+      [paperId]: { ...current[paperId], ...changes(current[paperId]) },
+    }));
+
+  const changeMark = ({ enrollment }, mark) => {
+    changeSheet(({ students }) => ({
+      students: students.map((one) =>
+        one.enrollment === enrollment ? { ...one, ...mark } : one,
+      ),
+    }));
+    const key = `${paperId}:${enrollment}`;
+    if (isBad(mark.score, sheet.max)) {
+      drop(key);
+      clear(); // "Saved" isn't about this one
+    } else {
+      save(key, { paper: paperId, enrollment, ...mark });
+    }
   };
 
+  const showPaper = (id) => {
+    clear();
+    setToast("");
+    open(id);
+  };
+
+  const run = async (action) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      setToast(errorMessage(error, "Check your connection and try again"));
+    }
+    setBusy(false);
+    setAsking(false);
+  };
+
+  const submit = () =>
+    run(async () => {
+      if (!(await flush())) return;
+      await api.post(`/examination-subjects/${paperId}/submit/`, { allow_missing: true });
+      changeSheet(() => ({ submitted: true }));
+      clear();
+    });
+
+  const reopen = () =>
+    run(async () => {
+      await api.post(`/examination-subjects/${paperId}/reopen/`);
+      changeSheet(() => ({ submitted: false }));
+    });
+
+  const showError = useCallback((message) => setToast(message), []);
+
+  const showsList = !isNarrow || !paper;
+  const showsPane = !isNarrow || Boolean(openId);
+
+  if (failed) {
+    return (
+      <div className="ui-panes an-page xp-page">
+        <PaneProblem
+          title="Examinations didn’t load"
+          onRetry={() => {
+            setFailed(false);
+            setTries(tries + 1);
+          }}
+        />
+      </div>
+    );
+  }
+  if (!groups) {
+    return (
+      <PanesSkeleton
+        label="Loading examinations"
+        showsList={!isNarrow || !openId}
+        showsPane={showsPane}
+      />
+    );
+  }
+
+  const done = sheet ? countDone(sheet) : 0;
+  const left = (sheet?.students.length ?? 0) - done;
+  const isEmpty = groups.length === 0;
+
   return (
-    <div className="ui-page">
-      <header className="ui-header">
-        <div>
-          <h1 className="ui-title">Examination results</h1>
-          {selectedExam && <p className="ui-sub">{selectedExam.class_name}</p>}
-        </div>
-        {selectedExam && (
-          <CustomDropdown
-            className="ex-picker"
-            label="Examination"
-            value={selectedId}
-            options={examinations.map((exam) => ({
-              value: String(exam.id),
-              label: `${examName(exam.title, exam.term_label)}, ${exam.class_name}`,
-            }))}
-            onChange={changeExam}
-          />
-        )}
-      </header>
-
-      {error && (
-        <p className="ui-notice is-error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="ui-notice" role="status">
-          {notice}
-        </p>
-      )}
-
-      {!selectedExam && loading && (
-        <PageSkeleton label="Loading examinations" hasTitle={false} cards={[160, 480]} />
-      )}
-      {!selectedExam && !loading && !error && (
-        <div className="ui-message">
-          <h2>No examinations yet</h2>
-        </div>
-      )}
-
-      {selectedExam && (
-        <div className="ui-stack">
-          {selectedExam.subjects.length > 0 ? (
-            <TeacherMarksEntry
-              exam={selectedExam}
-              subjectId={entrySubjectId}
-              onSubjectChange={setEntrySubjectId}
-              busy={busy}
-              runAction={runAction}
-              showNotice={showNotice}
-              onSubmitted={reload}
-              onError={setError}
-            />
-          ) : (
-            <section className="ui-card">
-              <p>You don’t teach a subject in {selectedExam.class_name}.</p>
-            </section>
-          )}
-
-          {result && resultExamId === String(selectedId) && (
+    <div className="ui-panes an-page xp-page tr-page is-loaded">
+      {showsList && (
+        <section className="an-list is-office" aria-label="Your classes">
+          <header className="an-head">
+            <h1>Examination results</h1>
+          </header>
+          {!isEmpty && (
             <>
-              <TeacherMarksTable
-                subjects={selectedExam.subjects}
-                result={result}
-                subjectId={tableSubjectId}
-                onSubjectChange={setTableSubjectId}
-                studentSearch={studentSearch}
-                onStudentSearchChange={setStudentSearch}
-              />
-              <Rankings rankings={result.rankings || []} />
+              <div className="xp-picker">
+                <CustomDropdown
+                  isSmall
+                  label="Examination"
+                  value={group.key}
+                  options={groups.map(({ key, name }) => ({ value: key, label: name }))}
+                  onChange={(key) => {
+                    setGroupKey(key);
+                    clear();
+                    if (openId) close();
+                  }}
+                />
+              </div>
+              <div className="an-scroll ui-enter" key={group.key}>
+                {group.papers.map((item) => (
+                  <PaperRow
+                    key={item.id}
+                    paper={item}
+                    sheet={sheets[item.id]}
+                    isOpen={item === paper}
+                    onOpen={() => showPaper(item.id)}
+                  />
+                ))}
+              </div>
             </>
           )}
+        </section>
+      )}
+
+      {isEmpty && (
+        <div className="an-reader">
+          {!isNarrow && <div className="an-head" />}
+          <EmptyPane title="No examinations yet" />
         </div>
       )}
+
+      {paper && (
+        <article className="an-reader">
+          <header className="an-head">
+            {isNarrow && <BackToList onBack={close} />}
+            <span className="xp-push" />
+            <SaveState autosave={autosave} />
+            {sheet && !sheet.submitted && sheet.students.length > 0 && (
+              <button
+                type="button"
+                className="ui-button is-primary is-beside-new"
+                disabled={busy || done === 0 || hasBad(sheet)}
+                aria-busy={busy}
+                onClick={() => (left ? setAsking(true) : submit())}
+              >
+                Submit marks
+              </button>
+            )}
+            {sheet?.submitted && !isReleased && (
+              <button
+                type="button"
+                className="ui-button is-beside-new"
+                disabled={busy}
+                aria-busy={busy}
+                onClick={reopen}
+              >
+                Change marks
+              </button>
+            )}
+          </header>
+          {/* The key makes another class start at the top again */}
+          <div className="an-scroll xp-scroll ui-enter" key={paperId}>
+            <div className="xp-pad">
+              <PaneTitle takesFocus={isNarrow}>{nameOf(paper)}</PaneTitle>
+              {sheet && (
+                <p className="ui-soft">
+                  {isReleased
+                    ? "Results released"
+                    : sheet.submitted
+                      ? "Submitted"
+                      : sheet.students.length
+                        ? `${done} of ${sheet.students.length} marked`
+                        : "No students in this class yet"}
+                </p>
+              )}
+              {mustLoad && (
+                <div role="status" aria-label="Loading marks">
+                  <RowBones />
+                </div>
+              )}
+            </div>
+            {sheetFailed === paperId && (
+              <PaneProblem title="The marks didn’t load" onRetry={() => setSheetFailed(null)} />
+            )}
+            {sheet?.students.length > 0 && (
+              <MarkSheet sheet={sheet} onChange={changeMark} onLeaveField={flush} />
+            )}
+            {isReleased && paper.exam.include_rankings && (
+              <PaperRankings paper={paper} onError={showError} />
+            )}
+          </div>
+        </article>
+      )}
+
+      {asking && (
+        <AlertDialog
+          title={left === 1 ? "1 student has no mark" : `${left} students have no mark`}
+          text="Submit anyway?"
+          left={{ label: "Cancel", onClick: () => setAsking(false) }}
+          right={{ label: busy ? "Submitting" : "Submit", onClick: submit }}
+          busy={busy}
+          onClose={() => setAsking(false)}
+        />
+      )}
+      {question}
+      <div role="status">
+        {toast && (
+          <Toast key={toast} isLong onDone={() => setToast("")}>
+            {toast}
+          </Toast>
+        )}
+      </div>
     </div>
   );
 }

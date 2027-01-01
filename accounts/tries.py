@@ -51,9 +51,10 @@ class LimitedBackend(ModelBackend):
 
         # MySQL finds "amani" for "AMANI" and "ámani" too. Counting for the account
         # it finds stops other spellings from getting tries of their own.
-        account = User.objects.filter(username=username).values_list("pk", flat=True).first()
-        if account is None:
-            account = hashlib.sha256(username.encode()).hexdigest()
+        found = User.objects.filter(username=username).values_list("pk", "password").first()
+        # With the password in it, a new password starts without the old wrong tries
+        account = ":".join(map(str, found)) if found else username
+        account = hashlib.sha256(account.encode()).hexdigest()
         address = request.META.get("REMOTE_ADDR", "")
 
         person_key = f"login-tries:{account}:{address}"

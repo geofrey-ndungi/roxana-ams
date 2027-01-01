@@ -125,7 +125,9 @@ function ReportCards() {
     if (!examinationId) return;
     let active = true;
     api
-      .get("/examination-results/", { params: { examination: examinationId } })
+      .get("/examination-results/", {
+        params: { examination: examinationId },
+      })
       .then((response) => {
         if (active) setResult(response.data);
       })

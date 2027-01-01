@@ -1,0 +1,72 @@
+.rate-bar {
+  display: block;
+  height: 124px;
+  margin-bottom: 7px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+/* The bar is always 100px tall and sinks into the line, so it can grow without
+   stretching its corners */
+.rate-bar > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  transform: translateY(calc(100px - var(--rate) * 1px));
+  transition: transform 420ms var(--ease-out);
+  transition-delay: calc(var(--index) * 18ms);
+}
+
+@starting-style {
+  .rate-bar > span {
+    transform: translateY(100px);
+  }
+
+  .is-still .rate-bar > span {
+    transform: translateY(calc(100px - var(--rate) * 1px));
+  }
+}
+
+.rate-bar b {
+  flex: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.rate-bar > span > span {
+  flex: none;
+  width: min(44px, 64%);
+  height: 100px;
+  border-radius: 5px 5px 0 0;
+  background: var(--accent-ink);
+  transition: background-color 180ms ease;
+}
+
+.rate-bar .is-medium {
+  background: color-mix(in srgb, var(--accent-ink) 45%, var(--card));
+}
+
+.rate-bar .is-light {
+  background: color-mix(in srgb, var(--accent-ink) 34%, var(--card));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover .rate-bar .is-light {
+    background: color-mix(in srgb, var(--accent-ink) 58%, var(--card));
+  }
+}
+
+@media (max-width: 900px) {
+  .rate-bar b {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rate-bar > span {
+    transition: none;
+  }
+}

@@ -3,7 +3,7 @@ import Login from "./features/auth/Login";
 import Subjects from "./features/subjects/Subjects";
 import { Route, Routes, useNavigate } from "react-router-dom";
 import ProtectedRoute from "./layout/ProtectedRoute";
-import Attendance from "./features/attendance/Attendance";
+import AttendanceHome from "./features/attendance/AttendanceHome";
 import StudentProfile from "./features/students/StudentProfile";
 import MyProfile from "./features/students/MyProfile";
 import Settings from "./features/settings/Settings";
@@ -15,7 +15,7 @@ import Dashboard from "./features/dashboard/Dashboard";
 import MyAttendance from "./features/attendance/MyAttendance";
 import TimetableHome from "./features/timetable/TimetableHome";
 import Examinations from "./features/exams/Examinations";
-import ReportCards from "./features/exams/ReportCards";
+import ReportCardsHome from "./features/exams/ReportCardsHome";
 import ExamAnalytics from "./features/exams/ExamAnalytics";
 import NavigationProgress from "./layout/NavigationProgress";
 import Students from "./features/students/Students";
@@ -23,6 +23,7 @@ import AddStudent from "./features/students/AddStudent";
 import EnrollBoard from "./features/students/EnrollBoard";
 import EnrollStudents from "./features/students/EnrollStudents";
 import Teachers from "./features/teachers/Teachers";
+import NewTeacher from "./features/teachers/NewTeacher";
 import TeacherProfile from "./features/teachers/TeacherProfile";
 import AcademicYears from "./features/years/AcademicYears";
 import Announcements from "./features/announcements/Announcements";
@@ -88,13 +89,14 @@ function App() {
           <Route path="/students/enroll/list" element={<EnrollStudents />} />
           <Route path="/students/:studentId" element={<StudentProfile />} />
           <Route path="/teachers" element={<Teachers />} />
+          <Route path="/teachers/new" element={<NewTeacher />} />
           <Route path="/teachers/:teacherId" element={<TeacherProfile />} />
           <Route path="/classes" element={<Classes />} />
           <Route path="classes/:id" element={<ClassProfile />} />
           <Route path="/academic-years" element={<AcademicYears />} />
           <Route path="/announcements/:announcementId?" element={<Announcements />} />
-          <Route path="/subjects" element={<Subjects />} />
-          <Route path="/attendance" element={<Attendance />} />
+          <Route path="/subjects/:subjectId?" element={<Subjects />} />
+          <Route path="/attendance/:classId?" element={<AttendanceHome />} />
           <Route path="/profile" element={<MyProfile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/my-attendance" element={<MyAttendance />} />
@@ -108,7 +110,7 @@ function App() {
             path="/examinations/results/:examId/classes/:classExamId"
             element={<Examinations />}
           />
-          <Route path="/examinations/report-cards" element={<ReportCards />} />
+          <Route path="/examinations/report-cards" element={<ReportCardsHome />} />
           <Route path="/examinations/analytics" element={<ExamAnalytics />} />
         </Route>
 

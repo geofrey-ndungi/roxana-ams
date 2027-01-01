@@ -1,33 +1,355 @@
-.mr-student {
-  display: flex;
-  align-items: center;
-  gap: 20px;
+/* A student's own results: one page from edge to edge, split by hairlines */
+
+.mr-page {
+  flex-direction: column;
+  overflow-y: auto;
+  font-size: 14px;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
 }
 
-.mr-student > div {
+.mr-page > * {
+  flex: none;
+}
+
+.mr-page h1,
+.mr-page h2,
+.mr-page p {
+  margin: 0;
+}
+
+.mr-page h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  line-height: 22px;
+}
+
+.mr-page .is-EE {
+  color: var(--success);
+}
+
+.mr-page .is-ME {
+  color: var(--blue);
+}
+
+.mr-page .is-AE {
+  color: var(--waiting);
+}
+
+.mr-page .is-BE {
+  color: var(--danger);
+}
+
+/* Head */
+
+.mr-head,
+.mr-head > div {
+  display: flex;
+  align-items: center;
+}
+
+.mr-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px 32px;
+  padding: 16px 28px;
+}
+
+.mr-head > div {
+  gap: 10px;
   min-width: 0;
 }
 
-.mr-comment {
+.mr-head > div:first-child {
+  gap: 16px;
+}
+
+.mr-head h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+
+.mr-head .ui-button,
+.mr-head .custom-dropdown-trigger {
+  font-size: 14px;
+}
+
+.mr-picker {
+  width: 240px;
+}
+
+.mr-page .mr-error {
+  padding: 0 28px 16px;
+}
+
+/* Fills the page, so the line between the columns reaches the end */
+.mr-results {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  animation: ui-fade 180ms ease;
+  transition: opacity 160ms ease;
+}
+
+.mr-page > .mr-message {
+  margin: auto;
+}
+
+.mr-results > .mr-message {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.mr-message h2 {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+/* The numbers */
+
+.mr-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.mr-summary > div {
+  padding: 14px 28px 15px;
+}
+
+.mr-summary > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.mr-summary dt {
+  color: var(--soft);
+}
+
+.mr-summary dd {
+  margin: 2px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 32px;
+}
+
+/* Sections */
+
+.mr-section,
+.mr-page .xc-card {
+  padding: 18px 28px 22px;
+}
+
+.mr-section p {
   margin-top: 6px;
 }
 
-.mr-level {
+.mr-columns {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex: 1;
+  border-top: 1px solid var(--line);
 }
 
-.mr-level > span {
+.mr-columns > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.mr-columns > div + div {
+  flex: 0 0 44%;
+  box-sizing: border-box;
+  border-left: 1px solid var(--line);
+}
+
+.mr-columns section + section {
+  border-top: 1px solid var(--line);
+}
+
+/* In line with the heading beside it */
+.mr-columns .xc-head {
+  min-height: 0;
+}
+
+/* Six exams fit beside the table on a laptop */
+.mr-columns .xc-label {
+  padding-right: 0;
+  padding-left: 0;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  overflow-wrap: normal;
+}
+
+/* Tables */
+
+.mr-page table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.mr-page :is(th, td) {
+  height: 46px;
+  padding: 0 8px;
+  border-top: 1px solid var(--line);
   font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 720px) {
-  .mr-student {
-    gap: 14px;
+.mr-page thead th {
+  height: 30px;
+  border-top: 0;
+  color: var(--soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.mr-page b {
+  font-weight: 600;
+}
+
+.mr-areas h2 {
+  padding: 18px 28px 6px;
+}
+
+.mr-areas th:first-child {
+  width: 43%;
+  padding-left: 28px;
+}
+
+.mr-areas tbody th {
+  font-weight: 500;
+}
+
+.mr-areas :is(th, td):not(:first-child) {
+  text-align: center;
+}
+
+.mr-areas td:last-child {
+  padding-right: 20px;
+  font-weight: 600;
+}
+
+.mr-areas thead th:last-child {
+  padding-right: 20px;
+}
+
+.mr-levels h2 {
+  margin-bottom: 4px;
+}
+
+.mr-levels tbody :is(th, td) {
+  height: 40px;
+}
+
+.mr-levels :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.mr-levels th:first-child {
+  width: 54%;
+}
+
+.mr-levels thead th:nth-child(2) {
+  width: 28%;
+}
+
+.mr-levels tbody b {
+  display: inline-block;
+  width: 40px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mr-areas tbody tr:hover {
+    background: var(--card-hover);
+  }
+}
+
+@media (max-width: 1240px) {
+  .mr-columns {
+    display: block;
   }
 
-  .mr-student + .ui-actions .ui-button {
+  .mr-columns > div + div {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .mr-page {
+    overflow: visible;
+  }
+
+  .mr-head {
+    padding: 16px;
+  }
+
+  .mr-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mr-summary > div {
+    padding: 12px 16px;
+  }
+
+  .mr-summary > div:nth-child(3) {
+    border-left: 0;
+  }
+
+  .mr-summary > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .mr-section,
+  .mr-page .xc-card {
+    padding: 16px 16px 20px;
+  }
+
+  .mr-areas h2,
+  .mr-areas th:first-child {
+    padding-left: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .mr-head > div + div {
+    flex-wrap: wrap;
     width: 100%;
+  }
+
+  .mr-picker {
+    width: 100%;
+  }
+
+  .mr-head .ui-button {
+    flex: 1;
+  }
+}
+
+@media print {
+  .mr-page .mr-picker .custom-dropdown-trigger {
+    justify-content: flex-end;
+    background: none;
+    color: var(--ink);
+  }
+
+  .mr-picker svg {
+    display: none;
+  }
+
+  .mr-page {
+    display: block;
+    overflow: visible;
+  }
+
+  .mr-page section {
+    break-inside: avoid;
   }
 }

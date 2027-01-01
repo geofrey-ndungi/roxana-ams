@@ -197,6 +197,13 @@ function Timetable() {
         lesson.day === editing.day && lesson.period === editingNextPeriod.id
     );
 
+  // Who teaches a subject in this class: as in its other lessons, or on the Subjects page
+  const teacherOf = (subjectId) =>
+    classLessons.find(({ subject }) => subject === subjectId)?.teacher ??
+    subjects
+      .find(({ id }) => id === subjectId)
+      ?.classes.find(({ id }) => id === classId)?.teacher;
+
   const handleSaved = (saved) => {
     // A new lesson is added. An edited one keeps its id, so it is replaced.
     setLessons((previous) => [...previous.filter((l) => l.id !== saved.id), saved]);
@@ -307,6 +314,7 @@ function Timetable() {
           classId={classId}
           subjects={subjects}
           teachers={teachers}
+          teacherOf={teacherOf}
           busy={busyAt(editing.day, editing.period.id)}
           nextPeriod={editingNextPeriod}
           isNextTaken={Boolean(editingNextPeriodLesson)}

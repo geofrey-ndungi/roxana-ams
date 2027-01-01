@@ -1,0 +1,358 @@
+/* The details on the left, the classes on the right. The rows are the ones of the
+   student forms, smaller and across the whole pane. */
+
+.nt-page {
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.nt-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  box-sizing: border-box;
+  min-height: 72px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.nt-head h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+}
+
+.nt-head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Waits for a message without taking up the gap beside it */
+.nt-head p:empty {
+  margin-right: -10px;
+}
+
+.nt-head .ui-button {
+  font-size: 14px;
+}
+
+.nt-page h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  line-height: 22px;
+}
+
+.nt-columns {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.nt-columns > * {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.nt-columns > :first-child {
+  flex: 0 0 42%;
+  border-right: 1px solid var(--line);
+}
+
+/* Details */
+
+.nt-page .ns-photo {
+  gap: 16px;
+  margin: 0;
+  padding: 18px 28px;
+}
+
+.nt-page .ns-face {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+}
+
+.nt-page .ns-photo-actions .ui-link {
+  min-height: 30px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.nt-page .ns-row,
+.nt-page .ns-row:last-child {
+  padding: 0 28px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+.nt-page section:first-child > .ns-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.nt-page .ns-row:focus-within {
+  box-shadow: inset 0 -2px 0 var(--blue);
+}
+
+.nt-page .ns-row:has(.ns-gender):focus-within {
+  box-shadow: none;
+}
+
+.nt-page .ns-line {
+  min-height: 48px;
+}
+
+.nt-page .ns-line > :first-child {
+  width: 124px;
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.nt-page .is-bad .ns-line > :first-child {
+  color: var(--danger);
+}
+
+.nt-page .ns-line .custom-dropdown-trigger {
+  font-size: 14px;
+}
+
+.nt-page .ns-gender button {
+  width: 84px;
+  height: 32px;
+  font-size: 14px;
+}
+
+.nt-page .ns-row > .ui-error {
+  margin: -6px 0 10px 140px;
+  font-size: 13px;
+}
+
+/* Classes */
+
+.nt-page .nt-columns > section + section > .ns-row {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.nt-teaches {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 28px 6px;
+}
+
+.nt-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.nt-table :is(th, td) {
+  height: 46px;
+  padding: 0 4px;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: center;
+}
+
+.nt-table thead th {
+  height: 32px;
+  border-top: 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.nt-table tr > :first-child {
+  width: 26%;
+  padding-left: 28px;
+  text-align: left;
+}
+
+.nt-table tr > :last-child {
+  padding-right: 20px;
+}
+
+.nt-table tbody th {
+  font-weight: 600;
+}
+
+.nt-table tbody tr:last-child > * {
+  border-bottom: 1px solid var(--line);
+}
+
+.nt-table td > span {
+  display: block;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nt-check {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.nt-check:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -4px;
+}
+
+.nt-check span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--chart-soft);
+  border-radius: calc(7px * var(--corner));
+  corner-shape: squircle;
+  color: #ffffff;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.nt-check:active span {
+  transform: scale(0.9);
+}
+
+.nt-check svg {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 120ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.nt-check[aria-checked="true"] span {
+  border-color: var(--blue-fill);
+  background: var(--blue-fill);
+}
+
+.nt-check[aria-checked="true"] svg {
+  opacity: 1;
+  transform: none;
+}
+
+/* Loading, failed, or the new teacher's password */
+
+.nt-bones {
+  display: grid;
+  align-content: start;
+  gap: 34px;
+  padding: 32px 28px;
+}
+
+.nt-message,
+.nt-page > .as-done {
+  margin: auto;
+}
+
+.nt-page > .as-done h2 {
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.nt-page > .as-done .ui-button {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nt-check:hover span {
+    border-color: var(--blue);
+  }
+}
+
+/* One under the other, and they scroll together */
+@media (max-width: 1240px) {
+  .nt-columns {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .nt-columns > * {
+    overflow: visible;
+  }
+
+  .nt-columns > :first-child {
+    border-right: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .nt-columns {
+    overflow: visible;
+  }
+
+  .nt-head,
+  .nt-page .ns-photo,
+  .nt-page .ns-row,
+  .nt-page .ns-row:last-child,
+  .nt-teaches {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  /* A phone zooms in on a field with smaller text */
+  .nt-page .ns-line :is(input, .custom-dropdown-trigger) {
+    font-size: 16px;
+  }
+
+  .nt-table-wrap {
+    overflow-x: auto;
+  }
+
+  .nt-table {
+    min-width: 600px;
+  }
+
+  /* The subject stays in view while the classes scroll */
+  .nt-table tr > :first-child {
+    position: sticky;
+    z-index: 1;
+    left: 0;
+    width: 124px;
+    padding-left: 16px;
+    background: var(--card);
+  }
+}
+
+@media (max-width: 480px) {
+  .nt-page .ns-row > .ui-error {
+    margin-left: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nt-check span,
+  .nt-check svg {
+    transform: none;
+    transition-property: opacity, border-color, background-color;
+  }
+}

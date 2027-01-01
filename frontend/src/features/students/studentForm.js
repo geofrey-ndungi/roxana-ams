@@ -47,6 +47,7 @@ const TEXT_FIELDS = [
   "residence",
   "phone_number",
 ];
+
 export const REQUIRED = ["first_name", "last_name", "gender", "classId", "admission_number"];
 
 const GUARDIAN_FIELDS = Object.keys(EMPTY_GUARDIAN);
@@ -65,6 +66,16 @@ export const birthDate = ({ day, month, year }) => {
   // JavaScript turns 30 February into 1 March, so see if the day stayed the same
   const exists = !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso);
   return exists ? iso : null;
+};
+
+// "2014-03-05" becomes { day: "5", month: "3", year: "2014" }
+export const splitBirth = (iso) => {
+  const [year, month, day] = (iso || "").split("-");
+  return {
+    day: day ? String(Number(day)) : "",
+    month: month ? String(Number(month)) : "",
+    year: year || "",
+  };
 };
 
 const emptyFields = (values, fields) => fields.filter((field) => !values[field].trim());
@@ -104,7 +115,7 @@ const FIELD_NAMES = {
   school_class: "classId",
   academic_year: "classId",
 };
-const FORM_FIELDS = [...TEXT_FIELDS, "photo", ...Object.keys(FIELD_NAMES)];
+const FORM_FIELDS = [...TEXT_FIELDS, "email", "photo", ...Object.keys(FIELD_NAMES)];
 
 const firstMessages = (errors) =>
   Object.fromEntries(

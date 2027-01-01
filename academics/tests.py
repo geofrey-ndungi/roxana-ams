@@ -5,8 +5,10 @@ import tempfile
 from datetime import date, time, timedelta
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -31,6 +33,7 @@ from .models import (
     Period,
     SchoolClass,
     Subject,
+    SubjectClass,
     Term,
 )
 
@@ -238,6 +241,21 @@ class StudentDirectoryTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["id"], self.student.id)
         self.assertEqual(response.data["full_name"], "Alex Student")
+
+    def test_everyone_gets_the_school_year_that_has_started(self):
+        AcademicYear.objects.all().update(
+            start_date=date(2026, 1, 5), end_date=date(2026, 10, 30)
+        )
+        AcademicYear.objects.create(
+            year=2027, start_date=date(2027, 1, 4), end_date=date(2027, 10, 29)
+        )
+        for user in (self.admin, self.teacher, self.student):
+            self.client.force_authenticate(user)
+            for today, year in ((date(2027, 1, 3), 2026), (date(2027, 1, 4), 2027)):
+                with self.subTest(role=user.role, today=today):
+                    with patch("django.utils.timezone.localdate", return_value=today):
+                        response = self.client.get("/api/profile/me/")
+                    self.assertEqual(response.data["school_year"], year)
 
     def test_non_admin_cannot_view_a_student_profile(self):
         for user in (self.teacher, self.student):
@@ -887,7 +905,7 @@ class TeacherDirectoryTests(TestCase):
             {
                 "first_name": "Morgana",
                 "last_name": "Teacher",
-                "phone_number": "",
+                "phone_number": "0712 345 678",
                 "email": "new@example.com",
                 "role": "ADMIN",
                 "username": "changed",
@@ -899,9 +917,41 @@ class TeacherDirectoryTests(TestCase):
         self.assertEqual(response.data["name"], "Morgana Teacher")
         self.teacher.refresh_from_db()
         self.assertEqual(self.teacher.email, "new@example.com")
-        self.assertEqual(self.teacher.phone_number, "")
+        self.assertEqual(self.teacher.phone_number, "0712 345 678")
         self.assertEqual(self.teacher.role, "TEACHER")
         self.assertEqual(self.teacher.username, "teacher-directory-teacher")
+
+    def test_edit_form_fills_in_and_empties_the_optional_fields(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/teachers/{self.teacher.id}/"
+
+        # Sent as a form, like the page does
+        filled = {"gender": "FEMALE", "date_of_birth": "1994-03-14", "residence": "Kasarani"}
+        response = self.client.patch(url, filled, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["gender_code"], "FEMALE")
+        self.assertEqual(response.data["date_of_birth"], date(1994, 3, 14))
+        self.assertEqual(response.data["residence"], "Kasarani")
+
+        emptied = {"date_of_birth": "", "residence": "", "photo": ""}
+        response = self.client.patch(url, emptied, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["gender_code"], "FEMALE")
+        self.assertIsNone(response.data["date_of_birth"])
+        self.assertEqual(response.data["residence"], "")
+        self.assertIsNone(response.data["photo"])
+
+    def test_what_a_teacher_must_have_cannot_be_emptied(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch(
+            f"/api/teachers/{self.teacher.id}/",
+            {"gender": "", "phone_number": "", "email": "", "date_of_birth": "2999-01-01"},
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            set(response.data), {"gender", "phone_number", "email", "date_of_birth"}
+        )
 
     def test_wrong_teacher_details_are_refused(self):
         self.client.force_authenticate(self.admin)
@@ -1430,6 +1480,190 @@ class ExaminationReleaseWorkflowTests(TestCase):
             all(row["type"] == "SUBJECT" for row in science_results.data["rankings"])
         )
 
+    def test_report_cards_give_the_class_teacher_every_subject(self):
+        exam = Examination.objects.get(pk=self.examination_id)
+        exam.released_at = timezone.now()
+        exam.save()
+        for exam_subject in exam.exam_subjects.all():
+            ExaminationMark.objects.create(
+                examination_subject=exam_subject, enrollment=self.enrollment_one, score=70
+            )
+
+        def listed(user):
+            self.client.force_authenticate(user)
+            exams = self.client.get("/api/examinations/", {"report_cards": "true"})
+            return [row["id"] for row in exams.data]
+
+        newcomer = User.objects.create_user("newcomer", password="pw", role="TEACHER")
+        for class_teacher in (self.math_teacher, newcomer):  # the second teaches nothing
+            self.school_class.class_teacher = class_teacher
+            self.school_class.save()
+            with self.subTest(class_teacher=class_teacher.username):
+                self.assertEqual(listed(class_teacher), [exam.pk])
+                student = self.client.get(f"/api/report-cards/{exam.pk}/").data["students"][0]
+                self.assertEqual(
+                    [(row["name"], row["mark"]) for row in student["subjects"]],
+                    [("Mathematics", 70.0), ("Science", 70.0)],
+                )
+
+        # Teaching in the class isn't enough
+        self.assertEqual(listed(self.science_teacher), [])
+
+        # The Results page still has their own subject only
+        results = self.client.get("/api/examination-results/", {"examination": exam.pk})
+        self.assertEqual({row["subject_name"] for row in results.data["marks"]}, {"Science"})
+
+    def _paper(self, name="Mathematics"):
+        return ExaminationSubject.objects.get(
+            examination=self.examination_id, subject__name=name
+        )
+
+    def _save(self, paper, *rows):
+        return self.client.put(
+            f"/api/examination-subjects/{paper.pk}/marks/", {"marks": rows}, format="json"
+        )
+
+    def test_absent_and_cleared_marks(self):
+        paper, one, two = self._paper(), self.enrollment_one.pk, self.enrollment_two.pk
+        self.client.force_authenticate(self.math_teacher)
+
+        def sheet():
+            data = self.client.get(f"/api/examination-subjects/{paper.pk}/marks/").data
+            listed = self.client.get("/api/examinations/").data[0]["subjects"][0]["done"]
+            rows = {row["enrollment"]: (row["score"], row["absent"]) for row in data["students"]}
+            return rows, listed
+
+        self.assertEqual(
+            self._save(paper, {"enrollment": one, "score": 70}).status_code, 200
+        )
+        # Only the ones in the list change
+        self._save(paper, {"enrollment": two, "absent": True})
+        self.assertEqual(sheet(), ({one: ("70.00", False), two: ("", True)}, 2))
+        self._save(paper, {"enrollment": one, "absent": True}, {"enrollment": two, "score": 5})
+        self.assertEqual(sheet(), ({one: ("", True), two: ("5.00", False)}, 2))
+        self._save(paper, {"enrollment": one, "score": ""}, {"enrollment": two, "score": ""})
+        self.assertEqual(sheet(), ({one: ("", False), two: ("", False)}, 0))
+        for score in (101, -1, "x", None):
+            with self.subTest(score=score):
+                refused = self._save(paper, {"enrollment": one, "score": score})
+                self.assertEqual(refused.status_code, 400)
+
+    def test_submitting_with_missing_marks_and_changing_them_again(self):
+        paper = self._paper()
+        url = f"/api/examination-subjects/{paper.pk}"
+        self.client.force_authenticate(self.math_teacher)
+
+        def submit(**data):
+            return self.client.post(f"{url}/submit/", data, format="json").status_code
+
+        self.assertEqual(submit(allow_missing=True), 400)  # nothing at all yet
+        self._save(paper, {"enrollment": self.enrollment_one.pk, "score": 70})
+        self.assertEqual(submit(), 400)
+        self.assertEqual(submit(allow_missing=True), 200)
+        change = {"enrollment": self.enrollment_two.pk, "absent": True}
+        self.assertEqual(self._save(paper, change).status_code, 400)
+
+        self.client.force_authenticate(self.science_teacher)
+        self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 404)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 403)
+
+        self.client.force_authenticate(self.math_teacher)
+        self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 200)
+        self.assertEqual(self._save(paper, change).status_code, 200)
+        self.assertEqual(submit(), 200)  # an absent student isn't missing
+
+        Examination.objects.update(released_at=timezone.now())
+        self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 400)
+        paper.refresh_from_db()
+        self.assertIsNotNone(paper.submitted_at)
+
+    def test_report_cards_and_comments(self):
+        one = self.enrollment_one
+        for name, score in (("Mathematics", 70), ("Science", 91)):
+            ExaminationMark.objects.create(
+                examination_subject=self._paper(name), enrollment=one, score=score
+            )
+        ExaminationMark.objects.create(
+            examination_subject=self._paper(), enrollment=self.enrollment_two, score=40
+        )
+        for day, status in ((5, "PRESENT"), (6, "LATE"), (7, "ABSENT")):
+            Attendance.objects.create(enrollment=one, date=date(2026, 1, day), status=status)
+        # In another term
+        Attendance.objects.create(enrollment=one, date=date(2026, 6, 1), status="ABSENT")
+        url = f"/api/report-cards/{self.examination_id}/"
+        comment_url = f"{url}students/{one.pk}/comment/"
+        self.client.force_authenticate(self.math_teacher)
+        self.assertEqual(self.client.get(url).status_code, 404)  # not released
+        Examination.objects.update(released_at=timezone.now())
+
+        def comment(text):
+            return self.client.put(comment_url, {"text": text}, format="json").status_code
+
+        self.assertEqual(comment("Good work."), 200)
+        data = self.client.get(url).data
+        first, second = data["students"]
+        self.assertEqual(
+            (first["mean"], first["level"], first["points"], first["attendance"]),
+            (80.5, "EE", 7, 67),
+        )
+        self.assertEqual((first["comment"], second["comment"]), ("Good work.", ""))
+        self.assertEqual([row["mark"] for row in second["subjects"]], [40.0, None])
+        self.assertIsNone(second["attendance"])
+        self.assertEqual(data["class_teacher"], "math-teacher")
+
+        self.assertEqual(comment("x" * 301), 400)
+        self.client.force_authenticate(self.student_one)
+        params = {"examination": self.examination_id}
+        own = self.client.get("/api/examination-results/", params).data
+        card = {"comment": "Good work.", "attendance": 67}
+        self.assertEqual(own["report_cards"], {one.pk: card})
+        self.assertEqual(own["class_teacher"], "math-teacher")
+        self.client.force_authenticate(self.admin)
+        every = self.client.get("/api/examination-results/", params).data["report_cards"]
+        self.assertEqual(
+            every,
+            {one.pk: card, self.enrollment_two.pk: {"comment": "", "attendance": None}},
+        )
+
+        for user, expected in (
+            (self.student_one, 403), (self.admin, 403), (self.science_teacher, 404)
+        ):
+            self.client.force_authenticate(user)
+            with self.subTest(user=user.username):
+                self.assertEqual(self.client.get(url).status_code, expected)
+                self.assertEqual(comment("Mine"), expected)
+
+        self.client.force_authenticate(self.math_teacher)
+        self.assertEqual(comment("  "), 200)
+        self.assertEqual(self.client.get(url).data["students"][0]["comment"], "")
+
+        # Someone without marks has no report card to write on
+        ExaminationMark.objects.filter(enrollment=one).delete()
+        self.assertEqual(comment("Hello"), 404)
+
+    def test_report_cards_show_the_exam_before(self):
+        teacher, one = self.math_teacher, self.enrollment_one
+        ExaminationMark.objects.create(
+            examination_subject=self._paper(), enrollment=one, score=60
+        )
+        Examination.objects.update(released_at=timezone.now())
+        later = Examination.objects.create(
+            title="Later",
+            term=self.term,
+            school_class=self.school_class,
+            created_by=self.admin,
+            released_at=timezone.now(),
+        )
+        paper = ExaminationSubject.objects.create(
+            examination=later, subject=self.math, teacher=teacher
+        )
+        ExaminationMark.objects.create(examination_subject=paper, enrollment=one, score=75)
+        self.client.force_authenticate(teacher)
+        for exam, last in ((later.pk, 60.0), (self.examination_id, None)):
+            row = self.client.get(f"/api/report-cards/{exam}/").data["students"][0]
+            self.assertEqual(row["subjects"][0]["last"], last)
+
     def test_exam_analytics_lists_students_and_deviation_from_previous_exam(self):
         self.school_class.class_teacher = self.math_teacher
         self.school_class.save(update_fields=["class_teacher"])
@@ -1931,12 +2165,41 @@ class AnnouncementTests(TestCase):
         now = self.as_user(self.boss).get(f"/api/announcements/{sent['id']}/").data
         self.assertEqual((now["read"], now["of"]), (1, 1))
 
-    def test_someone_who_joins_later_sees_it_but_not_as_new(self):
-        sent = self.send(self.boss, "STUDENTS")
+    def test_who_joins_later_sees_only_the_old_ones_that_still_matter(self):
+        User.objects.update(date_joined=timezone.now() - timedelta(days=30))
+        today = timezone.localdate()
+        plain = self.send(self.boss, title="Plain", file=self.pdf())
+        self.send(self.boss, title="Pinned")
+        self.send(self.boss, title="Lasts", until=today)
+        self.send(self.boss, title="Ended")
+        self.send(self.teacher, "CLASSES", classes=[self.five.pk], title="Class")
         Announcement.objects.update(created_at=timezone.now() - timedelta(days=9))
-        late = self.student("late", self.five, self.year)
-        self.assertEqual(self.titles(late), [sent["title"]])
-        self.assertEqual(self.unread(late)["count"], 0)
+        Announcement.objects.filter(title="Pinned").update(pinned=True)
+        Announcement.objects.filter(title="Ended").update(
+            pinned=True, until=today - timedelta(days=1)
+        )
+        late_teacher = self.person("late-teacher", "TEACHER")
+        late_student = self.student("late-student", self.five, self.year)
+        for user in [late_teacher, late_student]:
+            self.assertEqual(set(self.titles(user)), {"Pinned", "Lasts"})
+            self.assertEqual(self.unread(user)["count"], 0)
+            # Not with its address either
+            path = f"/api/announcements/{plain['id']}/"
+            self.assertEqual(self.as_user(user).get(path).status_code, 404)
+            self.assertEqual(self.as_user(user).get(f"{path}file/").status_code, 404)
+        self.other.refresh_from_db()
+        self.assertIn("Plain", self.titles(self.other))
+
+        # "Read by 0 of": 5 people were here before, 2 came later
+        items = self.as_user(self.boss).get("/api/announcements/").data["items"]
+        self.assertEqual(
+            {item["title"]: item["of"] for item in items},
+            {"Plain": 5, "Pinned": 7, "Lasts": 7, "Ended": 5, "Class": 1},
+        )
+
+        self.send(self.boss, title="After")
+        self.assertEqual(self.unread(late_teacher)["count"], 1)
+        self.assertIn("After", self.titles(late_student))
 
     def test_after_its_last_day_only_the_sender_still_sees_it(self):
         sent = self.send(self.teacher, "CLASSES", classes=[self.five.pk])
@@ -2063,3 +2326,873 @@ class AnnouncementTests(TestCase):
         self.assertEqual(len(two["items"]), 2)
         rest = self.as_user(self.boss).get("/api/announcements/?skip=50").data
         self.assertEqual((len(rest["items"]), rest["more"]), (10, False))
+
+
+class AttendanceYearTests(TestCase):
+    """A class can have students for two years at once: this one and the next."""
+
+    def setUp(self):
+        self.teacher = User.objects.create_user(
+            username="year-teacher", password="test-password", role="TEACHER"
+        )
+        self.school_class = SchoolClass.objects.create(
+            name="Grade 5", class_teacher=self.teacher
+        )
+        self.enrollments = {}
+        for year in (2025, 2026):
+            student = User.objects.create_user(
+                username=f"student-{year}", password="test-password", role="STUDENT"
+            )
+            self.enrollments[year] = Enrollment.objects.create(
+                student=student,
+                school_class=self.school_class,
+                academic_year=AcademicYear.objects.create(
+                    year=year, start_date=date(year, 1, 5), end_date=date(year, 10, 30)
+                ),
+            )
+        self.client = APIClient()
+        self.client.force_authenticate(self.teacher)
+
+    def test_a_day_lists_only_the_students_of_its_school_year(self):
+        for day, year in (
+            ("2025-10-16", 2025),
+            ("2026-01-04", 2025),
+            ("2026-01-05", 2026),
+        ):
+            with self.subTest(day=day):
+                response = self.client.get(
+                    "/api/enrollments/",
+                    {"school_class": self.school_class.id, "date": day},
+                )
+                self.assertEqual(
+                    [item["id"] for item in response.data], [self.enrollments[year].id]
+                )
+
+    def test_a_wrong_date_is_refused(self):
+        response = self.client.get("/api/enrollments/", {"date": "16 October"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_attendance_is_only_saved_for_students_of_that_year(self):
+        def save(year):
+            return self.client.post(
+                "/api/attendance/bulk/",
+                {
+                    "date": "2026-01-02",
+                    "records": [
+                        {"enrollment": self.enrollments[year].id, "status": "PRESENT"}
+                    ],
+                },
+                format="json",
+            )
+
+        self.assertEqual(save(2026).status_code, 400)
+        self.assertFalse(Attendance.objects.exists())
+        self.assertEqual(save(2025).status_code, 200)
+        self.assertEqual(Attendance.objects.count(), 1)
+
+
+class AdminAttendanceTests(TestCase):
+    """The admin's Attendance page. 16 October 2026 is a Friday."""
+
+    DAY = "2026-10-16"
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="office", password="test-password", role="ADMIN"
+        )
+        self.teacher = User.objects.create_user(
+            username="day-teacher", password="test-password", role="TEACHER",
+            first_name="Ruth", last_name="Naliaka",
+        )
+        self.grade5 = SchoolClass.objects.create(name="Grade 5", class_teacher=self.teacher)
+        self.grade6 = SchoolClass.objects.create(name="Grade 6")
+        years = {
+            number: AcademicYear.objects.create(
+                year=number, start_date=date(number, 1, 5), end_date=date(number, 10, 30)
+            )
+            for number in (2025, 2026)
+        }
+        Term.objects.create(
+            academic_year=years[2026], name="TERM_3",
+            start_date=date(2026, 9, 1), end_date=date(2026, 10, 30),
+        )
+        self.enrollments = []
+        for index, year in enumerate((2026, 2026, 2026, 2025)):
+            student = User.objects.create_user(
+                username=f"pupil-{index}", password="test-password", role="STUDENT"
+            )
+            self.enrollments.append(
+                Enrollment.objects.create(
+                    student=student, school_class=self.grade5, academic_year=years[year]
+                )
+            )
+        Guardian.objects.create(
+            student=self.enrollments[1].student, name="Mary", relationship="Mother",
+            phone_number="0700 000 001",
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def mark(self, index, status, day=DAY, **extra):
+        return Attendance.objects.create(
+            enrollment=self.enrollments[index], date=day, status=status,
+            recorded_by=self.teacher, **extra,
+        )
+
+    def get(self, day=DAY):
+        return self.client.get("/api/admin/attendance/", {"date": day})
+
+    def save(self, user, *records, day=DAY):
+        client = APIClient()
+        client.force_authenticate(user)
+        return client.post(
+            "/api/attendance/bulk/", {"date": day, "records": list(records)}, format="json"
+        )
+
+    def test_only_for_admins(self):
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.get().status_code, 403)
+        url = f"/api/admin/attendance/classes/{self.grade5.id}/"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.get().status_code, 401)
+
+    def test_one_day(self):
+        self.mark(0, "PRESENT")
+        self.mark(1, "ABSENT")
+        data = self.get().json()
+        grade5, grade6 = data["classes"]
+        self.assertEqual(grade5["teacher"], "Ruth Naliaka")
+        self.assertEqual(grade5["students"], 3)
+        self.assertEqual(
+            grade5["counts"], {"PRESENT": 1, "ABSENT": 1, "LATE": 0, "EXCUSED": 0}
+        )
+        self.assertEqual((grade6["teacher"], grade6["students"]), (None, 0))
+        [away] = data["away"]
+        self.assertEqual(away["status"], "ABSENT")
+        self.assertEqual(away["parent"], {"name": "Mary", "phone": "0700 000 001"})
+        self.assertEqual(data["days"], [{"date": self.DAY, "rate": 50.0}])
+        self.assertEqual(data["weeks"], [{"date": "2026-10-12", "rate": 50.0}])
+
+    def test_wrong_and_future_days_are_refused(self):
+        self.assertEqual(self.get("16 October").status_code, 400)
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        self.assertEqual(self.get(tomorrow.isoformat()).status_code, 400)
+
+    def test_the_trend_has_ten_school_days_with_the_chosen_one(self):
+        for offset in range(21):  # three weeks, from Monday 21 September
+            self.mark(0, "PRESENT", day=date(2026, 9, 21) + timedelta(days=offset))
+        days = [item["date"] for item in self.get("2026-10-09").json()["days"]]
+        self.assertEqual((len(days), days[0], days[-1]), (10, "2026-09-28", "2026-10-09"))
+        days = [item["date"] for item in self.get("2026-09-22").json()["days"]]
+        self.assertEqual((len(days), days[0]), (10, "2026-09-22"))
+        # Nobody was marked on this one
+        self.assertIn({"date": "2026-10-12", "rate": None}, self.get("2026-10-12").json()["days"])
+
+    def test_one_class(self):
+        self.mark(0, "LATE")
+        url = f"/api/admin/attendance/classes/{self.grade5.id}/"
+        data = self.client.get(url, {"date": self.DAY}).json()
+        self.assertEqual([s["status"] for s in data["students"]], ["LATE", None, None])
+        self.assertEqual(data["marked_by"], [{"name": "Ruth Naliaka", "at": None}])
+        self.save(self.admin, {"enrollment": self.enrollments[1].id, "status": "ABSENT"})
+        data = self.client.get(url, {"date": self.DAY}).json()
+        self.assertEqual([who["name"] for who in data["marked_by"]], ["Ruth Naliaka", "you"])
+        self.assertIsNotNone(data["marked_by"][1]["at"])
+        self.assertEqual(self.client.get("/api/admin/attendance/classes/999/").status_code, 404)
+
+    def test_who_marked_it_stays_when_nothing_changes(self):
+        pupils = [{"enrollment": item.id, "status": "PRESENT"} for item in self.enrollments[:2]]
+        first = self.save(self.teacher, *pupils).json()["saved_at"]
+        again = self.save(self.admin, pupils[0], {**pupils[1], "status": "LATE"}).json()
+        url = f"/api/admin/attendance/classes/{self.grade5.id}/"
+        self.assertEqual(
+            self.client.get(url, {"date": self.DAY}).json()["marked_by"],
+            [{"name": "Ruth Naliaka", "at": first}, {"name": "you", "at": again["saved_at"]}],
+        )
+
+    def test_no_attendance_in_the_weekend(self):
+        pupil = {"enrollment": self.enrollments[0].id, "status": "PRESENT"}
+        for day in ("2026-10-17", "2026-10-18"):
+            with self.subTest(day=day):
+                response = self.save(self.teacher, pupil, day=day)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("no school", response.json()["detail"])
+                single = self.client.post(
+                    "/api/attendance/", {**pupil, "date": day}, format="json"
+                )
+                self.assertEqual(single.status_code, 400)
+                with self.assertRaises(ValidationError):
+                    Attendance(
+                        enrollment=self.enrollments[0], date=date.fromisoformat(day),
+                        status="PRESENT",
+                    ).full_clean()
+        self.assertFalse(Attendance.objects.exists())
+
+    def test_a_reason_stays_until_the_status_changes(self):
+        record = self.mark(1, "ABSENT")
+        response = self.client.patch(
+            f"/api/attendance/{record.id}/", {"reason": "Sick"}, format="json"
+        )
+        self.assertEqual(response.status_code, 200)
+        record.refresh_from_db()
+        self.assertEqual((record.reason, record.recorded_by), ("Sick", self.teacher))
+
+        pupil = {"enrollment": self.enrollments[1].id}
+        for status, sent, expected in (
+            ("ABSENT", {"reason": ""}, "Sick"),
+            ("PRESENT", {"reason": ""}, ""),
+            ("EXCUSED", {"reason": "Travel"}, "Travel"),
+            ("EXCUSED", {}, "Travel"),
+            ("EXCUSED", {"reason": ""}, ""),
+        ):
+            with self.subTest(status=status, sent=sent):
+                self.assertEqual(
+                    self.save(self.teacher, {**pupil, "status": status, **sent}).status_code, 200
+                )
+                record.refresh_from_db()
+                self.assertEqual(record.reason, expected)
+
+
+class StudentDashboardTests(TestCase):
+    """5 October 2026 is a Monday. Grade 5 in 2026, then Grade 6 in 2027."""
+
+    def setUp(self):
+        self.student = User.objects.create_user("amos", password="pw", role="STUDENT")
+        self.mate = User.objects.create_user("mate", password="pw", role="STUDENT")
+        self.teacher = User.objects.create_user(
+            "ruth", password="pw", role="TEACHER", first_name="Ruth", last_name="Naliaka"
+        )
+        self.grade5 = SchoolClass.objects.create(name="Grade 5")
+        self.grade6 = SchoolClass.objects.create(name="Grade 6")
+        self.terms = {}
+        self.enrollments = {}
+        for number, terms in {
+            2026: [("TERM_2", date(2026, 5, 4), date(2026, 7, 31)),
+                   ("TERM_3", date(2026, 8, 31), date(2026, 10, 23))],
+            2027: [("TERM_1", date(2027, 1, 4), date(2027, 4, 2))],
+        }.items():
+            year = AcademicYear.objects.create(
+                year=number, start_date=terms[0][1], end_date=terms[-1][2]
+            )
+            for name, start, end in terms:
+                self.terms[number, name] = Term.objects.create(
+                    academic_year=year, name=name, start_date=start, end_date=end
+                )
+            self.enrollments[number] = Enrollment.objects.create(
+                student=self.student, academic_year=year,
+                school_class=self.grade5 if number == 2026 else self.grade6,
+            )
+        self.periods = [
+            Period.objects.create(
+                name=name, start_time=start, end_time=end, is_lesson=name != "Break"
+            )
+            for name, start, end in [
+                ("Period 1", time(8, 20), time(8, 55)),
+                ("Period 2", time(8, 55), time(9, 30)),
+                ("Break", time(9, 30), time(10, 0)),
+                ("Period 3", time(10, 0), time(10, 35)),
+            ]
+        ]
+        self.math = Subject.objects.create(name="Mathematics")
+        self.cre = Subject.objects.create(name="CRE")
+        self.client = APIClient()
+        self.client.force_authenticate(self.student)
+
+    def lesson(self, day, period, subject=None, term=(2026, "TERM_3"), **fields):
+        return Lesson.objects.create(
+            term=self.terms[term], day=day, period=self.periods[period],
+            school_class=self.grade5 if term[0] == 2026 else self.grade6,
+            subject=subject or self.math, teacher=self.teacher, **fields,
+        )
+
+    def exam(self, title, term, marks, released=True, enrollment=None):
+        exam = Examination.objects.create(
+            title=title, term=self.terms[term], school_class=self.grade5,
+            released_at=timezone.now() if released else None,
+            created_by=self.teacher,
+        )
+        for subject, score in marks.items():
+            paper = ExaminationSubject.objects.create(
+                examination=exam, subject=subject, teacher=self.teacher, max_score=50
+            )
+            ExaminationMark.objects.create(
+                examination_subject=paper, score=score,
+                enrollment=enrollment or self.enrollments[2026],
+            )
+
+    def get(self, *day):
+        with patch("django.utils.timezone.localdate", return_value=date(*day)):
+            response = self.client.get("/api/student/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def days(self, *day):
+        return [item["date"] for item in self.get(*day)["days"]]
+
+    def test_only_for_students(self):
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.get("/api/student/dashboard/").status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get("/api/student/dashboard/").status_code, 401)
+
+    def test_nothing_yet(self):
+        self.assertEqual(
+            self.get(2026, 10, 5), {"days": [], "results": None, "attendance": None}
+        )
+
+    def test_lessons_in_order_with_their_times(self):
+        self.lesson(1, 3, self.cre)
+        self.lesson(1, 0, is_double=True)
+        lessons = self.get(2026, 10, 5)["days"][0]["lessons"]
+        self.assertEqual(
+            [(item["subject"], item["start"], item["end"]) for item in lessons],
+            [("Mathematics", "08:20", "09:30"), ("CRE", "10:00", "10:35")],
+        )
+        self.assertEqual(lessons[0]["teacher"], "Ruth Naliaka")
+
+    def test_double_lesson_stops_at_a_break(self):
+        self.lesson(1, 1, is_double=True)
+        self.assertEqual(self.get(2026, 10, 5)["days"][0]["lessons"][0]["end"], "09:30")
+
+    def test_today_and_the_next_day_with_lessons(self):
+        self.lesson(1, 0)
+        self.lesson(4, 0)
+        self.assertEqual(self.days(2026, 10, 5), ["2026-10-05", "2026-10-08"])
+        self.assertEqual(self.days(2026, 10, 6), ["2026-10-08"])
+        self.assertEqual(self.days(2026, 10, 8), ["2026-10-08", "2026-10-12"])
+        self.assertEqual(self.days(2026, 10, 10), ["2026-10-12"])
+
+    def test_same_weekday_next_week(self):
+        self.lesson(1, 0)
+        self.assertEqual(self.days(2026, 10, 5), ["2026-10-05", "2026-10-12"])
+
+    def test_after_the_last_day_comes_the_next_terms_class(self):
+        self.lesson(5, 0)
+        self.lesson(1, 0, self.cre, term=(2027, "TERM_1"))
+        self.assertEqual(self.days(2026, 10, 23), ["2026-10-23", "2027-01-04"])
+        days = self.get(2027, 1, 1)["days"]
+        self.assertEqual([day["date"] for day in days], ["2027-01-04"])
+        self.assertEqual(days[0]["lessons"][0]["subject"], "CRE")
+
+    def test_no_lessons_from_a_year_without_a_class(self):
+        self.lesson(1, 0, term=(2027, "TERM_1"))
+        self.enrollments[2027].delete()
+        self.assertEqual(self.days(2027, 1, 1), [])
+
+    def test_latest_results(self):
+        self.exam("Final", (2026, "TERM_2"), {self.math: 20, self.cre: 30})
+        self.exam("Mid-term", (2026, "TERM_3"), {self.math: 40, self.cre: 25})
+        self.exam("Final", (2026, "TERM_3"), {self.math: 50}, released=False)
+        mate = Enrollment.objects.create(
+            student=self.mate, school_class=self.grade5,
+            academic_year=self.enrollments[2026].academic_year,
+        )
+        self.exam("Other", (2026, "TERM_3"), {self.math: 10}, enrollment=mate)
+
+        results = self.get(2026, 10, 5)["results"]
+        self.assertEqual(results["title"], "Mid-term")
+        self.assertEqual(results["term_label"], "Term 3 2026")
+        self.assertEqual(results["mean"], 65.0)
+        self.assertEqual(results["level"], grade_for_percentage("Grade 5", 65)[0])
+        self.assertEqual((results["best"]["name"], results["best"]["percentage"]),
+                         ("Mathematics", 80.0))
+        self.assertEqual((results["lowest"]["name"], results["lowest"]["percentage"]),
+                         ("CRE", 50.0))
+        self.assertEqual([exam["mean"] for exam in results["exams"]], [50.0, 65.0])
+
+    def test_one_subject_has_no_lowest(self):
+        self.exam("Final", (2026, "TERM_2"), {self.math: 20})
+        self.assertIsNone(self.get(2026, 10, 5)["results"]["lowest"])
+
+    def test_attendance_of_this_term_only(self):
+        for day, status in [
+            (date(2026, 7, 1), "ABSENT"),
+            (date(2026, 10, 1), "PRESENT"),
+            (date(2026, 10, 2), "LATE"),
+            (date(2026, 10, 5), "ABSENT"),
+            (date(2026, 10, 6), "EXCUSED"),
+        ]:
+            Attendance.objects.create(
+                enrollment=self.enrollments[2026], date=day, status=status
+            )
+        expected = {"term": "Term 3", "is_over": False, "rate": 50.0,
+                    "absent": 1, "late": 1, "excused": 1}
+        self.assertEqual(self.get(2026, 10, 7)["attendance"], expected)
+        # In the holiday it stays, but it isn't "this term" any more
+        self.assertEqual(
+            self.get(2027, 1, 1)["attendance"], {**expected, "is_over": True}
+        )
+        self.assertIsNone(self.get(2027, 1, 4)["attendance"])
+
+
+class SubjectsTests(TestCase):
+    """The Subjects page: classes and teachers of a subject, in step with the timetable."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user("boss", password="pw", role="ADMIN")
+        self.paul, self.ruth = (
+            User.objects.create_user(name.lower(), password="pw", role="TEACHER", first_name=name)
+            for name in ["Paul", "Ruth"]
+        )
+        today = timezone.localdate()
+        year = AcademicYear.objects.create(
+            year=today.year, start_date=today - timedelta(200), end_date=today + timedelta(200)
+        )
+        self.past, self.now, self.later = (
+            Term.objects.create(
+                academic_year=year,
+                name=f"TERM_{number}",
+                start_date=today + timedelta(start),
+                end_date=today + timedelta(start + 60),
+            )
+            for number, start in [(1, -150), (2, -10), (3, 90)]
+        )
+        self.first = Period.objects.create(
+            name="Period 1", start_time=time(8), end_time=time(8, 35)
+        )
+        self.second = Period.objects.create(
+            name="Period 2", start_time=time(8, 35), end_time=time(9, 10)
+        )
+        self.five, self.six = (SchoolClass.objects.create(name=f"Grade {n}") for n in [5, 6])
+        self.maths = Subject.objects.create(name="Mathematics", code="MATH101")
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def lesson(self, school_class, teacher, day=1, term=None, period=None, **fields):
+        return Lesson.objects.create(
+            term=term or self.now,
+            school_class=school_class,
+            teacher=teacher,
+            day=day,
+            period=period or self.first,
+            subject=fields.pop("subject", self.maths),
+            **fields,
+        )
+
+    def url(self, rest=""):
+        return f"/api/subjects/{self.maths.pk}/{rest}"
+
+    def rows(self):
+        return {row["name"]: row for row in self.client.get(self.url()).data["classes"]}
+
+    def give(self, school_class, teacher):
+        return self.client.post(
+            self.url("teacher/"),
+            {"school_class": school_class.pk, "teacher": teacher and teacher.pk},
+            format="json",
+        )
+
+    def save(self, name, classes, subject=None):
+        send = self.client.patch if subject else self.client.post
+        return send(
+            f"/api/subjects/{subject.pk}/" if subject else "/api/subjects/",
+            {"name": name, "classes": [one.pk for one in classes]},
+            format="json",
+        )
+
+    def test_only_for_the_admin(self):
+        for user in [self.paul, User.objects.create_user("kid", password="pw", role="STUDENT")]:
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.get("/api/subjects/").status_code, 403)
+            self.assertEqual(self.save("Music", [self.five]).status_code, 403)
+            self.assertEqual(self.give(self.five, self.paul).status_code, 403)
+            self.assertEqual(self.client.delete(self.url()).status_code, 403)
+
+    def test_adds_and_edits_a_subject(self):
+        added = self.save(" Music ", [self.five, self.six])
+        self.assertEqual(added.status_code, 201)
+        self.assertEqual(added.data["name"], "Music")
+        self.assertEqual([row["teacher"] for row in added.data["classes"]], [None, None])
+        music = Subject.objects.get(name="Music")
+        music.taught_in.filter(school_class=self.five).update(teacher=self.paul)
+        edited = self.save("Music and dance", [self.five], music)
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual([row["teacher_name"] for row in edited.data["classes"]], ["Paul"])
+
+    def test_editing_keeps_the_code(self):
+        self.assertEqual(self.save("Maths", [self.five], self.maths).status_code, 200)
+        self.maths.refresh_from_db()
+        self.assertEqual((self.maths.name, self.maths.code), ("Maths", "MATH101"))
+
+    def test_refuses_a_wrong_subject(self):
+        self.assertEqual(
+            self.save("mathematics", [self.five]).data["name"], ["You already have this subject"]
+        )
+        self.assertEqual(self.save("Music", []).status_code, 400)
+        self.assertEqual(self.save(" ", [self.five]).status_code, 400)
+        self.assertEqual(Subject.objects.count(), 1)
+
+    def test_follows_the_timetable(self):
+        self.lesson(self.five, self.paul, is_double=True)
+        self.lesson(self.five, self.paul, day=2)
+        row = self.rows()["Grade 5"]
+        self.assertEqual((row["teacher_name"], row["lessons"], row["also"]), ("Paul", 3, []))
+        # One of the lessons goes to someone else: still Paul's class
+        other = Lesson.objects.get(day=2)
+        other.teacher = self.ruth
+        other.save()
+        row = self.rows()["Grade 5"]
+        self.assertEqual((row["teacher_name"], row["also"]), ("Paul", ["Ruth"]))
+        # And now all of them
+        double = Lesson.objects.get(day=1)
+        double.teacher = self.ruth
+        double.save()
+        self.assertEqual(self.rows()["Grade 5"]["teacher_name"], "Ruth")
+
+    def test_a_past_term_changes_nothing(self):
+        self.lesson(self.five, self.paul, term=self.past)
+        self.assertEqual(self.rows(), {})
+
+    def test_importing_a_timetable_fills_it(self):
+        self.lesson(self.five, self.paul, term=self.past)
+        self.client.post(
+            "/api/lessons/copy/", {"from": self.past.pk, "to": self.later.pk}, format="json"
+        )
+        self.assertEqual(self.rows()["Grade 5"]["teacher_name"], "Paul")
+
+    def test_a_new_teacher_gets_the_lessons_from_now_on(self):
+        old = self.lesson(self.five, self.paul, term=self.past)
+        for term in [self.now, self.later]:
+            self.lesson(self.five, self.paul, term=term)
+        others = self.lesson(self.six, self.paul, day=2)
+        self.assertEqual(self.give(self.five, self.ruth).status_code, 200)
+        self.assertEqual(
+            {lesson.teacher for lesson in self.five.lessons.exclude(pk=old.pk)}, {self.ruth}
+        )
+        for lesson in [old, others]:
+            lesson.refresh_from_db()
+            self.assertEqual(lesson.teacher, self.paul)
+
+    def test_nobody_is_in_two_classes_at_once(self):
+        self.lesson(self.five, self.paul, period=self.second)
+        self.lesson(self.six, self.ruth, is_double=True)
+        refused = self.give(self.five, self.ruth)
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(refused.data["detail"], "Ruth teaches Grade 6 on Monday, Period 2")
+        self.assertEqual(self.rows()["Grade 5"]["teacher_name"], "Paul")
+        self.assertEqual(self.give(self.six, self.paul).status_code, 400)
+
+    def test_no_teacher_only_without_lessons(self):
+        self.save("Mathematics", [self.five, self.six], self.maths)
+        self.lesson(self.five, self.paul)
+        self.assertEqual(self.give(self.five, None).status_code, 400)
+        self.assertEqual(self.give(self.six, self.ruth).status_code, 200)
+        self.assertEqual(self.give(self.six, None).status_code, 200)
+        self.assertIsNone(self.rows()["Grade 6"]["teacher"])
+
+    def test_refuses_an_unknown_class_or_teacher(self):
+        self.assertEqual(self.give(self.five, self.paul).status_code, 404)
+        self.save("Mathematics", [self.five], self.maths)
+        self.assertEqual(self.give(self.five, self.admin).status_code, 404)
+        for body in [{}, {"school_class": "x"}, {"school_class": self.five.pk, "teacher": "x"}]:
+            answer = self.client.post(self.url("teacher/"), body, format="json")
+            self.assertIn(answer.status_code, [400, 404])
+
+    def test_a_class_with_lessons_stays(self):
+        self.lesson(self.five, self.paul)
+        refused = self.save("Sums", [self.six], self.maths)
+        self.assertEqual(refused.data["detail"], "Grade 5 has lessons in the timetable")
+        self.maths.refresh_from_db()
+        self.assertEqual(self.maths.name, "Mathematics")
+        self.assertEqual(list(self.rows()), ["Grade 5"])
+
+    def test_deletes_only_what_is_not_used(self):
+        music = Subject.objects.create(name="Music")
+        self.save("Music", [self.five], music)
+        self.assertEqual(self.client.delete(f"/api/subjects/{music.pk}/").status_code, 204)
+        self.lesson(self.five, self.paul, term=self.past)
+        refused = self.client.delete(self.url())
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(refused.data["detail"], "It has lessons in the timetable")
+
+    def test_someone_who_left_is_not_the_teacher(self):
+        self.save("Mathematics", [self.five], self.maths)
+        self.give(self.five, self.paul)
+        self.paul.is_active = False
+        self.paul.save()
+        self.assertIsNone(self.rows()["Grade 5"]["teacher"])
+
+    def test_the_number_of_queries_does_not_grow(self):
+        self.lesson(self.five, self.paul)
+        with self.assertNumQueries(7):
+            self.client.get("/api/subjects/")
+        for number in range(6):
+            self.save(f"Subject {number}", [self.five, self.six])
+        with self.assertNumQueries(7):
+            self.client.get("/api/subjects/")
+
+
+class SubjectTeacherTests(TestCase):
+    """Someone who teaches without being a class teacher, and someone who just joined."""
+
+    def setUp(self):
+        self.head, self.paul, self.new = (
+            User.objects.create_user(name.lower(), password="pw", role="TEACHER", first_name=name)
+            for name in ["Head", "Paul", "New"]
+        )
+        today = timezone.localdate()
+        self.year = AcademicYear.objects.create(
+            year=today.year, start_date=today - timedelta(50), end_date=today + timedelta(200)
+        )
+        self.term = Term.objects.create(
+            academic_year=self.year,
+            name="TERM_1",
+            start_date=today - timedelta(10),
+            end_date=today + timedelta(60),
+        )
+        self.five, self.six = (
+            SchoolClass.objects.create(name=f"Grade {n}", class_teacher=self.head) for n in [5, 6]
+        )
+        student = User.objects.create_user("kid", password="pw", role="STUDENT")
+        Enrollment.objects.create(
+            student=student, school_class=self.five, academic_year=self.year
+        )
+        self.maths = Subject.objects.create(name="Mathematics", code="MATH")
+        self.art = Subject.objects.create(name="Art", code="ART")
+        period = Period.objects.create(name="One", start_time=time(8), end_time=time(8, 35))
+        for day, double in [(1, False), (2, True)]:
+            Lesson.objects.create(
+                term=self.term,
+                school_class=self.five,
+                teacher=self.paul,
+                subject=self.maths,
+                day=day,
+                period=period,
+                is_double=double,
+            )
+        # Given to Paul on the Subjects page, without lessons yet
+        SubjectClass.objects.create(school_class=self.six, subject=self.art, teacher=self.paul)
+        self.client = APIClient()
+
+    def get(self, user, path):
+        self.client.force_authenticate(user)
+        response = self.client.get(f"/api/{path}/")
+        self.assertEqual(response.status_code, 200)
+        return response.data
+
+    def exam(self, teacher, **fields):
+        exam = Examination.objects.create(
+            title=f"Exam {Examination.objects.count() + 1}",
+            term=self.term,
+            school_class=self.five,
+            created_by=self.head,
+            **fields,
+        )
+        return ExaminationSubject.objects.create(
+            examination=exam, subject=self.maths, teacher=teacher
+        )
+
+    def test_dashboard_lists_the_classes_they_teach(self):
+        data = self.get(self.paul, "teacher/dashboard")
+        self.assertIsNone(data["school_class"])
+        self.assertEqual(
+            [
+                (row["class_name"], row["subject_name"], row["students"], row["lessons"])
+                for row in data["teaches"]
+            ],
+            [("Grade 5", "Mathematics", 1, 3), ("Grade 6", "Art", 0, 0)],
+        )
+
+    def test_dashboard_lists_only_their_own_marks_still_to_enter(self):
+        waiting = self.exam(self.paul)
+        self.exam(self.head)
+        self.exam(self.paul, released_at=timezone.now())
+        sent = self.exam(self.paul)
+        sent.submitted_at = timezone.now()
+        sent.save()
+        marks = self.get(self.paul, "teacher/dashboard")["marks_to_enter"]
+        self.assertEqual([row["id"] for row in marks], [waiting.pk])
+
+    def test_a_new_teacher_has_nothing_yet(self):
+        data = self.get(self.new, "teacher/dashboard")
+        self.assertEqual((data["teaches"], data["marks_to_enter"]), ([], []))
+
+    def test_profile_tells_class_teachers_from_the_others(self):
+        self.assertEqual(
+            self.get(self.head, "profile/me")["class_teacher_of"], ["Grade 5", "Grade 6"]
+        )
+        profile = self.get(self.paul, "profile/me")
+        self.assertEqual(profile["class_teacher_of"], [])
+        self.assertEqual(len(profile["teaches"]), 2)
+        self.assertEqual(self.get(self.new, "profile/me")["teaches"], [])
+
+
+class NewTeacherTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("head", password="pw", role="ADMIN")
+        self.ian = User.objects.create_user("ian", password="pw", role="TEACHER", first_name="Ian")
+        self.ruth = User.objects.create_user("ruth", password="pw", role="TEACHER")
+        today = timezone.localdate()
+        year = AcademicYear.objects.create(
+            year=today.year, start_date=today - timedelta(50), end_date=today + timedelta(200)
+        )
+        self.term = Term.objects.create(
+            academic_year=year,
+            name="TERM_1",
+            start_date=today - timedelta(10),
+            end_date=today + timedelta(60),
+        )
+        self.period = Period.objects.create(name="One", start_time=time(8), end_time=time(9))
+        self.five = SchoolClass.objects.create(name="Grade 5", class_teacher=self.ian)
+        self.six = SchoolClass.objects.create(name="Grade 6")
+        self.maths = Subject.objects.create(name="Mathematics", code="MATH")
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def add(self, classes=(), **changes):
+        # Sent as a form, like the page does
+        teaches = [{"subject": self.maths.pk, "school_class": one.pk} for one in classes]
+        details = {
+            "first_name": "Patience",
+            "last_name": "Wangari",
+            "gender": "FEMALE",
+            "phone_number": "0712 345 678",
+            "email": "p@example.com",
+            "teaches": json.dumps(teaches),
+            **changes,
+        }
+        return self.client.post("/api/teachers/", details, format="multipart")
+
+    def lesson(self, school_class, teacher):
+        return Lesson.objects.create(
+            term=self.term,
+            school_class=school_class,
+            teacher=teacher,
+            subject=self.maths,
+            day=1,
+            period=self.period,
+        )
+
+    def test_a_new_teacher_can_log_in_and_needs_no_class(self):
+        response = self.add(date_of_birth="")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["username"], "patience.wangari")
+        self.assertEqual(response.data["class_teacher_of"], [])
+        teacher = User.objects.get(pk=response.data["id"])
+        self.assertEqual((teacher.role, teacher.email), ("TEACHER", "p@example.com"))
+        login = {key: response.data[key] for key in ("username", "password")}
+        self.assertEqual(APIClient().post("/api/token/", login).status_code, 200)
+
+    def test_gets_classes_without_a_teacher(self):
+        # Grade 6 doesn't take the subject yet
+        response = self.add([self.six], class_teacher_of=self.six.pk)
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["class_teacher_of"], ["Grade 6"])
+        teacher = User.objects.get(pk=response.data["id"])
+        self.assertEqual(teacher.subjects_taught.get().school_class, self.six)
+
+    def test_takes_over_from_someone_who_left(self):
+        lesson = self.lesson(self.five, self.ian)
+        self.ian.is_active = False
+        self.ian.save()
+        response = self.add([self.five], class_teacher_of=self.five.pk)
+        self.assertEqual(response.status_code, 201, response.data)
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.teacher_id, response.data["id"])
+
+    def test_nobody_is_replaced(self):
+        self.lesson(self.five, self.ian)
+        for details, reason in (
+            ({"classes": [self.six, self.five]}, "Ian teaches Mathematics in Grade 5"),
+            ({"class_teacher_of": self.five.pk}, "Ian is the class teacher of Grade 5"),
+        ):
+            with self.subTest(reason=reason):
+                response = self.add(**details)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.data["detail"], reason)
+        self.assertEqual(User.objects.filter(role="TEACHER").count(), 2)
+        self.assertEqual(SubjectClass.objects.count(), 1)
+
+    def test_two_lessons_at_the_same_time_add_nothing(self):
+        self.lesson(self.five, self.ian)
+        self.lesson(self.six, self.ruth)
+        User.objects.filter(role="TEACHER").update(is_active=False)
+        response = self.add([self.five, self.six])
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Monday, One", response.data["detail"])
+        self.assertEqual(User.objects.filter(role="TEACHER").count(), 2)
+
+    def test_wrong_details_are_refused_and_nothing_is_saved(self):
+        tomorrow = (timezone.localdate() + timedelta(days=1)).isoformat()
+        for field, value in {
+            "first_name": "  ",
+            "gender": "OTHER",
+            "email": "not an email",
+            "phone_number": "call me",
+            "date_of_birth": tomorrow,
+            "photo": SimpleUploadedFile("photo.jpg", b"not a photo"),
+            "class_teacher_of": 9999,
+            "teaches": json.dumps([{"subject": self.maths.pk, "school_class": 9999}]),
+        }.items():
+            with self.subTest(field=field):
+                response = self.add(**{field: value})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.data)
+        for teaches in ("not json", "5", "[5]", '{"subject": 1}', '[{"subject": "x"}]'):
+            with self.subTest(teaches=teaches):
+                self.assertEqual(self.add(teaches=teaches).status_code, 400)
+        self.assertEqual(User.objects.filter(role="TEACHER").count(), 2)
+
+    def test_role_cannot_be_sent_in_and_only_admins_can_add(self):
+        teacher = User.objects.get(pk=self.add(role="ADMIN", is_superuser="true").data["id"])
+        self.assertEqual((teacher.role, teacher.is_superuser), ("TEACHER", False))
+        self.client.force_authenticate(teacher)
+        self.assertEqual(self.add().status_code, 403)
+
+
+class AdminSiteTests(TestCase):
+    """The pages must not ask the database once for every name on them."""
+
+    def setUp(self):
+        self.client.force_login(
+            User.objects.create_superuser("root", password="pw", role="ADMIN")
+        )
+        self.add(1)
+
+    def add(self, number):
+        year = AcademicYear.objects.create(
+            year=2026 + number,
+            start_date=date(2026 + number, 1, 1),
+            end_date=date(2026 + number, 12, 31),
+        )
+        term = Term.objects.create(
+            name="TERM_1", academic_year=year, start_date=year.start_date,
+            end_date=date(2026 + number, 4, 1),
+        )
+        teacher = User.objects.create_user(f"teacher{number}", role="TEACHER")
+        student = User.objects.create_user(f"student{number}", role="STUDENT")
+        school_class = SchoolClass.objects.create(name=f"Grade {number}")
+        subject = Subject.objects.create(name=f"Subject {number}", code=f"S{number}")
+        enrollment = Enrollment.objects.create(
+            student=student, school_class=school_class, academic_year=year
+        )
+        Attendance.objects.create(
+            enrollment=enrollment, date=date(2026 + number, 1, 5), status="PRESENT",
+            recorded_by=teacher,
+        )
+        exam = Examination.objects.create(
+            title="Exam", school_class=school_class, term=term, created_by=teacher
+        )
+        paper = ExaminationSubject.objects.create(
+            examination=exam, subject=subject, teacher=teacher
+        )
+        self.mark = ExaminationMark.objects.create(
+            examination_subject=paper, enrollment=enrollment, score=50
+        )
+
+    def queries(self, path):
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(self.client.get(path).status_code, 200)
+        return len(queries)
+
+    def test_more_records_need_no_more_queries(self):
+        lists = ["enrollment", "attendance", "examination", "examinationmark", "lesson", "term"]
+        paths = [f"/admin/academics/{name}/" for name in lists]
+        paths += ["/admin/academics/examinationmark/add/", "/admin/academics/attendance/add/"]
+        for path in paths:
+            self.queries(path)  # Django remembers a few things after the first time
+        before = {path: self.queries(path) for path in paths}
+        for number in range(2, 7):
+            self.add(number)
+        self.assertEqual({path: self.queries(path) for path in paths}, before)

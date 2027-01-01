@@ -1,5 +1,15 @@
 /* The line charts on the exam pages */
 
+.xc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  min-height: 36px;
+  margin-bottom: 8px;
+}
+
 .xc-key {
   display: flex;
   flex-wrap: wrap;

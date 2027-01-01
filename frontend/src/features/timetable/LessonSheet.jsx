@@ -9,6 +9,7 @@ import "./LessonSheet.css";
 // Adds a lesson to an empty box of the timetable, or changes the one in it.
 // busy, busyNext: the teachers with another class in this period and in the next
 // one, { teacherId: "Grade 6" }. nextPeriod: the one a double lesson runs into.
+// teacherOf(subjectId): who teaches that subject in this class, filled in by itself.
 function LessonSheet({
   slot,
   className,
@@ -16,6 +17,7 @@ function LessonSheet({
   classId,
   subjects,
   teachers,
+  teacherOf,
   busy,
   nextPeriod,
   isNextTaken,
@@ -60,6 +62,13 @@ function LessonSheet({
   const change = (set) => (value) => {
     set(value);
     setError("");
+  };
+
+  const chooseSubject = (value) => {
+    setSubjectId(value);
+    setError("");
+    const usual = teacherOf(Number(value));
+    if (usual && value !== subjectId) setTeacherId(String(usual));
   };
 
   const send = async (name, request, done) => {
@@ -139,7 +148,7 @@ function LessonSheet({
                 label="Subject"
                 placeholder="Choose"
                 value={subjectId}
-                onChange={change(setSubjectId)}
+                onChange={chooseSubject}
                 options={subjects.map(({ id, name }) => ({ value: String(id), label: name }))}
               />
             </div>

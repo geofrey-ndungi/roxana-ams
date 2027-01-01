@@ -183,9 +183,9 @@ function WorkspaceBar({ user, showAccount = false }) {
           )}
         </div>
       )}
-      <span className="workspace-academic-year">
-        Academic year {new Date().getFullYear()}
-      </span>
+      {user?.school_year && (
+        <span className="workspace-academic-year">Academic year {user.school_year}</span>
+      )}
       <div className="workspace-controls">
         <div className="workspace-language" aria-label="Current language: English">
           <span>English</span>

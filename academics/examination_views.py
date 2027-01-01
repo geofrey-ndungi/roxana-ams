@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, F, Q
+from django.db.models import Avg, Count, F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -11,8 +11,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import (
+    Attendance,
     Enrollment,
     Examination,
+    ExaminationAbsence,
     ExaminationMark,
     ExaminationSubject,
     Lesson,
@@ -60,8 +62,27 @@ def grade_for_percentage(school_class_name, percentage):
     return bands[-1][1], bands[-1][2]
 
 
+def _levels(school_class_name):
+    return [
+        {"grade": grade, "minimum": minimum, "points": points}
+        for minimum, grade, points in _level_bands(school_class_name)
+    ]
+
+
 def _name(user):
     return user.get_full_name() or user.username
+
+
+def _done(exam_subject, examination):
+    """How many students of the class have a mark or were absent."""
+    in_class = {
+        "enrollment__school_class": examination.school_class_id,
+        "enrollment__academic_year": examination.term.academic_year_id,
+    }
+    return (
+        exam_subject.marks.filter(**in_class).count()
+        + exam_subject.absences.filter(**in_class).count()
+    )
 
 
 def _exam_data(examination, user):
@@ -94,6 +115,7 @@ def _exam_data(examination, user):
                 "max_score": str(item.max_score),
                 "submitted": item.submitted_at is not None,
                 "student_count": item.marks.count(),
+                **({"done": _done(item, examination)} if user.role == "TEACHER" else {}),
             }
             for item in subjects
         ],
@@ -182,7 +204,11 @@ class ExaminationListCreateView(APIView):
             "term__academic_year", "school_class"
         ).prefetch_related("exam_subjects__subject", "exam_subjects__teacher")
 
-        if user.role == "TEACHER":
+        # For the Report cards page: only the class they are the class teacher of
+        for_report_cards = request.query_params.get("report_cards") == "true"
+        if user.role == "TEACHER" and for_report_cards:
+            examinations = examinations.filter(school_class__class_teacher=user)
+        elif user.role == "TEACHER":
             examinations = examinations.filter(
                 Q(exam_subjects__teacher=user)
                 | Q(school_class__class_teacher=user)
@@ -591,6 +617,7 @@ def _roster(exam_subject, request):
         mark.enrollment_id: mark
         for mark in ExaminationMark.objects.filter(examination_subject=exam_subject)
     }
+    absent = set(exam_subject.absences.values_list("enrollment_id", flat=True))
     return [
         {
             "enrollment": enrollment.id,
@@ -606,6 +633,7 @@ def _roster(exam_subject, request):
                 if enrollment.id in saved_marks
                 else ""
             ),
+            "absent": enrollment.id in absent,
         }
         for enrollment in enrollments
     ]
@@ -624,11 +652,14 @@ class ExaminationSubjectMarksView(APIView):
                 "max_score": str(exam_subject.max_score),
                 "submitted": exam_subject.submitted_at is not None,
                 "released": exam_subject.examination.released_at is not None,
+                "levels": _levels(exam_subject.examination.school_class.name),
                 "students": _roster(exam_subject, request),
             }
         )
 
     def put(self, request, pk):
+        """Saves the students in the list, and leaves the others as they are.
+        {"score": ""} takes a mark away, {"absent": true} is for who missed the paper."""
         if request.user.role != "TEACHER":
             return Response({"detail": "Only assigned teachers can enter marks."}, status=403)
         exam_subject = _subject_for_user(request, pk)
@@ -661,31 +692,47 @@ class ExaminationSubjectMarksView(APIView):
                 if not isinstance(row, dict):
                     return Response({"detail": "Each mark needs a student and score."}, status=400)
                 enrollment_id = row.get("enrollment")
+                is_absent = row.get("absent") is True
                 try:
                     enrollment_id = int(enrollment_id)
-                    score = Decimal(str(row.get("score")))
+                    score = (
+                        None
+                        if is_absent or row.get("score") == ""
+                        else Decimal(str(row.get("score")))
+                    )
                 except (TypeError, ValueError, InvalidOperation):
                     return Response({"detail": "Enter a valid numeric mark for each student."}, status=400)
                 if enrollment_id not in valid_enrollments or enrollment_id in seen:
                     return Response({"detail": "A student was duplicated or is not in this class."}, status=400)
-                if not score.is_finite() or score < 0 or score > exam_subject.max_score:
+                if score is not None and (
+                    not score.is_finite() or score < 0 or score > exam_subject.max_score
+                ):
                     return Response(
                         {"detail": f"Marks must be between 0 and {exam_subject.max_score}."},
                         status=400,
                     )
                 seen.add(enrollment_id)
-                validated.append((enrollment_id, score))
+                validated.append((enrollment_id, score, is_absent))
 
-            for enrollment_id, score in validated:
-                ExaminationMark.objects.update_or_create(
-                    examination_subject=exam_subject,
-                    enrollment_id=enrollment_id,
-                    defaults={"score": score},
-                )
+            for enrollment_id, score, is_absent in validated:
+                paper = {
+                    "examination_subject": exam_subject,
+                    "enrollment_id": enrollment_id,
+                }
+                if score is None:
+                    ExaminationMark.objects.filter(**paper).delete()
+                else:
+                    ExaminationMark.objects.update_or_create(**paper, defaults={"score": score})
+                if is_absent:
+                    ExaminationAbsence.objects.get_or_create(**paper)
+                else:
+                    ExaminationAbsence.objects.filter(**paper).delete()
         return Response({"saved": len(validated)})
 
 
 class ExaminationSubjectSubmitView(APIView):
+    """{"allow_missing": true} also submits when some students have no mark."""
+
     def post(self, request, pk):
         if request.user.role != "TEACHER":
             return Response({"detail": "Only the assigned teacher can submit marks."}, status=403)
@@ -708,13 +755,15 @@ class ExaminationSubjectSubmitView(APIView):
                     academic_year=examination.term.academic_year,
                 ).values_list("id", flat=True)
             )
-            submitted = set(
-                ExaminationMark.objects.filter(examination_subject=exam_subject)
-                .values_list("enrollment_id", flat=True)
-            )
+            submitted = expected & {
+                *exam_subject.marks.values_list("enrollment_id", flat=True),
+                *exam_subject.absences.values_list("enrollment_id", flat=True),
+            }
             if not expected:
                 return Response({"detail": "There are no enrolled students in this class."}, status=400)
-            if submitted != expected:
+            if not submitted:
+                return Response({"detail": "Enter a mark first."}, status=400)
+            if submitted != expected and request.data.get("allow_missing") is not True:
                 return Response(
                     {
                         "detail": "Enter a mark for every student before submitting.",
@@ -727,6 +776,51 @@ class ExaminationSubjectSubmitView(APIView):
             exam_subject.submitted_at = timezone.now()
             exam_subject.save(update_fields=["submitted_at"])
         return Response({"submitted": True, "submitted_at": exam_subject.submitted_at})
+
+
+class ExaminationSubjectReopenView(APIView):
+    """Takes submitted marks back to change them, until the results are released."""
+
+    def post(self, request, pk):
+        if request.user.role != "TEACHER":
+            return Response({"detail": "Only the assigned teacher can change marks."}, status=403)
+        exam_subject = _subject_for_user(request, pk)
+        if exam_subject is None:
+            return Response({"detail": "That subject assignment was not found."}, status=404)
+        with transaction.atomic():
+            # The same lock as the release, so it can't happen in between
+            examination = Examination.objects.select_for_update().get(
+                pk=exam_subject.examination_id
+            )
+            if examination.released_at:
+                return Response(
+                    {"detail": "Released marks can no longer be changed."}, status=400
+                )
+            exam_subject.submitted_at = None
+            exam_subject.save(update_fields=["submitted_at"])
+        return Response({"submitted": False})
+
+
+def term_attendance(enrollments, term):
+    """The percentage of the term's marked days each was here. Late counts as here."""
+    days = defaultdict(dict)
+    counts = (
+        Attendance.objects.filter(
+            enrollment__in=enrollments, date__range=(term.start_date, term.end_date)
+        )
+        .order_by()
+        .values_list("enrollment_id", "status")
+        .annotate(Count("id"))
+    )
+    for enrollment_id, status, count in counts:
+        days[enrollment_id][status] = count
+    status = Attendance.Status
+    return {
+        enrollment_id: round(
+            (row.get(status.PRESENT, 0) + row.get(status.LATE, 0)) / sum(row.values()) * 100
+        )
+        for enrollment_id, row in days.items()
+    }
 
 
 def _ranked(values):
@@ -1034,13 +1128,23 @@ class ExaminationResultsView(APIView):
         response = {
             "examination": _exam_data(examination, user),
             "marks": results,
-            "levels": [
-                {"grade": grade, "minimum": minimum, "points": points}
-                for minimum, grade, points in _level_bands(
-                    examination.school_class.name
-                )
-            ],
+            "levels": _levels(examination.school_class.name),
         }
+        if user.role in ("ADMIN", "STUDENT"):
+            # What a report card has besides the marks
+            sat = {row["enrollment"] for row in results}
+            comments = dict(
+                examination.report_comments.filter(enrollment__in=sat).values_list(
+                    "enrollment_id", "text"
+                )
+            )
+            attendance = term_attendance(sat, examination.term)
+            class_teacher = examination.school_class.class_teacher
+            response["class_teacher"] = _name(class_teacher) if class_teacher else ""
+            response["report_cards"] = {
+                pk: {"comment": comments.get(pk, ""), "attendance": attendance.get(pk)}
+                for pk in sat
+            }
         if user.role == "STUDENT":
             response["student_analytics"] = {
                 "history": _student_exam_history(user),

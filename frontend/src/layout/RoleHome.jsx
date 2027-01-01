@@ -4,11 +4,10 @@ import { Navigate, useOutletContext } from "react-router-dom";
 function RoleHome() {
   const { user } = useOutletContext();
 
-  if (user?.role === "ADMIN" || user?.role === "TEACHER") {
+  if (["ADMIN", "TEACHER", "STUDENT"].includes(user?.role)) {
     return <Navigate to="/dashboard" replace />;
   }
-  if (user?.role === "STUDENT") return <Navigate to="/profile" replace />;
-  return <Navigate to="/subjects" replace />;
+  return <Navigate to="/profile" replace />;
 }
 
 export default RoleHome;

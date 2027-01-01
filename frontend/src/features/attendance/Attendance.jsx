@@ -4,6 +4,8 @@ import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import DatePicker from "../../components/DatePicker";
 import Segments from "../../components/Segments";
+import useLeaveQuestion from "../../components/useLeaveQuestion";
+import { lastSchoolDay, stepDay } from "./schoolDay";
 import "./Attendance.css";
 
 const statusOptions = [
@@ -13,17 +15,14 @@ const statusOptions = [
   { value: "ABSENT", label: "Absent", tone: "is-red" },
 ];
 
-// Today as "2026-10-16", using this computer's own date.
-// ("en-CA" is the format that writes dates in that order.)
-const getToday = () => new Date().toLocaleDateString("en-CA");
-
 function Attendance() {
   const [schoolClass, setSchoolClass] = useState(null);
   const [students, setStudents] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
-  const [date, setDate] = useState(getToday);
+  const [date, setDate] = useState(lastSchoolDay);
   const [records, setRecords] = useState({});
+  const [unchanged, setUnchanged] = useState({}); // the records as they were loaded or saved
   const [savedCount, setSavedCount] = useState(0); // how many already saved for this date
   const [loadingDay, setLoadingDay] = useState(false);
   const [dayError, setDayError] = useState("");
@@ -32,47 +31,43 @@ function Attendance() {
   const [saveFailed, setSaveFailed] = useState(false);
   const messageTimer = useRef(null);
 
-  const today = getToday();
+  const hasChanges =
+    !loadingDay &&
+    !dayError &&
+    Object.entries(records).some(([id, { status, reason }]) => {
+      const before = unchanged[id];
+      return (
+        status !== before.status || (status === "EXCUSED" && reason !== before.reason)
+      );
+    });
+  const [question, leave] = useLeaveQuestion(hasChanges);
 
-  // 1. Load the teacher's class and its students (once)
+  const last = lastSchoolDay(); // today, or Friday in the weekend
+
+  // 1. Load the teacher's class (once)
   useEffect(() => {
-    const loadClassAndStudents = async () => {
+    const loadClass = async () => {
       try {
-        const classResponse = await api.get("/school-classes/?mine=true");
-
-        if (classResponse.data.length === 0) {
-          setError("You are not assigned as a class teacher for any class.");
+        const { data } = await api.get("/school-classes/?mine=true");
+        if (data.length > 0) {
+          setSchoolClass(data[0]); // the page opens once its students are here
           return;
         }
-
-        const myClass = classResponse.data[0];
-        setSchoolClass(myClass);
-
-        const enrollmentsResponse = await api.get(
-          `/enrollments/?school_class=${myClass.id}`
-        );
-        setStudents(enrollmentsResponse.data);
-
-        // Everyone starts as Present. The teacher changes the exceptions.
-        const initialRecords = {};
-        enrollmentsResponse.data.forEach((enrollment) => {
-          initialRecords[enrollment.id] = { status: "PRESENT", reason: "" };
-        });
-        setRecords(initialRecords);
+        setError("You are not assigned as a class teacher for any class.");
       } catch (err) {
         setError("Failed to load class data.");
         console.error(err);
-      } finally {
-        setLoaded(true);
       }
+      setLoaded(true);
     };
 
-    loadClassAndStudents();
+    loadClass();
   }, []);
 
-  // 2. Every time the date changes, load what was already saved for that day
+  // 2. Every time the date changes, load the students of that school year and
+  // what was already saved for that day
   useEffect(() => {
-    if (!schoolClass || students.length === 0) return;
+    if (!schoolClass) return undefined;
 
     // If the teacher clicks through dates quickly, an older answer can arrive
     // after a newer one. "cancelled" makes the older answer get ignored.
@@ -83,19 +78,22 @@ function Attendance() {
       setDayError("");
 
       try {
-        const response = await api.get(
-          `/attendance/?date=${date}&school_class=${schoolClass.id}`
-        );
+        const params = { date, school_class: schoolClass.id };
+        const [enrollments, attendance] = await Promise.all([
+          api.get("/enrollments/", { params }),
+          api.get("/attendance/", { params }),
+        ]);
         if (cancelled) return;
 
-        // Start everyone as Present, then lay the saved records on top
+        // Everyone starts as Present, with the saved records on top.
+        // The teacher changes the exceptions.
         const next = {};
-        students.forEach((enrollment) => {
+        enrollments.data.forEach((enrollment) => {
           next[enrollment.id] = { status: "PRESENT", reason: "" };
         });
 
         let found = 0;
-        response.data.forEach((record) => {
+        attendance.data.forEach((record) => {
           if (next[record.enrollment]) {
             next[record.enrollment] = {
               status: record.status,
@@ -105,14 +103,19 @@ function Attendance() {
           }
         });
 
+        setStudents(enrollments.data);
         setRecords(next);
+        setUnchanged(next);
         setSavedCount(found);
       } catch (err) {
         if (cancelled) return;
-        setDayError("Couldn't load the saved attendance for this date.");
+        setDayError("Couldn't load the attendance for this date.");
         console.error(err);
       } finally {
-        if (!cancelled) setLoadingDay(false);
+        if (!cancelled) {
+          setLoadingDay(false);
+          setLoaded(true);
+        }
       }
     };
 
@@ -122,7 +125,7 @@ function Attendance() {
     return () => {
       cancelled = true;
     };
-  }, [date, schoolClass, students]);
+  }, [date, schoolClass]);
 
   const updateRecord = (enrollmentId, field, value) => {
     setRecords((prev) => ({
@@ -164,6 +167,7 @@ function Attendance() {
         }),
       });
 
+      setUnchanged(records);
       setSavedCount(students.length);
       showMessage("Attendance saved", false);
     } catch (err) {
@@ -174,14 +178,6 @@ function Attendance() {
     } finally {
       setSaving(false);
     }
-  };
-
-  // Moves the date by a number of days. The UTC methods keep the result
-  // the same whatever time zone this computer is set to.
-  const changeDateBy = (days) => {
-    const current = new Date(date);
-    current.setUTCDate(current.getUTCDate() + days);
-    setDate(current.toISOString().split("T")[0]);
   };
 
   // "2026-10-16" becomes "Fri 16 Oct 2026"
@@ -215,14 +211,14 @@ function Attendance() {
     );
   }
 
-  if (error || students.length === 0) {
+  if (error) {
     return (
       <div className="ui-page">
         <header className="ui-header">
           <h1 className="ui-title">Attendance</h1>
         </header>
-        <div className="ui-message" role={error ? "alert" : undefined}>
-          <h2>{error || "No students are enrolled in this class yet"}</h2>
+        <div className="ui-message" role="alert">
+          <h2>{error}</h2>
         </div>
       </div>
     );
@@ -234,7 +230,8 @@ function Attendance() {
         <div>
           <h1 className="ui-title">Attendance</h1>
           <p className="ui-sub">
-            {schoolClass.name}, {students.length} students
+            {schoolClass.name}, {students.length}{" "}
+            {students.length === 1 ? "student" : "students"}
           </p>
         </div>
 
@@ -242,16 +239,17 @@ function Attendance() {
           <button
             type="button"
             className="ui-icon-button"
-            onClick={() => changeDateBy(-1)}
-            aria-label="Previous day"
+            onClick={() => leave(() => setDate(stepDay(date, -1)))}
+            aria-label="Previous school day"
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
           <DatePicker
+            weekdaysOnly
             value={date}
-            max={today}
-            today={today}
-            onChange={setDate}
+            max={last}
+            today={last}
+            onChange={(day) => leave(() => setDate(day))}
             label={`${prettyDate}. Choose another day`}
           >
             {prettyDate}
@@ -260,9 +258,9 @@ function Attendance() {
           <button
             type="button"
             className="ui-icon-button"
-            disabled={date >= today}
-            onClick={() => changeDateBy(1)}
-            aria-label="Next day"
+            disabled={date >= last}
+            onClick={() => leave(() => setDate(stepDay(date, 1)))}
+            aria-label="Next school day"
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>
@@ -275,61 +273,72 @@ function Attendance() {
         </p>
       )}
 
-      <section className="ui-card has-rows" aria-label="Class register">
-        <ul className={`ui-list at-rows ${loadingDay ? "is-loading" : ""}`}>
-          {students.map((enrollment) => {
-            const record = records[enrollment.id] || { status: "PRESENT", reason: "" };
+      {students.length === 0 ? (
+        !dayError && (
+          <div className="ui-message">
+            <h2>No students are enrolled in this class yet</h2>
+          </div>
+        )
+      ) : (
+        <>
+          <section className="ui-card has-rows" aria-label="Class register">
+            <ul className={`ui-list at-rows ${loadingDay ? "is-loading" : ""}`}>
+              {students.map((enrollment) => {
+                const record = records[enrollment.id] || { status: "PRESENT", reason: "" };
 
-            return (
-              <li key={enrollment.id}>
-                <Avatar name={enrollment.student_name} photo={enrollment.photo} />
-                <div className="ui-list-line">
-                  <span className="at-name">{enrollment.student_name}</span>
-                  {/* The school wants a reason for excused absences */}
-                  {record.status === "EXCUSED" && (
-                    <input
-                      type="text"
-                      className="ui-field is-small at-reason"
-                      placeholder="Reason"
-                      aria-label={`Reason ${enrollment.student_name} is excused`}
-                      maxLength={255}
-                      value={record.reason}
-                      onChange={(e) =>
-                        updateRecord(enrollment.id, "reason", e.target.value)
-                      }
-                    />
-                  )}
-                  <Segments
-                    label={`Attendance for ${enrollment.student_name}`}
-                    options={statusOptions}
-                    value={record.status}
-                    onChange={(status) => updateRecord(enrollment.id, "status", status)}
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                return (
+                  <li key={enrollment.id}>
+                    <Avatar name={enrollment.student_name} photo={enrollment.photo} />
+                    <div className="ui-list-line">
+                      <span className="at-name">{enrollment.student_name}</span>
+                      {/* The school wants a reason for excused absences */}
+                      {record.status === "EXCUSED" && (
+                        <input
+                          type="text"
+                          className="ui-field is-small at-reason"
+                          placeholder="Reason"
+                          aria-label={`Reason ${enrollment.student_name} is excused`}
+                          maxLength={255}
+                          value={record.reason}
+                          onChange={(e) =>
+                            updateRecord(enrollment.id, "reason", e.target.value)
+                          }
+                        />
+                      )}
+                      <Segments
+                        label={`Attendance for ${enrollment.student_name}`}
+                        options={statusOptions}
+                        value={record.status}
+                        onChange={(status) => updateRecord(enrollment.id, "status", status)}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
-      <div className="at-bar">
-        <p role="status">
-          {saveMessage ? (
-            <span className={saveFailed ? "ui-error" : "at-saved"}>{saveMessage}</span>
-          ) : (
-            summary
-          )}
-        </p>
-        <button
-          type="button"
-          className="ui-button is-primary"
-          onClick={handleSave}
-          disabled={saving || loadingDay}
-          aria-busy={saving}
-        >
-          {saving ? "Saving…" : savedCount > 0 ? "Update" : "Save"}
-        </button>
-      </div>
+          <div className="at-bar">
+            <p role="status">
+              {saveMessage ? (
+                <span className={saveFailed ? "ui-error" : "at-saved"}>{saveMessage}</span>
+              ) : (
+                summary
+              )}
+            </p>
+            <button
+              type="button"
+              className="ui-button is-primary"
+              onClick={handleSave}
+              disabled={saving || loadingDay || Boolean(dayError)}
+              aria-busy={saving}
+            >
+              {saving ? "Saving…" : savedCount > 0 ? "Update" : "Save"}
+            </button>
+          </div>
+        </>
+      )}
+      {question}
     </div>
   );
 }

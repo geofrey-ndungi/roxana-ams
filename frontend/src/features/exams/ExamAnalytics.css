@@ -112,6 +112,11 @@
   border-left: 1px solid var(--line);
 }
 
+/* Alone with one learning area, in line with what is below it */
+.ex-row > .ex-top:first-child {
+  padding: 0 8px;
+}
+
 /* The average in each learning area */
 
 .ex-chart .xc-scroll {
@@ -338,6 +343,10 @@
 @media (max-width: 1100px) {
   .ex-row {
     display: block;
+  }
+
+  .ex-row > .ex-top:first-child {
+    padding: 0;
   }
 
   .ex-row > .ex-top:not(:first-child) {
@@ -567,6 +576,7 @@
   /* Paper is white, also when the screen is dark. */
   :root:has(.xa-page),
   :root[data-theme="dark"]:has(.xa-page) {
+    color-scheme: light;
     --page: #ffffff;
     --card: #ffffff;
     --ink: #1d1d1f;
@@ -577,6 +587,8 @@
     --accent-ink: #9e5221;
     --danger: #b3202c;
     --success: #17703f;
+    --blue: #0066cc;
+    --waiting: #a34700;
     --chart-soft: #a6a6b0;
     --chart-class: #6e6e76;
   }
