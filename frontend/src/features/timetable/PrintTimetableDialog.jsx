@@ -5,10 +5,9 @@ import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
 import Segments from "../../components/Segments";
 import Switch from "../../components/Switch";
+import { readPreference, savePreference } from "../../utils/preferences";
 import SheetPreview from "./SheetPreview";
 import "./PrintTimetableDialog.css";
-
-const STORAGE_KEY = "timetable-print-options";
 
 const DEFAULT_OPTIONS = {
   schoolName: "Roxana School",
@@ -50,7 +49,7 @@ const COLOURS = [
 // The choices from last time are remembered on this computer
 const loadOptions = () => {
   try {
-    return { ...DEFAULT_OPTIONS, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) };
+    return { ...DEFAULT_OPTIONS, ...JSON.parse(readPreference("printing")) };
   } catch {
     return DEFAULT_OPTIONS;
   }
@@ -193,7 +192,7 @@ function PrintTimetableDialog({
 
     try {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(options));
+        savePreference("printing", JSON.stringify(options));
       } catch {
         // Remembering the choices is a bonus, so a failure here is fine
       }

@@ -21,6 +21,7 @@ from .school_year import (
 )
 from .subject_teachers import SubjectError, classes_of, marks_to_enter
 from .timetable_copy import CopyError, copy_lessons, list_sources
+from .transcripts import release_of
 from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -754,6 +755,8 @@ class MyProfileView(APIView):
                 request.user.classes_taught.values_list("name", flat=True)
             )
             data["teaches"] = classes_of(request.user)
+        if request.user.role == "STUDENT":
+            data["transcript"] = release_of(request.user)
         return Response(data)
 
 
@@ -797,6 +800,7 @@ class AdminStudentProfileView(APIView):
                 "last_name": student.last_name,
                 "phone_number": student.phone_number,
                 "gender_code": student.gender,
+                "transcript": release_of(student),
                 # False for someone who hasn't been enrolled this year yet
                 "is_current_class": bool(year) and data["academic_year"] == year.year,
                 "is_past_class": bool(year and data["academic_year"])

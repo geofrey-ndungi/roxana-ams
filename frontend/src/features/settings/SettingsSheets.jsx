@@ -111,7 +111,6 @@ export function SessionsSheet({ devices, problem, onRetry, onChange, onClose }) 
   );
 }
 
-// Only the layout for now: the choice isn't saved anywhere yet.
 export function CookiesSheet({ keepsPreferences, onChange, onClose }) {
   return (
     <DoneSheet title="Cookies and storage" onClose={onClose}>
@@ -129,7 +128,7 @@ export function CookiesSheet({ keepsPreferences, onChange, onClose }) {
           <span className="set-cell">
             <span className="set-label">
               Preferences
-              <small>Remembers your theme and language</small>
+              <small>Remembers your theme and menu</small>
             </span>
             <Switch
               label="Preferences"

@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import Avatar from "../components/Avatar";
+import { readPreference, savePreference } from "../utils/preferences";
 import logo from "../assets/logo.png";
 import "./Sidebar.css";
 
@@ -35,7 +36,6 @@ const accountGroups = [
   [{ label: "Log out", Icon: LogOut, isLogout: true }],
 ];
 
-const COLLAPSED_KEY = "roxana-sidebar-collapsed";
 const TOOLTIP_DELAY = 250;
 // Pixels the mouse has to travel to count as moved, and not just shaken
 const MOVED = 12;
@@ -51,7 +51,7 @@ function Sidebar({
   onLogout,
 }) {
   const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem(COLLAPSED_KEY) === "true",
+    () => readPreference("sidebar") === "true",
   );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -69,7 +69,7 @@ function Sidebar({
   const menuButtonRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(COLLAPSED_KEY, String(collapsed));
+    savePreference("sidebar", String(collapsed));
   }, [collapsed]);
 
   useEffect(() => () => clearTimeout(tooltipTimer.current), []);

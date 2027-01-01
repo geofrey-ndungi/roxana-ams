@@ -21,10 +21,11 @@
 - [ ] Use HTTPS
 - [ ] Turn off `DEBUG` in `config/settings.py` and fill in `ALLOWED_HOSTS`
 - [ ] If the server runs several processes, set up a shared cache. The limits on wrong password guesses need it. Behind a proxy, also pass on the real address of each visitor, or everyone counts as one
+- [ ] Delete the demo accounts, or change their passwords. The demo students share one that is written in the code
 
 ## Later
 - [x] Active sessions: show the real devices
-- [ ] Settings: save the preferences, academic transcript PDF
+- [x] Settings: save the preferences, academic transcript PDF
 - [ ] Write the text for Help center, Privacy policy and Terms of service
 - [x] "Page not found" screen
 - [ ] Build the Help page (the "Help" link on the sign in page opens "Page not found" until then)

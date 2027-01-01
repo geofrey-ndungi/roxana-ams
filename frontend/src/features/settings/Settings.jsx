@@ -11,8 +11,14 @@ import {
 } from "lucide-react";
 import api from "../../api/axios";
 import { version } from "../../../package.json";
+import {
+  keepsPreferences as savedChoice,
+  savePreference,
+  setKeepsPreferences as saveChoice,
+} from "../../utils/preferences";
 import { plural } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
+import { downloadTranscript } from "../exams/downloadTranscript";
 import { CookiesSheet, SessionsSheet } from "./SettingsSheets";
 import ThemePicker from "./ThemePicker";
 import "./Settings.css";
@@ -72,15 +78,61 @@ function Group({ title, children }) {
   );
 }
 
+// For a student. The office allows it when they move to another school.
+function TranscriptRow() {
+  const [student, setStudent] = useState(null);
+  const [state, setState] = useState(""); // "", "busy" or "failed"
+
+  useEffect(() => {
+    let isCurrent = true;
+    api
+      .get("/profile/me/")
+      .then(({ data }) => isCurrent && setStudent(data))
+      .catch(() => {}); // it stays closed
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const download = async () => {
+    if (state === "busy") return;
+    setState("busy");
+    try {
+      await downloadTranscript(student.id);
+      setState("");
+    } catch (error) {
+      // It was stopped after this page opened
+      if (error.response?.status === 403) setStudent({ ...student, transcript: null });
+      setState("failed");
+    }
+  };
+
+  let value = "Ask the school office";
+  if (!student) value = "";
+  else if (student.transcript)
+    value = { "": "PDF", busy: "Preparing", failed: "Try again" }[state];
+
+  return (
+    <Row
+      label={student?.transcript ? "Download transcript" : "Academic transcript"}
+      Icon={ArrowDownToLine}
+      tone="is-green"
+      value={value && <span role="status">{value}</span>}
+      isPlain
+      onOpen={student?.transcript ? download : undefined}
+    />
+  );
+}
+
 function Settings() {
-  const { theme, onThemeChange, onChangePassword, onLogout } = useOutletContext();
+  const { user, theme, onThemeChange, onChangePassword, onLogout } = useOutletContext();
   // Which sheet is open: "sessions", "cookies" or null
   const [sheet, setSheet] = useState(null);
   const [devices, setDevices] = useState(null);
   const [problem, setProblem] = useState(false);
   // Goes up to ask the server for the devices again
   const [asked, setAsked] = useState(0);
-  const [keepsPreferences, setKeepsPreferences] = useState(true);
+  const [keepsPreferences, setKeepsPreferences] = useState(savedChoice);
   const closeSheet = () => setSheet(null);
 
   useEffect(() => {
@@ -134,13 +186,7 @@ function Settings() {
         </Group>
 
         <Group title="Privacy and data">
-          <Row
-            label="Download academic transcript"
-            Icon={ArrowDownToLine}
-            tone="is-green"
-            value="PDF"
-            isPlain
-          />
+          {user?.role === "STUDENT" && <TranscriptRow />}
           <Row
             label="Cookie and storage preferences"
             Icon={Settings2}
@@ -173,7 +219,11 @@ function Settings() {
       {sheet === "cookies" && (
         <CookiesSheet
           keepsPreferences={keepsPreferences}
-          onChange={setKeepsPreferences}
+          onChange={(keeps) => {
+            saveChoice(keeps);
+            savePreference("theme", theme);
+            setKeepsPreferences(keeps);
+          }}
           onClose={closeSheet}
         />
       )}
