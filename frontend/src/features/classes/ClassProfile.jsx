@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronsUpDown, Share } from "lucide-react";
-import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import LoadProblem from "../../components/LoadProblem";
@@ -132,7 +139,10 @@ function ClassProfile() {
   const [genderFilter, setGenderFilter] = useState("all");
   const [order, setOrder] = useState("none");
   const [showAll, setShowAll] = useState(false);
-  const [editing, setEditing] = useState(false);
+  // "Add class teacher" on the school overview opens the form right away
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState(location.state?.edit === true);
 
   // Loads the same three lists as the Classes page, then picks this class.
   useEffect(() => {
@@ -277,6 +287,12 @@ function ClassProfile() {
     ]);
   };
 
+  const closeEdit = () => {
+    setEditing(false);
+    // So it doesn't open again when the page is reloaded
+    if (location.state?.edit) navigate(location.pathname, { replace: true });
+  };
+
   const handleSaved = (saved) => {
     // Students are matched to their class by its name, so rename it there too
     setStudents((current) =>
@@ -289,7 +305,7 @@ function ClassProfile() {
     setClasses((current) =>
       current.map((item) => (item.id === saved.id ? { ...item, ...saved } : item)),
     );
-    setEditing(false);
+    closeEdit();
   };
 
   return (
@@ -413,7 +429,7 @@ function ClassProfile() {
           classes={classes}
           teachers={teachers}
           onSaved={handleSaved}
-          onClose={() => setEditing(false)}
+          onClose={closeEdit}
         />
       )}
     </div>
