@@ -1,5 +1,6 @@
 import { Pin } from "lucide-react";
 import { Link } from "react-router-dom";
+import RateBar from "../../components/RateBar";
 import { formatWeekdayShort } from "../../utils/format";
 import { formatSent, lineOf, toWhom } from "../announcements/announcement";
 import { STATUSES, percent } from "./attendance";
@@ -54,15 +55,13 @@ export function LastDays({ days, today, isTodayDone }) {
       <h2>{shown.length > 1 ? `Last ${shown.length} school days` : "Last school days"}</h2>
       {shown.length ? (
         <ul className="ov-days">
-          {shown.map(({ date, rate }) => (
+          {shown.map(({ date, rate }, index) => (
             <li key={date}>
-              <span className="ov-bar">
-                <b>{percent(rate)}</b>
-                <span
-                  className={date === today && !isTodayDone ? "is-open" : undefined}
-                  style={{ height: `${rate}px` }}
-                />
-              </span>
+              <RateBar
+                rate={rate}
+                index={index}
+                tone={date === today && !isTodayDone ? "medium" : "strong"}
+              />
               {date === today
                 ? "Today"
                 : `${formatWeekdayShort(date)} ${Number(date.slice(-2))}`}
