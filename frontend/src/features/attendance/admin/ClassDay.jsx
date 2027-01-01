@@ -1,12 +1,11 @@
 import { Check, ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import api from "../../../api/axios";
-import AlertDialog from "../../../components/AlertDialog";
 import Avatar from "../../../components/Avatar";
 import LoadProblem from "../../../components/LoadProblem";
 import Segments from "../../../components/Segments";
 import Toast from "../../../components/Toast";
+import useLeaveQuestion from "../../../components/useLeaveQuestion";
 import { STATUSES, countStatuses } from "../../dashboard/attendance";
 import { formatDate } from "../../../utils/format";
 import DayPicker from "./DayPicker";
@@ -33,50 +32,6 @@ const formatMarked = (iso, day) => {
 const joinNames = (names) =>
   names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
 
-// Asks before the page is left with changes that aren't saved. Returns the question
-// to show, or null, and a function for everything here that leaves.
-function useLeaveQuestion(hasChanges) {
-  const navigate = useNavigate();
-  const [next, setNext] = useState(null);
-
-  useEffect(() => {
-    if (!hasChanges) return undefined;
-    const warn = (event) => event.preventDefault();
-    // Links elsewhere, such as the sidebar
-    const catchLink = (event) => {
-      const link = event.target.closest?.("a[href]");
-      const isNewTab = event.ctrlKey || event.metaKey || event.shiftKey || link?.target;
-      if (!link || isNewTab || link.origin !== window.location.origin) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setNext(() => () => navigate(link.pathname + link.search));
-    };
-    window.addEventListener("beforeunload", warn);
-    document.addEventListener("click", catchLink, true);
-    return () => {
-      window.removeEventListener("beforeunload", warn);
-      document.removeEventListener("click", catchLink, true);
-    };
-  }, [hasChanges, navigate]);
-
-  const question = next && (
-    <AlertDialog
-      title="Leave without saving?"
-      left={{ label: "Stay", onClick: () => setNext(null) }}
-      right={{
-        label: "Leave",
-        isDanger: true,
-        onClick: () => {
-          setNext(null);
-          next();
-        },
-      }}
-      onClose={() => setNext(null)}
-    />
-  );
-  return [question, (go) => (hasChanges ? setNext(() => go) : go())];
-}
-
 // name: known already when it was opened from the list
 function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
   const { data, problem, isLoading, change, loadAgain } = useDay(
@@ -92,7 +47,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
 
   const marks = draft.day === day ? draft.marks : NO_CHANGES;
   const hasChanges = Object.keys(marks).length > 0;
-  const [question, leave] = useLeaveQuestion(hasChanges);
+  const [question] = useLeaveQuestion(hasChanges);
 
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true, focusVisible: false });
@@ -261,7 +216,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
     <>
       <header className="aa-head">
         <div>
-          <button type="button" className="ui-link aa-back" onClick={() => leave(onBack)}>
+          <button type="button" className="ui-link aa-back" onClick={onBack}>
             <ChevronLeft size={18} aria-hidden="true" />
             Attendance
           </button>
@@ -271,7 +226,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
           <p className="ui-soft">{by || "\u00a0"}</p>
         </div>
         <div>
-          <DayPicker day={day} last={last} onChange={(next) => leave(() => onDay(next))} />
+          <DayPicker day={day} last={last} onChange={onDay} />
           <button
             type="button"
             className={`ui-button is-small is-primary aa-save ${isSaved ? "is-saved" : ""}`}

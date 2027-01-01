@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../../api/axios";
 import { downloadCsv, formatDayFull } from "../../../utils/format";
+import useLeaveQuestion from "../../../components/useLeaveQuestion";
 import { isWeekend } from "../../attendance/schoolDay";
 import { AttendanceToday, LastDays, News, OverviewSkeleton } from "../Overview";
 import { STATUSES, countStatuses, rateOf } from "../attendance";
@@ -33,6 +34,12 @@ function ClassDashboard({ data, onStudentsChange }) {
 
   const isEditing = changes !== null;
   const hasSchool = !isWeekend(today);
+  const [question] = useLeaveQuestion(
+    students.some(({ enrollment_id: id, status }) => {
+      const change = changes?.[id];
+      return change && (change.status !== status || change.reason);
+    }),
+  );
   // While editing, the numbers and the lists already show the new choices.
   // Anyone still unmarked counts as present, as on the attendance page.
   const shown = isEditing
@@ -178,6 +185,7 @@ function ClassDashboard({ data, onStudentsChange }) {
         <FollowUp students={shown} today={today} />
         <LessonsToday />
       </aside>
+      {question}
     </div>
   );
 }

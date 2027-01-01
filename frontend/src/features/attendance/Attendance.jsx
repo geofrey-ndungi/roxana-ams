@@ -4,6 +4,7 @@ import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import DatePicker from "../../components/DatePicker";
 import Segments from "../../components/Segments";
+import useLeaveQuestion from "../../components/useLeaveQuestion";
 import { lastSchoolDay, stepDay } from "./schoolDay";
 import "./Attendance.css";
 
@@ -21,6 +22,7 @@ function Attendance() {
   const [error, setError] = useState("");
   const [date, setDate] = useState(lastSchoolDay);
   const [records, setRecords] = useState({});
+  const [unchanged, setUnchanged] = useState({}); // the records as they were loaded or saved
   const [savedCount, setSavedCount] = useState(0); // how many already saved for this date
   const [loadingDay, setLoadingDay] = useState(false);
   const [dayError, setDayError] = useState("");
@@ -28,6 +30,17 @@ function Attendance() {
   const [saveMessage, setSaveMessage] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
   const messageTimer = useRef(null);
+
+  const hasChanges =
+    !loadingDay &&
+    !dayError &&
+    Object.entries(records).some(([id, { status, reason }]) => {
+      const before = unchanged[id];
+      return (
+        status !== before.status || (status === "EXCUSED" && reason !== before.reason)
+      );
+    });
+  const [question, leave] = useLeaveQuestion(hasChanges);
 
   const last = lastSchoolDay(); // today, or Friday in the weekend
 
@@ -92,6 +105,7 @@ function Attendance() {
 
         setStudents(enrollments.data);
         setRecords(next);
+        setUnchanged(next);
         setSavedCount(found);
       } catch (err) {
         if (cancelled) return;
@@ -153,6 +167,7 @@ function Attendance() {
         }),
       });
 
+      setUnchanged(records);
       setSavedCount(students.length);
       showMessage("Attendance saved", false);
     } catch (err) {
@@ -224,7 +239,7 @@ function Attendance() {
           <button
             type="button"
             className="ui-icon-button"
-            onClick={() => setDate(stepDay(date, -1))}
+            onClick={() => leave(() => setDate(stepDay(date, -1)))}
             aria-label="Previous school day"
           >
             <ChevronLeft size={20} aria-hidden="true" />
@@ -234,7 +249,7 @@ function Attendance() {
             value={date}
             max={last}
             today={last}
-            onChange={setDate}
+            onChange={(day) => leave(() => setDate(day))}
             label={`${prettyDate}. Choose another day`}
           >
             {prettyDate}
@@ -244,7 +259,7 @@ function Attendance() {
             type="button"
             className="ui-icon-button"
             disabled={date >= last}
-            onClick={() => setDate(stepDay(date, 1))}
+            onClick={() => leave(() => setDate(stepDay(date, 1)))}
             aria-label="Next school day"
           >
             <ChevronRight size={20} aria-hidden="true" />
@@ -323,6 +338,7 @@ function Attendance() {
           </div>
         </>
       )}
+      {question}
     </div>
   );
 }
