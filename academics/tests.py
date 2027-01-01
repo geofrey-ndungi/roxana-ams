@@ -2165,12 +2165,41 @@ class AnnouncementTests(TestCase):
         now = self.as_user(self.boss).get(f"/api/announcements/{sent['id']}/").data
         self.assertEqual((now["read"], now["of"]), (1, 1))
 
-    def test_someone_who_joins_later_sees_it_but_not_as_new(self):
-        sent = self.send(self.boss, "STUDENTS")
+    def test_who_joins_later_sees_only_the_old_ones_that_still_matter(self):
+        User.objects.update(date_joined=timezone.now() - timedelta(days=30))
+        today = timezone.localdate()
+        plain = self.send(self.boss, title="Plain", file=self.pdf())
+        self.send(self.boss, title="Pinned")
+        self.send(self.boss, title="Lasts", until=today)
+        self.send(self.boss, title="Ended")
+        self.send(self.teacher, "CLASSES", classes=[self.five.pk], title="Class")
         Announcement.objects.update(created_at=timezone.now() - timedelta(days=9))
-        late = self.student("late", self.five, self.year)
-        self.assertEqual(self.titles(late), [sent["title"]])
-        self.assertEqual(self.unread(late)["count"], 0)
+        Announcement.objects.filter(title="Pinned").update(pinned=True)
+        Announcement.objects.filter(title="Ended").update(
+            pinned=True, until=today - timedelta(days=1)
+        )
+        late_teacher = self.person("late-teacher", "TEACHER")
+        late_student = self.student("late-student", self.five, self.year)
+        for user in [late_teacher, late_student]:
+            self.assertEqual(set(self.titles(user)), {"Pinned", "Lasts"})
+            self.assertEqual(self.unread(user)["count"], 0)
+            # Not with its address either
+            path = f"/api/announcements/{plain['id']}/"
+            self.assertEqual(self.as_user(user).get(path).status_code, 404)
+            self.assertEqual(self.as_user(user).get(f"{path}file/").status_code, 404)
+        self.other.refresh_from_db()
+        self.assertIn("Plain", self.titles(self.other))
+
+        # "Read by 0 of": 5 people were here before, 2 came later
+        items = self.as_user(self.boss).get("/api/announcements/").data["items"]
+        self.assertEqual(
+            {item["title"]: item["of"] for item in items},
+            {"Plain": 5, "Pinned": 7, "Lasts": 7, "Ended": 5, "Class": 1},
+        )
+
+        self.send(self.boss, title="After")
+        self.assertEqual(self.unread(late_teacher)["count"], 1)
+        self.assertIn("After", self.titles(late_student))
 
     def test_after_its_last_day_only_the_sender_still_sees_it(self):
         sent = self.send(self.teacher, "CLASSES", classes=[self.five.pk])

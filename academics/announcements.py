@@ -31,8 +31,14 @@ def _not_ended():
 
 
 def sent_to(user):
-    """What this person receives, without what has ended."""
-    announcements = Announcement.objects.filter(_not_ended())
+    """What this person receives, without what has ended.
+
+    From before they joined, only what still matters: it is pinned or has a last day.
+    """
+    announcements = Announcement.objects.filter(
+        _not_ended(),
+        Q(created_at__gte=user.date_joined) | Q(pinned=True) | Q(until__isnull=False),
+    )
     if user.role == "TEACHER":
         return announcements.filter(audience__in=[Audience.EVERYONE, Audience.TEACHERS])
     if user.role == "STUDENT":
@@ -86,7 +92,7 @@ def matching(announcements, words):
 
 
 def unread_by(user):
-    """Someone who joins later doesn't start with a pile of old ones."""
+    """What was sent before someone joined is never new to them."""
     return (
         sent_to(user)
         .filter(created_at__gte=user.date_joined)
@@ -127,13 +133,34 @@ class Readers:
             if years
             else []
         )
+        self.joined = dict(
+            User.objects.filter(role__in=["TEACHER", "STUDENT"], is_active=True).values_list(
+                "pk", "date_joined"
+            )
+        )
         self.reads = {}
         for announcement_id, user_id in AnnouncementRead.objects.filter(
             announcement__in=[a.pk for a in announcements]
         ).values_list("announcement_id", "user_id"):
             self.reads.setdefault(announcement_id, set()).add(user_id)
 
+    def _receives(self, user_id, announcement):
+        """The same rule as sent_to, for who joined after it was sent."""
+        joined = self.joined[user_id]
+        if joined <= announcement.created_at:
+            return True
+        if announcement.until:
+            return timezone.localdate(joined) <= announcement.until
+        return announcement.pinned
+
     def _people(self, announcement):
+        return {
+            user_id
+            for user_id in self._audience(announcement)
+            if self._receives(user_id, announcement)
+        }
+
+    def _audience(self, announcement):
         people = set()
         if announcement.audience in (Audience.EVERYONE, Audience.TEACHERS):
             people |= self.teachers
