@@ -2276,3 +2276,175 @@ class AdminAttendanceTests(TestCase):
                 )
                 record.refresh_from_db()
                 self.assertEqual(record.reason, expected)
+
+
+class StudentDashboardTests(TestCase):
+    """5 October 2026 is a Monday. Grade 5 in 2026, then Grade 6 in 2027."""
+
+    def setUp(self):
+        self.student = User.objects.create_user("amos", password="pw", role="STUDENT")
+        self.mate = User.objects.create_user("mate", password="pw", role="STUDENT")
+        self.teacher = User.objects.create_user(
+            "ruth", password="pw", role="TEACHER", first_name="Ruth", last_name="Naliaka"
+        )
+        self.grade5 = SchoolClass.objects.create(name="Grade 5")
+        self.grade6 = SchoolClass.objects.create(name="Grade 6")
+        self.terms = {}
+        self.enrollments = {}
+        for number, terms in {
+            2026: [("TERM_2", date(2026, 5, 4), date(2026, 7, 31)),
+                   ("TERM_3", date(2026, 8, 31), date(2026, 10, 23))],
+            2027: [("TERM_1", date(2027, 1, 4), date(2027, 4, 2))],
+        }.items():
+            year = AcademicYear.objects.create(
+                year=number, start_date=terms[0][1], end_date=terms[-1][2]
+            )
+            for name, start, end in terms:
+                self.terms[number, name] = Term.objects.create(
+                    academic_year=year, name=name, start_date=start, end_date=end
+                )
+            self.enrollments[number] = Enrollment.objects.create(
+                student=self.student, academic_year=year,
+                school_class=self.grade5 if number == 2026 else self.grade6,
+            )
+        self.periods = [
+            Period.objects.create(
+                name=name, start_time=start, end_time=end, is_lesson=name != "Break"
+            )
+            for name, start, end in [
+                ("Period 1", time(8, 20), time(8, 55)),
+                ("Period 2", time(8, 55), time(9, 30)),
+                ("Break", time(9, 30), time(10, 0)),
+                ("Period 3", time(10, 0), time(10, 35)),
+            ]
+        ]
+        self.math = Subject.objects.create(name="Mathematics")
+        self.cre = Subject.objects.create(name="CRE")
+        self.client = APIClient()
+        self.client.force_authenticate(self.student)
+
+    def lesson(self, day, period, subject=None, term=(2026, "TERM_3"), **fields):
+        return Lesson.objects.create(
+            term=self.terms[term], day=day, period=self.periods[period],
+            school_class=self.grade5 if term[0] == 2026 else self.grade6,
+            subject=subject or self.math, teacher=self.teacher, **fields,
+        )
+
+    def exam(self, title, term, marks, released=True, enrollment=None):
+        exam = Examination.objects.create(
+            title=title, term=self.terms[term], school_class=self.grade5,
+            released_at=timezone.now() if released else None,
+            created_by=self.teacher,
+        )
+        for subject, score in marks.items():
+            paper = ExaminationSubject.objects.create(
+                examination=exam, subject=subject, teacher=self.teacher, max_score=50
+            )
+            ExaminationMark.objects.create(
+                examination_subject=paper, score=score,
+                enrollment=enrollment or self.enrollments[2026],
+            )
+
+    def get(self, *day):
+        with patch("django.utils.timezone.localdate", return_value=date(*day)):
+            response = self.client.get("/api/student/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def days(self, *day):
+        return [item["date"] for item in self.get(*day)["days"]]
+
+    def test_only_for_students(self):
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.get("/api/student/dashboard/").status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get("/api/student/dashboard/").status_code, 401)
+
+    def test_nothing_yet(self):
+        self.assertEqual(
+            self.get(2026, 10, 5), {"days": [], "results": None, "attendance": None}
+        )
+
+    def test_lessons_in_order_with_their_times(self):
+        self.lesson(1, 3, self.cre)
+        self.lesson(1, 0, is_double=True)
+        lessons = self.get(2026, 10, 5)["days"][0]["lessons"]
+        self.assertEqual(
+            [(item["subject"], item["start"], item["end"]) for item in lessons],
+            [("Mathematics", "08:20", "09:30"), ("CRE", "10:00", "10:35")],
+        )
+        self.assertEqual(lessons[0]["teacher"], "Ruth Naliaka")
+
+    def test_double_lesson_stops_at_a_break(self):
+        self.lesson(1, 1, is_double=True)
+        self.assertEqual(self.get(2026, 10, 5)["days"][0]["lessons"][0]["end"], "09:30")
+
+    def test_today_and_the_next_day_with_lessons(self):
+        self.lesson(1, 0)
+        self.lesson(4, 0)
+        self.assertEqual(self.days(2026, 10, 5), ["2026-10-05", "2026-10-08"])
+        self.assertEqual(self.days(2026, 10, 6), ["2026-10-08"])
+        self.assertEqual(self.days(2026, 10, 8), ["2026-10-08", "2026-10-12"])
+        self.assertEqual(self.days(2026, 10, 10), ["2026-10-12"])
+
+    def test_same_weekday_next_week(self):
+        self.lesson(1, 0)
+        self.assertEqual(self.days(2026, 10, 5), ["2026-10-05", "2026-10-12"])
+
+    def test_after_the_last_day_comes_the_next_terms_class(self):
+        self.lesson(5, 0)
+        self.lesson(1, 0, self.cre, term=(2027, "TERM_1"))
+        self.assertEqual(self.days(2026, 10, 23), ["2026-10-23", "2027-01-04"])
+        days = self.get(2027, 1, 1)["days"]
+        self.assertEqual([day["date"] for day in days], ["2027-01-04"])
+        self.assertEqual(days[0]["lessons"][0]["subject"], "CRE")
+
+    def test_no_lessons_from_a_year_without_a_class(self):
+        self.lesson(1, 0, term=(2027, "TERM_1"))
+        self.enrollments[2027].delete()
+        self.assertEqual(self.days(2027, 1, 1), [])
+
+    def test_latest_results(self):
+        self.exam("Final", (2026, "TERM_2"), {self.math: 20, self.cre: 30})
+        self.exam("Mid-term", (2026, "TERM_3"), {self.math: 40, self.cre: 25})
+        self.exam("Final", (2026, "TERM_3"), {self.math: 50}, released=False)
+        mate = Enrollment.objects.create(
+            student=self.mate, school_class=self.grade5,
+            academic_year=self.enrollments[2026].academic_year,
+        )
+        self.exam("Other", (2026, "TERM_3"), {self.math: 10}, enrollment=mate)
+
+        results = self.get(2026, 10, 5)["results"]
+        self.assertEqual(results["title"], "Mid-term")
+        self.assertEqual(results["term_label"], "Term 3 2026")
+        self.assertEqual(results["mean"], 65.0)
+        self.assertEqual(results["level"], grade_for_percentage("Grade 5", 65)[0])
+        self.assertEqual((results["best"]["name"], results["best"]["percentage"]),
+                         ("Mathematics", 80.0))
+        self.assertEqual((results["lowest"]["name"], results["lowest"]["percentage"]),
+                         ("CRE", 50.0))
+        self.assertEqual([exam["mean"] for exam in results["exams"]], [50.0, 65.0])
+
+    def test_one_subject_has_no_lowest(self):
+        self.exam("Final", (2026, "TERM_2"), {self.math: 20})
+        self.assertIsNone(self.get(2026, 10, 5)["results"]["lowest"])
+
+    def test_attendance_of_this_term_only(self):
+        for day, status in [
+            (date(2026, 7, 1), "ABSENT"),
+            (date(2026, 10, 1), "PRESENT"),
+            (date(2026, 10, 2), "LATE"),
+            (date(2026, 10, 5), "ABSENT"),
+            (date(2026, 10, 6), "EXCUSED"),
+        ]:
+            Attendance.objects.create(
+                enrollment=self.enrollments[2026], date=day, status=status
+            )
+        expected = {"term": "Term 3", "is_over": False, "rate": 50.0,
+                    "absent": 1, "late": 1, "excused": 1}
+        self.assertEqual(self.get(2026, 10, 7)["attendance"], expected)
+        # In the holiday it stays, but it isn't "this term" any more
+        self.assertEqual(
+            self.get(2027, 1, 1)["attendance"], {**expected, "is_over": True}
+        )
+        self.assertIsNone(self.get(2027, 1, 4)["attendance"])
