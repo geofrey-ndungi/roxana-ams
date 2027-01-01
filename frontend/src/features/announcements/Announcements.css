@@ -1,25 +1,4 @@
-/* Like a mail app: the list and the open one, side by side, as tall as the window */
-
-.an-page {
-  display: flex;
-  flex: none; /* stays that tall, and a long text scrolls inside */
-  min-width: 0;
-  height: 100dvh;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  line-height: 20px;
-}
-
-.an-page.is-loaded {
-  animation: ui-fade 180ms ease;
-}
-
-/* The list has its own search, and there is no end of the page to put a footer */
-.app-main:has(> .an-page) > :not(.an-page) {
-  display: none;
-}
+/* Like a mail app: the list and the open one, side by side */
 
 .an-list {
   display: flex;
@@ -334,19 +313,10 @@
   }
 }
 
-/* Below the bar with the menu button */
-@media (max-width: 1023px) {
-  .an-page {
-    height: calc(100dvh - 56px);
-  }
-}
-
 /* The list or one announcement, and the page scrolls. The same width as in useNarrow.js */
 @media (max-width: 900px) {
   .an-page {
-    flex: 1;
     flex-direction: column;
-    height: auto;
   }
 
   .an-list {

@@ -174,7 +174,7 @@ function Empty() {
 
 function Skeleton({ isNarrow, showsList }) {
   return (
-    <div className="an-page" role="status" aria-label="Loading announcements">
+    <div className="ui-panes an-page" role="status" aria-label="Loading announcements">
       {showsList && (
         <div className="an-list">
           <div className="an-head">
@@ -491,7 +491,7 @@ function Announcements() {
 
   if (failed) {
     return (
-      <div className="an-page">
+      <div className="ui-panes an-page">
         <div className="an-none" role="alert">
           <h2>Announcements didn’t load</h2>
           <button
@@ -515,7 +515,7 @@ function Announcements() {
   const showsReader = open && (!isNarrow || announcementId);
 
   return (
-    <div className="an-page is-loaded">
+    <div className="ui-panes an-page is-loaded">
       {(showsList || !open) && (
         <section
           className={`an-list ${isAdmin ? "is-office" : ""}`}
