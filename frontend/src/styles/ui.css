@@ -21,6 +21,60 @@
   margin-inline: auto;
 }
 
+/* A page of panes with lines between them instead of cards. It fills the window
+   between the top bar and the footer, and each pane scrolls inside. */
+
+.app-main:has(> .ui-panes) {
+  height: 100dvh;
+}
+
+.app-main:has(> .ui-panes) > .workspace-bar {
+  min-height: 68px;
+  padding: 11px 22px 11px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-main:has(> .ui-panes) > .app-footer {
+  border-top: 1px solid var(--line);
+}
+
+.ui-panes {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.ui-panes.is-loaded {
+  animation: ui-fade 180ms ease;
+}
+
+/* Below the bar with the menu button */
+@media (max-width: 1023px) {
+  .app-main:has(> .ui-panes) {
+    flex: none;
+    height: calc(100dvh - 56px);
+  }
+}
+
+/* Too narrow for panes, so the whole page scrolls */
+@media (max-width: 900px) {
+  .app-main:has(> .ui-panes) {
+    flex: 1;
+    height: auto;
+  }
+
+  .app-main:has(> .ui-panes) > .workspace-bar {
+    min-height: 0;
+    padding: 12px;
+  }
+}
+
 .ui-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -194,7 +248,7 @@
   color: var(--soft);
 }
 
-/* Buttons */
+/* Buttons: fully round ends, whatever their height */
 
 .ui-button {
   display: inline-flex;
@@ -205,8 +259,7 @@
   height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: calc(12px * var(--corner));
-  corner-shape: squircle;
+  border-radius: 100px;
   background: var(--fill);
   color: var(--ink);
   font: inherit;
@@ -252,7 +305,6 @@
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  border-radius: calc(10px * var(--corner));
   font-weight: 500;
 }
 
@@ -275,7 +327,6 @@
 .ui-button.is-small {
   height: 36px;
   padding: 0 16px;
-  border-radius: calc(10px * var(--corner));
   font-size: 14px;
 }
 

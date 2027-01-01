@@ -6,6 +6,7 @@
 - [x] Limit wrong guesses on the sign in page
 - [x] On the enroll board, move the 22 Grade 9 students to Leaving
 - [ ] Try the enroll board on a real phone
+- [x] Build Announcements
 
 ## When the app can send email
 - [ ] Choose an email service, and an address for the school
@@ -29,8 +30,11 @@
 - [ ] Build the Help page (the "Help" link on the sign in page opens "Page not found" until then)
 - [ ] New design for the enroll list
 - [x] Academic years page
-- [ ] Add the 2027 terms on the Academic years page, before 2 January
-- [ ] The pages marked "Soon": Attendance, then Messages
+- [x] Add the 2027 terms on the Academic years page, before 2 January
+- [x] Import a timetable from another term
+- [x] Import the lessons into Term 1 2027 (Timetable, choose the term, Import)
+- [ ] Save which subjects each teacher teaches, so Add a lesson lists only those teachers
+- [ ] The page marked "Soon" for the admin: Attendance
 
 ---
 

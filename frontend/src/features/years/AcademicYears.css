@@ -3,11 +3,6 @@
   line-height: 22px;
 }
 
-.ay-page .is-new {
-  border-radius: 18px;
-  corner-shape: round;
-}
-
 .ay-year {
   padding: 18px 24px 20px;
   border-radius: var(--radius-card);
@@ -348,27 +343,9 @@
   line-height: 19px;
 }
 
-.ay-delete {
-  display: block;
-  width: 100%;
-  min-height: 50px;
-  margin-top: 16px;
-  border: 0;
-  border-radius: calc(16px * var(--corner));
-  corner-shape: squircle;
-  background: var(--card);
-  color: var(--danger);
-  font: inherit;
-  cursor: pointer;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .ay-pair .date-picker-trigger:hover {
     color: var(--blue);
-  }
-
-  .ay-delete:hover:not(:disabled) {
-    background: var(--card-hover);
   }
 }
 

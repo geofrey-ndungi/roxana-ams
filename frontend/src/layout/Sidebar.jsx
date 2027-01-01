@@ -46,6 +46,7 @@ function Sidebar({
   mainItems,
   schoolItems = [],
   sectionTitle,
+  unread = 0,
   onChangePassword,
   onLogout,
 }) {
@@ -306,6 +307,11 @@ function Sidebar({
       >
         {renderIcon(item)}
         <span className="sidebar-label">{item.label}</span>
+        {item.to === "/announcements" && unread > 0 && (
+          <span className="nav-count" role="img" aria-label={`${unread} new`}>
+            {unread > 99 ? "99+" : unread}
+          </span>
+        )}
       </NavLink>
     );
   };
@@ -348,9 +354,10 @@ function Sidebar({
           type="button"
           className="mobile-menu-btn"
           onClick={() => setMobileOpen(true)}
-          aria-label="Open menu"
+          aria-label={unread ? `Open menu, ${unread} new announcements` : "Open menu"}
         >
           <Menu size={20} strokeWidth={1.75} />
+          {unread > 0 && <span className="menu-dot" aria-hidden="true" />}
         </button>
       </div>
 

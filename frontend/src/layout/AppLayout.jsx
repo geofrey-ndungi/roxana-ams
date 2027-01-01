@@ -3,6 +3,8 @@ import { flushSync } from "react-dom";
 import { Outlet } from "react-router-dom";
 import api from "../api/axios";
 import Toast from "../components/Toast";
+import ArrivalNote from "../features/announcements/ArrivalNote";
+import useUnread from "../features/announcements/useUnread";
 import PasswordSheet from "../features/settings/PasswordSheet";
 import AppFooter from "./AppFooter";
 import Header from "./Header";
@@ -25,6 +27,8 @@ function AppLayout({ onLogout }) {
   const [theme, setTheme] = useState(savedTheme);
   const [changingPassword, setChangingPassword] = useState(false);
   const [toast, setToast] = useState("");
+
+  const { unread, arrival, refreshUnread, dismissArrival } = useUnread(user?.role);
 
   useLayoutEffect(() => showTheme(theme), [theme]);
 
@@ -66,6 +70,9 @@ function AppLayout({ onLogout }) {
     onThemeChange: changeTheme,
     onChangePassword: openPassword,
     onLogout,
+    // The newest announcement that came in while the app was open, or null
+    arrival,
+    refreshUnread,
   };
 
   // Opens from the settings page and from the popup over your name
@@ -104,6 +111,7 @@ function AppLayout({ onLogout }) {
           mainItems={nav.main}
           schoolItems={nav.school}
           sectionTitle={nav.sectionTitle}
+          unread={unread}
           onChangePassword={openPassword}
           onLogout={onLogout}
         />
@@ -113,6 +121,12 @@ function AppLayout({ onLogout }) {
           <AppFooter />
         </main>
         {passwordSheet}
+        {/* Always here, so a screen reader hears it when one arrives */}
+        <div role="status">
+          {arrival?.isShown && (
+            <ArrivalNote key={arrival.id} announcement={arrival} onDone={dismissArrival} />
+          )}
+        </div>
       </div>
     );
   }

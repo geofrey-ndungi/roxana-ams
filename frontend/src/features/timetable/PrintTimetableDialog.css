@@ -62,16 +62,6 @@
   text-align: center;
 }
 
-.sheet-group + .sheet-group {
-  margin-top: 16px;
-}
-
-.sheet-row.is-switch > :first-child {
-  flex: 1;
-  width: auto;
-  color: inherit;
-}
-
 .sheet-row .ui-segments {
   flex: 1;
 }
@@ -102,8 +92,6 @@
 .pd-foot .ui-button {
   gap: 8px;
   padding: 0 20px 0 16px;
-  border-radius: 22px;
-  corner-shape: round;
   color: var(--blue);
   font-weight: 400;
 }

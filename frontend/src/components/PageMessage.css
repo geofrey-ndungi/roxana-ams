@@ -34,6 +34,4 @@
 .page-message .ui-button {
   min-width: 116px; /* "Try again" and "Loading" take the same space */
   padding: 0 24px;
-  border-radius: 22px;
-  corner-shape: round;
 }

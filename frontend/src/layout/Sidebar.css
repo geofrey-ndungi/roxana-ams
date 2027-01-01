@@ -100,6 +100,22 @@
   height: 44px;
 }
 
+.mobile-menu-btn {
+  position: relative;
+}
+
+/* Something is new, while the menu is closed */
+.menu-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--side);
+  border-radius: 50%;
+  background: var(--blue-fill);
+}
+
 .sidebar-toggle:active,
 .sidebar-close:active,
 .mobile-menu-btn:active {
@@ -244,6 +260,30 @@
   font-size: 13px;
   font-weight: 400;
   transition: opacity 160ms ease 60ms;
+}
+
+/* How many announcements are new */
+.nav-count {
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--blue-fill);
+  color: #ffffff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  animation: nav-count 260ms var(--ease-out);
+}
+
+@keyframes nav-count {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 
 .nav-group {
@@ -555,6 +595,22 @@
     transition-duration: 100ms;
   }
 
+  /* Only the icons are left, so the number becomes a dot on the corner */
+  .sidebar-collapsed .nav-count {
+    position: absolute;
+    top: 9px;
+    left: 24px;
+    width: 8px;
+    min-width: 0;
+    height: 8px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--side);
+    border-radius: 50%;
+    box-sizing: content-box;
+    color: transparent;
+  }
+
   .sidebar-collapsed .sidebar-section::after {
     opacity: 1;
   }
@@ -668,5 +724,9 @@
     transition-delay: 0s !important;
     transition-duration: 120ms !important;
     transition-property: opacity, color, background-color !important;
+  }
+
+  .nav-count {
+    animation-name: ui-fade;
   }
 }

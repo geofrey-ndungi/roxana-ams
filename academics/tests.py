@@ -4,9 +4,13 @@ import shutil
 import tempfile
 from datetime import date, time, timedelta
 from io import BytesIO
+from pathlib import Path
 
+from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
@@ -16,6 +20,7 @@ from .examination_views import grade_for_percentage
 from .school_year import current_academic_year, current_term
 from .urls import urlpatterns
 from .models import (
+    Announcement,
     AcademicYear,
     Attendance,
     Enrollment,
@@ -1687,3 +1692,374 @@ class SchoolYearTests(TestCase):
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.post("/api/terms/", {}).status_code, 405)
         self.assertEqual(self.client.patch(address, {"year": 2030}).status_code, 405)
+
+
+class CopyTimetableTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("boss", password="pw", role="ADMIN")
+        self.teacher = User.objects.create_user("teach", password="pw", role="TEACHER")
+        self.left = User.objects.create_user(
+            "gone", password="pw", role="TEACHER", first_name="Jane", last_name="Otieno"
+        )
+        year = AcademicYear.objects.create(
+            year=2026, start_date=date(2026, 1, 1), end_date=date(2026, 10, 20)
+        )
+        self.old, self.new = (
+            Term.objects.create(
+                academic_year=year, name=name, start_date=start, end_date=end
+            )
+            for name, start, end in [
+                ("TERM_1", date(2026, 1, 5), date(2026, 3, 30)),
+                ("TERM_2", date(2026, 5, 4), date(2026, 7, 30)),
+            ]
+        )
+        self.period = Period.objects.create(
+            name="Period 1", start_time=time(8), end_time=time(8, 35)
+        )
+        Period.objects.create(name="Period 2", start_time=time(8, 35), end_time=time(9, 10))
+        self.subject = Subject.objects.create(name="Mathematics")
+        self.first = self.lesson("Grade 5", self.teacher, day=1, room="Lab", is_double=True)
+        self.lesson("Grade 6", self.left, day=2)
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def lesson(self, class_name, teacher, **fields):
+        return Lesson.objects.create(
+            term=self.old,
+            school_class=SchoolClass.objects.create(name=class_name),
+            period=self.period,
+            subject=self.subject,
+            teacher=teacher,
+            **fields,
+        )
+
+    def copy(self, source=None, target=None):
+        return self.client.post(
+            "/api/lessons/copy/",
+            {"from": (source or self.old).pk, "to": (target or self.new).pk},
+            format="json",
+        )
+
+    def test_copies_every_lesson_and_leaves_the_old_ones(self):
+        response = self.copy()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(response.data), 2)
+        copied = self.new.lessons.get(school_class=self.first.school_class)
+        for field in ["day", "period", "subject", "teacher", "room", "is_double"]:
+            self.assertEqual(getattr(copied, field), getattr(self.first, field))
+        self.assertEqual(self.old.lessons.count(), 2)
+
+    def test_terms_say_which_year_they_are_in(self):
+        terms = self.client.get("/api/terms/").data
+        self.assertEqual({term["academic_year"] for term in terms}, {self.old.academic_year_id})
+
+    def test_never_writes_over_a_timetable(self):
+        self.copy()
+        again = self.copy()
+        self.assertEqual(again.status_code, 400)
+        self.assertEqual(again.data["detail"], "This term already has lessons.")
+        self.assertEqual(self.new.lessons.count(), 2)
+
+    def test_leaves_out_and_lists_lessons_of_teachers_who_left(self):
+        self.left.is_active = False
+        self.left.save()
+        [source] = self.client.get(f"/api/lessons/copy/?to={self.new.pk}").data
+        self.assertEqual((source["id"], source["lessons"], source["classes"]), (self.old.pk, 1, 1))
+        self.assertEqual(source["skipped"][0]["class_name"], "Grade 6")
+        self.assertEqual(source["skipped"][0]["reason"], "Jane Otieno no longer teaches here")
+        self.assertEqual(len(self.copy().data), 1)
+
+    def test_refuses_empty_or_unknown_terms(self):
+        self.assertEqual(self.copy(source=self.new, target=self.old).status_code, 400)
+        Lesson.objects.all().delete()
+        self.assertEqual(self.copy().status_code, 400)
+        for body in [{}, {"from": "x", "to": self.new.pk}, {"from": self.old.pk, "to": 999}]:
+            response = self.client.post("/api/lessons/copy/", body, format="json")
+            self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.get("/api/lessons/copy/").status_code, 400)
+
+    def test_only_for_administrators(self):
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.copy().status_code, 403)
+        self.assertEqual(
+            self.client.get(f"/api/lessons/copy/?to={self.new.pk}").status_code, 403
+        )
+        self.assertFalse(self.new.lessons.exists())
+
+
+@override_settings(PRIVATE_ROOT=tempfile.mkdtemp())
+class AnnouncementTests(TestCase):
+    def setUp(self):
+        self.addCleanup(shutil.rmtree, settings.PRIVATE_ROOT, ignore_errors=True)
+        self.year = AcademicYear.objects.create(
+            year=2026, start_date=date(2026, 1, 1), end_date=date(2099, 12, 31)
+        )
+        self.next_year = AcademicYear.objects.create(
+            year=2100, start_date=date(2100, 1, 1), end_date=date(2100, 12, 31)
+        )
+        self.old_year = AcademicYear.objects.create(
+            year=2025, start_date=date(2025, 1, 1), end_date=date(2025, 12, 31)
+        )
+        self.boss = self.person("boss", "ADMIN")
+        self.teacher = self.person("teach", "TEACHER", first_name="Janet", last_name="Moraa")
+        self.other = self.person("other", "TEACHER")
+        self.five = SchoolClass.objects.create(name="Grade 5", class_teacher=self.teacher)
+        self.six = SchoolClass.objects.create(name="Grade 6", class_teacher=self.other)
+        self.empty = SchoolClass.objects.create(name="Grade 7")
+        self.ann = self.student("ann", self.five, self.year)
+        self.ben = self.student("ben", self.six, self.year)
+        self.new = self.student("new", self.five, self.next_year)
+        self.left = self.student("left", self.five, self.old_year)
+
+    def person(self, username, role, **fields):
+        return User.objects.create_user(username, password="pw", role=role, **fields)
+
+    def student(self, username, school_class, year):
+        student = self.person(username, "STUDENT")
+        Enrollment.objects.create(
+            student=student, school_class=school_class, academic_year=year
+        )
+        return student
+
+    def as_user(self, user):
+        client = APIClient()
+        client.force_authenticate(user)
+        return client
+
+    def send(self, user, audience="EVERYONE", status=201, **fields):
+        response = self.as_user(user).post(
+            "/api/announcements/",
+            {"title": "Trip", "text": "On Friday", "audience": audience, **fields},
+        )
+        self.assertEqual(response.status_code, status, response.data)
+        return response.data
+
+    def titles(self, user):
+        items = self.as_user(user).get("/api/announcements/").data["items"]
+        return [item["title"] for item in items]
+
+    def unread(self, user):
+        return self.as_user(user).get("/api/announcements/unread/").data
+
+    def pdf(self, name="Letter.pdf", content=b"%PDF-1.4 hello"):
+        return SimpleUploadedFile(name, content)
+
+    def receivers(self):
+        people = [self.teacher, self.other, self.ann, self.ben, self.new, self.left]
+        return {user.username for user in people if self.titles(user)}
+
+    def test_search(self):
+        self.send(self.boss, title="Fees", text="Pay before Friday")
+        self.send(self.boss, "TEACHERS", title="Staff meeting", text="At noon")
+        self.send(self.teacher, "CLASSES", classes=[self.five.pk], title="Swimming")
+
+        def search(user, words):
+            answer = self.as_user(user).get("/api/announcements/", {"q": words})
+            return [item["title"] for item in answer.data["items"]]
+
+        self.assertEqual(search(self.ann, "FEES"), ["Fees"])
+        self.assertEqual(search(self.ann, "before fri"), ["Fees"])
+        self.assertEqual(search(self.ann, "janet moraa"), ["Swimming"])
+        self.assertEqual(search(self.ann, "school office"), ["Fees"])
+        self.assertEqual(search(self.ann, "meeting"), [])  # not sent to students
+        self.assertEqual(search(self.ann, "%"), [])
+        self.assertEqual(len(search(self.ann, " ")), 2)
+
+        self.boss.first_name = "Grace"
+        self.boss.save()
+        self.assertEqual(search(self.ann, "grace"), [])
+
+    def test_each_audience_reaches_the_right_people(self):
+        everyone = self.send(self.boss)
+        self.assertEqual(self.receivers(), {"teach", "other", "ann", "ben", "new"})
+        self.assertEqual((everyone["read"], everyone["of"]), (0, 5))
+        Announcement.objects.all().delete()
+
+        self.assertEqual(self.send(self.boss, "TEACHERS")["of"], 2)
+        self.assertEqual(self.receivers(), {"teach", "other"})
+        Announcement.objects.all().delete()
+
+        self.assertEqual(self.send(self.boss, "STUDENTS")["of"], 3)
+        self.assertEqual(self.receivers(), {"ann", "ben", "new"})
+        Announcement.objects.all().delete()
+
+        self.assertEqual(self.send(self.boss, "CLASSES", classes=[self.five.pk])["of"], 1)
+        self.assertEqual(self.receivers(), {"ann"})
+
+    def test_the_form_says_the_same_numbers(self):
+        numbers = self.as_user(self.boss).get("/api/announcements/recipients/").data
+        self.assertEqual((numbers["teachers"], numbers["students"]), (2, 3))
+        self.assertEqual([c["students"] for c in numbers["classes"]], [1, 1, 0])
+        own = self.as_user(self.teacher).get("/api/announcements/recipients/").data
+        self.assertEqual([c["name"] for c in own["classes"]], ["Grade 5"])
+        self.assertEqual(
+            self.as_user(self.ann).get("/api/announcements/recipients/").status_code, 403
+        )
+
+    def test_a_class_teacher_only_sends_to_their_own_class(self):
+        sent = self.send(self.teacher, "CLASSES", classes=[self.five.pk])
+        self.assertTrue(sent["is_mine"])
+        self.assertEqual(self.receivers(), {"teach", "ann"})
+        self.send(self.teacher, "CLASSES", 400, classes=[self.six.pk])
+        self.send(self.teacher, "CLASSES", 400, classes=[self.five.pk, self.six.pk])
+        self.send(self.teacher, "CLASSES", 400)
+        for audience in ["EVERYONE", "TEACHERS", "STUDENTS"]:
+            self.send(self.teacher, audience, 400)
+        self.send(self.ann, "EVERYONE", 403)
+        shown = self.as_user(self.ann).get("/api/announcements/").data["items"][0]
+        self.assertEqual(shown["sender"], "Janet Moraa")
+        self.assertNotIn("of", shown)
+
+    def test_checks_what_it_is_sent(self):
+        self.send(self.boss, status=400, title=" ")
+        self.send(self.boss, status=400, text="")
+        self.send(self.boss, status=400, title="x" * 81)
+        self.send(self.boss, "NOBODY", 400)
+        self.send(self.boss, "CLASSES", 400)
+        self.send(self.boss, "CLASSES", 400, classes=[self.empty.pk])
+        self.send(self.boss, status=400, until=timezone.localdate() - timedelta(days=1))
+        self.assertFalse(Announcement.objects.exists())
+
+    def test_reading_counts_once_and_only_for_who_received_it(self):
+        sent = self.send(self.boss, "CLASSES", classes=[self.five.pk])
+        self.assertEqual(self.unread(self.ann)["count"], 1)
+        self.assertEqual(self.unread(self.ann)["latest"]["id"], sent["id"])
+        self.assertEqual(self.unread(self.ben), {"count": 0, "latest": None})
+        for user in [self.ann, self.ann, self.ben, self.teacher, self.boss]:
+            self.as_user(user).post(f"/api/announcements/{sent['id']}/read/")
+        self.assertEqual(self.unread(self.ann)["count"], 0)
+        now = self.as_user(self.boss).get(f"/api/announcements/{sent['id']}/").data
+        self.assertEqual((now["read"], now["of"]), (1, 1))
+
+    def test_someone_who_joins_later_sees_it_but_not_as_new(self):
+        sent = self.send(self.boss, "STUDENTS")
+        Announcement.objects.update(created_at=timezone.now() - timedelta(days=9))
+        late = self.student("late", self.five, self.year)
+        self.assertEqual(self.titles(late), [sent["title"]])
+        self.assertEqual(self.unread(late)["count"], 0)
+
+    def test_after_its_last_day_only_the_sender_still_sees_it(self):
+        sent = self.send(self.teacher, "CLASSES", classes=[self.five.pk])
+        self.as_user(self.teacher).post(
+            f"/api/announcements/{sent['id']}/pin/", {"pinned": True}, format="json"
+        )
+        Announcement.objects.update(until=timezone.localdate())
+        self.assertEqual(self.titles(self.ann), ["Trip"])
+        Announcement.objects.update(until=timezone.localdate() - timedelta(days=1))
+        self.assertEqual(self.titles(self.ann), [])
+        self.assertEqual(self.unread(self.ann)["count"], 0)
+        kept = self.as_user(self.teacher).get("/api/announcements/").data["items"][0]
+        self.assertTrue(kept["has_ended"])
+        self.assertFalse(kept["is_pinned"])
+        # Another change is fine without a new day
+        response = self.as_user(self.teacher).patch(
+            f"/api/announcements/{sent['id']}/",
+            {"title": "Trip 2", "until": kept["until"]},
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_only_the_sender_and_the_office_can_change_it(self):
+        sent = self.send(self.teacher, "CLASSES", classes=[self.five.pk])
+        path = f"/api/announcements/{sent['id']}/"
+        office = self.send(self.boss)
+        self.assertEqual(
+            self.as_user(self.teacher).delete(f"/api/announcements/{office['id']}/").status_code,
+            403,
+        )
+        self.assertEqual(self.as_user(self.ann).patch(path, {"title": "x"}).status_code, 403)
+        # They can't see it at all
+        self.assertEqual(self.as_user(self.other).delete(path).status_code, 404)
+        self.assertEqual(self.as_user(self.other).get(path).status_code, 404)
+
+        same = self.as_user(self.teacher).patch(path, {"title": "Trip", "until": "2090-01-01"})
+        self.assertFalse(same.data["is_edited"])
+        changed = self.as_user(self.boss).patch(
+            path, {"text": "On\r\nMonday", "audience": "EVERYONE", "until": ""}
+        ).data
+        self.assertEqual(changed["text"], "On\nMonday")
+        self.assertTrue(changed["is_edited"])
+        self.assertIsNone(changed["until"])
+        self.assertEqual(changed["audience"], "CLASSES")
+        self.assertEqual(self.as_user(self.teacher).delete(path).status_code, 204)
+
+    def test_one_pin_for_the_office_and_one_for_each_teacher(self):
+        def pin(user, sent, pinned=True):
+            return self.as_user(user).post(
+                f"/api/announcements/{sent['id']}/pin/", {"pinned": pinned}, format="json"
+            )
+
+        first = self.send(self.boss, title="First")
+        second = self.send(self.boss, title="Second")
+        own = self.send(self.teacher, "CLASSES", classes=[self.five.pk], title="Own")
+        self.assertEqual(self.titles(self.ann), ["Own", "Second", "First"])
+        pin(self.boss, first)
+        self.assertEqual(self.titles(self.ann), ["First", "Own", "Second"])
+        pin(self.teacher, own)
+        self.assertEqual(self.titles(self.ann), ["Own", "First", "Second"])
+        pin(self.boss, second)
+        self.assertEqual(self.titles(self.ann), ["Own", "Second", "First"])
+        pin(self.boss, second, False)
+        self.assertEqual(Announcement.objects.filter(pinned=True).count(), 1)
+        self.assertEqual(pin(self.ann, first).status_code, 403)
+
+    def test_a_file_opens_only_for_who_received_it(self):
+        sent = self.send(
+            self.boss, "CLASSES", classes=[self.five.pk], file=self.pdf("Trip letter.pdf")
+        )
+        self.assertEqual(sent["file"], "Trip letter.pdf")
+        path = f"/api/announcements/{sent['id']}/file/"
+        opened = self.as_user(self.ann).get(path)
+        self.assertEqual(b"".join(opened.streaming_content), b"%PDF-1.4 hello")
+        self.assertEqual(opened["Content-Type"], "application/pdf")
+        opened.close()
+        self.assertEqual(self.as_user(self.ben).get(path).status_code, 404)
+        self.assertEqual(APIClient().get(path).status_code, 401)
+
+        stored = Path(settings.PRIVATE_ROOT)
+        self.assertEqual(len(list(stored.iterdir())), 1)
+        change = f"/api/announcements/{sent['id']}/"
+        photo = BytesIO()
+        Image.new("RGB", (2, 2)).save(photo, "PNG")
+        new = self.as_user(self.boss).patch(
+            change, {"file": SimpleUploadedFile("Map.png", photo.getvalue())}
+        ).data
+        self.assertEqual((new["file"], new["is_edited"]), ("Map.png", True))
+        self.assertEqual([f.suffix for f in stored.iterdir()], [".png"])
+        gone = self.as_user(self.boss).patch(change, {"remove_file": True}).data
+        self.assertEqual(gone["file"], "")
+        self.assertEqual(list(stored.iterdir()), [])
+        self.assertEqual(self.as_user(self.ann).get(path).status_code, 404)
+
+    def test_deleting_it_deletes_the_file(self):
+        sent = self.send(self.boss, file=self.pdf())
+        self.as_user(self.boss).delete(f"/api/announcements/{sent['id']}/")
+        self.assertEqual(list(Path(settings.PRIVATE_ROOT).iterdir()), [])
+
+    def test_only_takes_real_pdfs_and_photos(self):
+        page = b"<html><script>alert(1)</script></html>"
+        self.send(self.boss, status=400, file=self.pdf("page.pdf", page))
+        self.send(self.boss, status=400, file=self.pdf("photo.png", page))
+        gif = BytesIO()
+        Image.new("P", (2, 2)).save(gif, "GIF")
+        self.send(self.boss, status=400, file=self.pdf("photo.png", gif.getvalue()))
+        big = self.send(
+            self.boss, status=400, file=self.pdf(content=b"%PDF-" + b"0" * 5 * 1024 * 1024)
+        )
+        self.assertEqual(big["detail"], "The file is larger than 5 MB")
+
+    def test_a_long_list_comes_in_parts_without_a_query_for_each(self):
+        Announcement.objects.bulk_create(
+            Announcement(
+                title=str(n), text="x", audience="EVERYONE", from_office=True,
+                academic_year=self.year,
+            )
+            for n in range(60)
+        )
+        with CaptureQueriesContext(connection) as queries:
+            first = self.as_user(self.boss).get("/api/announcements/").data
+        self.assertLess(len(queries), 10)
+        self.assertEqual((len(first["items"]), first["more"]), (50, True))
+        two = self.as_user(self.boss).get("/api/announcements/?take=2").data
+        self.assertEqual(len(two["items"]), 2)
+        rest = self.as_user(self.boss).get("/api/announcements/?skip=50").data
+        self.assertEqual((len(rest["items"]), rest["more"]), (10, False))

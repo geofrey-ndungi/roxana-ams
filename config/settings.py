@@ -196,6 +196,9 @@ MAILERS = {
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Files that only some people may open. No address leads here.
+PRIVATE_ROOT = BASE_DIR / "private"
+
 
 # How the admin site looks (django-unfold). The functions are in config/admin_site.py
 UNFOLD = {

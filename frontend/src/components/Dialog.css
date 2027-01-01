@@ -142,6 +142,37 @@
   color: var(--danger);
 }
 
+.sheet-group + .sheet-group {
+  margin-top: 16px;
+}
+
+.sheet-row.is-switch > :first-child {
+  flex: 1;
+  width: auto;
+  color: inherit;
+}
+
+/* On its own, under the cards */
+.sheet-delete {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: calc(16px * var(--corner));
+  corner-shape: squircle;
+  background: var(--card);
+  color: var(--danger);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sheet-delete:hover:not(:disabled) {
+    background: var(--card-hover);
+  }
+}
+
 .dialog[open] {
   animation: dialog-in 240ms var(--ease-out);
 }

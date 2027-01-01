@@ -1,0 +1,228 @@
+.dialog.an-sheet {
+  --sheet-width: 560px;
+  --label-width: 52px;
+}
+
+.an-body {
+  padding: 20px;
+}
+
+.an-body > .ui-error {
+  margin: 12px 20px 0;
+}
+
+.an-to {
+  min-height: 60px;
+}
+
+.an-to strong {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.an-sheet .sheet-row input {
+  font-weight: 600;
+}
+
+.sheet-row.an-classes > :first-child {
+  flex: 1;
+  width: auto;
+}
+
+.an-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.an-chips button {
+  position: relative;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+/* 44px tall for a finger */
+.an-chips button::after {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+
+.an-chips button[aria-pressed="true"] {
+  background: var(--blue-fill);
+  color: #ffffff;
+}
+
+.an-chips button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.an-chips button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* Grows with the text */
+.an-sheet textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 190px;
+  padding: 16px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  line-height: 26px;
+  field-sizing: content;
+  resize: none;
+}
+
+/* The blinking line is enough, as in the title */
+.dialog.an-sheet textarea:focus-visible {
+  outline: 0;
+}
+
+.an-sheet textarea::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.an-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.an-tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--blue);
+  font-size: 15px;
+}
+
+.an-tool.is-set {
+  padding-right: 0;
+  color: var(--ink);
+}
+
+.an-tool svg {
+  flex: none;
+}
+
+.an-tool > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole capsule opens the file window */
+.an-tool input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.an-tool:has(input:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.an-tool .date-picker {
+  margin: 0 -16px 0 -12px;
+}
+
+.an-tool.is-set .date-picker {
+  margin-right: 0;
+}
+
+.an-tool .date-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 20px;
+  color: inherit;
+  font-weight: 400;
+}
+
+.an-tool.is-set .date-picker-trigger {
+  padding-right: 0;
+}
+
+.an-tool > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .an-chips button[aria-pressed="false"]:hover:not(:disabled) {
+    background: var(--fill-hover);
+  }
+
+  .an-tool:not(.is-set):hover {
+    background: var(--card-hover);
+  }
+
+  .an-tool > button:hover {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 560px) {
+  .an-body {
+    padding: 16px 12px 24px;
+  }
+
+  .an-to {
+    gap: 8px;
+  }
+
+  .an-to .ui-segments {
+    flex: 1;
+  }
+
+  .an-to .ui-segments button {
+    padding: 0 2px;
+    font-size: 13px;
+  }
+
+  .dialog.an-sheet {
+    --label-width: 38px;
+  }
+}

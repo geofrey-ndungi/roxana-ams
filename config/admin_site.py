@@ -62,6 +62,7 @@ def navigation(request):
                 _item("Timetable", "calendar_month", "academics.lesson"),
                 _item("Exams", "description", "academics.examination"),
                 _item("Marks", "edit", "academics.examinationmark"),
+                _item("Announcements", "campaign", "academics.announcement"),
                 _people("Students", "group", "STUDENT"),
                 _people("Teachers", "person", "TEACHER"),
                 _item("Classes", "meeting_room", "academics.schoolclass"),

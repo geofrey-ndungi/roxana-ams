@@ -19,6 +19,10 @@
   animation: toast 3s var(--ease-out) forwards;
 }
 
+.toast.is-long {
+  animation-duration: 4.5s;
+}
+
 :root[data-theme="dark"] .toast {
   background: #3a3a3e;
 }

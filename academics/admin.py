@@ -1,6 +1,7 @@
 from django.contrib import admin
 from unfold.admin import ModelAdmin, TabularInline
 from .models import (
+    Announcement,
     AcademicYear,
     Term,
     SchoolClass,
@@ -88,3 +89,19 @@ class ExaminationAdmin(ModelAdmin):
 class ExaminationMarkAdmin(ModelAdmin):
     list_display = ["enrollment", "examination_subject", "score", "updated_at"]
     list_filter = ["examination_subject__examination", "examination_subject__subject"]
+
+
+@admin.register(Announcement)
+class AnnouncementAdmin(ModelAdmin):
+    """To look at and delete. Writing one is on the Announcements page of the app."""
+
+    list_display = ["title", "audience", "author", "created_at", "until", "pinned"]
+    list_filter = ["audience", "academic_year"]
+    search_fields = ["title", "text"]
+    exclude = ["file"]  # only the app can open it
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
