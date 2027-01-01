@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from accounts.models import Guardian, User
-from .models import AcademicYear, Term, SchoolClass, Subject, Enrollment, Attendance, Period, Lesson, NO_SCHOOL, is_school_day
+from .models import AcademicYear, Term, SchoolClass, Enrollment, Attendance, Period, Lesson, NO_SCHOOL, is_school_day
 
 class AcademicYearSerializer(serializers.ModelSerializer):  # Translates django objects into JSON
     class Meta:
@@ -24,13 +24,6 @@ class SchoolClassSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "class_teacher"]
 
         
-class SubjectSerializer(serializers.ModelSerializer):
-   class Meta:
-
-    model = Subject
-    fields = ["id","name", "code"]
-
-
 class EnrollmentSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
 

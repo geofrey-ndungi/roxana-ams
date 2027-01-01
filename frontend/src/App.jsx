@@ -93,7 +93,7 @@ function App() {
           <Route path="classes/:id" element={<ClassProfile />} />
           <Route path="/academic-years" element={<AcademicYears />} />
           <Route path="/announcements/:announcementId?" element={<Announcements />} />
-          <Route path="/subjects" element={<Subjects />} />
+          <Route path="/subjects/:subjectId?" element={<Subjects />} />
           <Route path="/attendance/:classId?" element={<AttendanceHome />} />
           <Route path="/profile" element={<MyProfile />} />
           <Route path="/settings" element={<Settings />} />

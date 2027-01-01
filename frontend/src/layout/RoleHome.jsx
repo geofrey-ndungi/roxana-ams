@@ -7,7 +7,7 @@ function RoleHome() {
   if (["ADMIN", "TEACHER", "STUDENT"].includes(user?.role)) {
     return <Navigate to="/dashboard" replace />;
   }
-  return <Navigate to="/subjects" replace />;
+  return <Navigate to="/profile" replace />;
 }
 
 export default RoleHome;

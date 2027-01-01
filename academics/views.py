@@ -3,7 +3,6 @@ from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leave
 from .serializers import (AcademicYearSerializer,
                           TermSerializer, 
                           EnrollmentSerializer, 
-                          SubjectSerializer, 
                           SchoolClassSerializer,
                           AttendanceSerializer,
                           PeriodSerializer, LessonSerializer,
@@ -335,13 +334,6 @@ class SchoolClassViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(class_teacher=self.request.user)
 
         return queryset
-
-
-class SubjectViewSet(viewsets.ModelViewSet):
-    queryset = Subject.objects.all()
-    serializer_class = SubjectSerializer
-    permission_classes = [IsAdminOrReadOnly]
-
 
 
 class EnrollmentViewSet(viewsets.ModelViewSet):

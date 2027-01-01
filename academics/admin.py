@@ -6,6 +6,7 @@ from .models import (
     Term,
     SchoolClass,
     Subject,
+    SubjectClass,
     Enrollment,
     Attendance,
     Period,
@@ -41,10 +42,16 @@ class SchoolClassAdmin(ModelAdmin):
     search_fields = ["name"]
 
 
+class SubjectClassInline(TabularInline):
+    model = SubjectClass
+    extra = 0
+
+
 @admin.register(Subject)
 class SubjectAdmin(ModelAdmin):
     list_display = ["name", "code"]
     search_fields = ["name", "code"]
+    inlines = [SubjectClassInline]
 
 @admin.register(Enrollment)
 class EnrollmentAdmin(ModelAdmin):

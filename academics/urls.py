@@ -1,7 +1,6 @@
 from rest_framework.routers import DefaultRouter
 from django.urls import path
 from .views import (AcademicYearViewSet, 
-                    SubjectViewSet,
                     TermViewSet,
                     SchoolClassViewSet,
                     EnrollmentViewSet,
@@ -29,8 +28,8 @@ from .examination_views import (
 from .attendance_views import AdminAttendanceView, AdminClassAttendanceView
 from .announcement_views import AnnouncementViewSet
 from .student_dashboard import StudentDashboardView
+from .subject_views import SubjectViewSet
 from .workspace_search import WorkspaceSearchView
-
 
 
 

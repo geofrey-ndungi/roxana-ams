@@ -13,7 +13,6 @@ function Header({ isLoggedIn, onLogout }) {
 
       <nav aria-label="Main">
         <Link to="/">Home</Link>
-        <Link to="/subjects">Subjects</Link>
         {isLoggedIn && <Link to="/attendance">Attendance</Link>}
         {isLoggedIn && <Link to="/profile">My Profile</Link>}
         <Link to="/help">Help</Link>

@@ -77,6 +77,35 @@ class Subject(models.Model):
         return self.name
 
 
+class SubjectClass(models.Model):
+    """A class that takes a subject, and who teaches it there."""
+
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name="taught_in")
+    school_class = models.ForeignKey(
+        SchoolClass, on_delete=models.CASCADE, related_name="subjects_taken"
+    )
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="subjects_taught",
+        limit_choices_to={"role": "TEACHER"},
+    )
+
+    class Meta:
+        verbose_name_plural = "subject classes"
+        ordering = ["school_class__name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["subject", "school_class"], name="one_teacher_per_subject_per_class"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.subject} - {self.school_class}"
+
+
 class Enrollment(models.Model):
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,   # instead of importing User directly — this is the correct way to reference your custom user model from a different app.
@@ -237,6 +266,13 @@ class Lesson(models.Model):
             f"{self.school_class} - {self.get_day_display()} "
             f"{self.period.name} - {self.subject}"
         )
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Imported here, because that file needs the models
+        from .subject_teachers import follow_timetable
+
+        follow_timetable(self.term, self.school_class_id, self.subject_id)
 
     def clean(self):
         if self.period_id and not self.period.is_lesson:

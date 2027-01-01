@@ -24,7 +24,6 @@ export const studentNav = {
   main: [
     { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
     { label: "My Profile", icon: User, to: "/profile", section: "School management" },
-    { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
     { label: "Attendance", icon: ClipboardCheck, to: "/my-attendance", section: "Daily operations" },
     { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
     {
@@ -48,7 +47,6 @@ export const studentNav = {
 export const teacherNav = {
   main: [
     { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
-    { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
     { label: "Attendance", icon: ClipboardCheck, to: "/attendance", section: "Daily operations" },
     { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
     {

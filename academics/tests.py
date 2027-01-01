@@ -2478,3 +2478,200 @@ class StudentDashboardTests(TestCase):
             self.get(2027, 1, 1)["attendance"], {**expected, "is_over": True}
         )
         self.assertIsNone(self.get(2027, 1, 4)["attendance"])
+
+
+class SubjectsTests(TestCase):
+    """The Subjects page: classes and teachers of a subject, in step with the timetable."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user("boss", password="pw", role="ADMIN")
+        self.paul, self.ruth = (
+            User.objects.create_user(name.lower(), password="pw", role="TEACHER", first_name=name)
+            for name in ["Paul", "Ruth"]
+        )
+        today = timezone.localdate()
+        year = AcademicYear.objects.create(
+            year=today.year, start_date=today - timedelta(200), end_date=today + timedelta(200)
+        )
+        self.past, self.now, self.later = (
+            Term.objects.create(
+                academic_year=year,
+                name=f"TERM_{number}",
+                start_date=today + timedelta(start),
+                end_date=today + timedelta(start + 60),
+            )
+            for number, start in [(1, -150), (2, -10), (3, 90)]
+        )
+        self.first = Period.objects.create(
+            name="Period 1", start_time=time(8), end_time=time(8, 35)
+        )
+        self.second = Period.objects.create(
+            name="Period 2", start_time=time(8, 35), end_time=time(9, 10)
+        )
+        self.five, self.six = (SchoolClass.objects.create(name=f"Grade {n}") for n in [5, 6])
+        self.maths = Subject.objects.create(name="Mathematics", code="MATH101")
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def lesson(self, school_class, teacher, day=1, term=None, period=None, **fields):
+        return Lesson.objects.create(
+            term=term or self.now,
+            school_class=school_class,
+            teacher=teacher,
+            day=day,
+            period=period or self.first,
+            subject=fields.pop("subject", self.maths),
+            **fields,
+        )
+
+    def url(self, rest=""):
+        return f"/api/subjects/{self.maths.pk}/{rest}"
+
+    def rows(self):
+        return {row["name"]: row for row in self.client.get(self.url()).data["classes"]}
+
+    def give(self, school_class, teacher):
+        return self.client.post(
+            self.url("teacher/"),
+            {"school_class": school_class.pk, "teacher": teacher and teacher.pk},
+            format="json",
+        )
+
+    def save(self, name, classes, subject=None):
+        send = self.client.patch if subject else self.client.post
+        return send(
+            f"/api/subjects/{subject.pk}/" if subject else "/api/subjects/",
+            {"name": name, "classes": [one.pk for one in classes]},
+            format="json",
+        )
+
+    def test_only_for_the_admin(self):
+        for user in [self.paul, User.objects.create_user("kid", password="pw", role="STUDENT")]:
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.get("/api/subjects/").status_code, 403)
+            self.assertEqual(self.save("Music", [self.five]).status_code, 403)
+            self.assertEqual(self.give(self.five, self.paul).status_code, 403)
+            self.assertEqual(self.client.delete(self.url()).status_code, 403)
+
+    def test_adds_and_edits_a_subject(self):
+        added = self.save(" Music ", [self.five, self.six])
+        self.assertEqual(added.status_code, 201)
+        self.assertEqual(added.data["name"], "Music")
+        self.assertEqual([row["teacher"] for row in added.data["classes"]], [None, None])
+        music = Subject.objects.get(name="Music")
+        music.taught_in.filter(school_class=self.five).update(teacher=self.paul)
+        edited = self.save("Music and dance", [self.five], music)
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual([row["teacher_name"] for row in edited.data["classes"]], ["Paul"])
+
+    def test_editing_keeps_the_code(self):
+        self.assertEqual(self.save("Maths", [self.five], self.maths).status_code, 200)
+        self.maths.refresh_from_db()
+        self.assertEqual((self.maths.name, self.maths.code), ("Maths", "MATH101"))
+
+    def test_refuses_a_wrong_subject(self):
+        self.assertEqual(
+            self.save("mathematics", [self.five]).data["name"], ["You already have this subject"]
+        )
+        self.assertEqual(self.save("Music", []).status_code, 400)
+        self.assertEqual(self.save(" ", [self.five]).status_code, 400)
+        self.assertEqual(Subject.objects.count(), 1)
+
+    def test_follows_the_timetable(self):
+        self.lesson(self.five, self.paul, is_double=True)
+        self.lesson(self.five, self.paul, day=2)
+        row = self.rows()["Grade 5"]
+        self.assertEqual((row["teacher_name"], row["lessons"], row["also"]), ("Paul", 3, []))
+        # One of the lessons goes to someone else: still Paul's class
+        other = Lesson.objects.get(day=2)
+        other.teacher = self.ruth
+        other.save()
+        row = self.rows()["Grade 5"]
+        self.assertEqual((row["teacher_name"], row["also"]), ("Paul", ["Ruth"]))
+        # And now all of them
+        double = Lesson.objects.get(day=1)
+        double.teacher = self.ruth
+        double.save()
+        self.assertEqual(self.rows()["Grade 5"]["teacher_name"], "Ruth")
+
+    def test_a_past_term_changes_nothing(self):
+        self.lesson(self.five, self.paul, term=self.past)
+        self.assertEqual(self.rows(), {})
+
+    def test_importing_a_timetable_fills_it(self):
+        self.lesson(self.five, self.paul, term=self.past)
+        self.client.post(
+            "/api/lessons/copy/", {"from": self.past.pk, "to": self.later.pk}, format="json"
+        )
+        self.assertEqual(self.rows()["Grade 5"]["teacher_name"], "Paul")
+
+    def test_a_new_teacher_gets_the_lessons_from_now_on(self):
+        old = self.lesson(self.five, self.paul, term=self.past)
+        for term in [self.now, self.later]:
+            self.lesson(self.five, self.paul, term=term)
+        others = self.lesson(self.six, self.paul, day=2)
+        self.assertEqual(self.give(self.five, self.ruth).status_code, 200)
+        self.assertEqual(
+            {lesson.teacher for lesson in self.five.lessons.exclude(pk=old.pk)}, {self.ruth}
+        )
+        for lesson in [old, others]:
+            lesson.refresh_from_db()
+            self.assertEqual(lesson.teacher, self.paul)
+
+    def test_nobody_is_in_two_classes_at_once(self):
+        self.lesson(self.five, self.paul, period=self.second)
+        self.lesson(self.six, self.ruth, is_double=True)
+        refused = self.give(self.five, self.ruth)
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(refused.data["detail"], "Ruth teaches Grade 6 on Monday, Period 2")
+        self.assertEqual(self.rows()["Grade 5"]["teacher_name"], "Paul")
+        self.assertEqual(self.give(self.six, self.paul).status_code, 400)
+
+    def test_no_teacher_only_without_lessons(self):
+        self.save("Mathematics", [self.five, self.six], self.maths)
+        self.lesson(self.five, self.paul)
+        self.assertEqual(self.give(self.five, None).status_code, 400)
+        self.assertEqual(self.give(self.six, self.ruth).status_code, 200)
+        self.assertEqual(self.give(self.six, None).status_code, 200)
+        self.assertIsNone(self.rows()["Grade 6"]["teacher"])
+
+    def test_refuses_an_unknown_class_or_teacher(self):
+        self.assertEqual(self.give(self.five, self.paul).status_code, 404)
+        self.save("Mathematics", [self.five], self.maths)
+        self.assertEqual(self.give(self.five, self.admin).status_code, 404)
+        for body in [{}, {"school_class": "x"}, {"school_class": self.five.pk, "teacher": "x"}]:
+            answer = self.client.post(self.url("teacher/"), body, format="json")
+            self.assertIn(answer.status_code, [400, 404])
+
+    def test_a_class_with_lessons_stays(self):
+        self.lesson(self.five, self.paul)
+        refused = self.save("Sums", [self.six], self.maths)
+        self.assertEqual(refused.data["detail"], "Grade 5 has lessons in the timetable")
+        self.maths.refresh_from_db()
+        self.assertEqual(self.maths.name, "Mathematics")
+        self.assertEqual(list(self.rows()), ["Grade 5"])
+
+    def test_deletes_only_what_is_not_used(self):
+        music = Subject.objects.create(name="Music")
+        self.save("Music", [self.five], music)
+        self.assertEqual(self.client.delete(f"/api/subjects/{music.pk}/").status_code, 204)
+        self.lesson(self.five, self.paul, term=self.past)
+        refused = self.client.delete(self.url())
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(refused.data["detail"], "It has lessons in the timetable")
+
+    def test_someone_who_left_is_not_the_teacher(self):
+        self.save("Mathematics", [self.five], self.maths)
+        self.give(self.five, self.paul)
+        self.paul.is_active = False
+        self.paul.save()
+        self.assertIsNone(self.rows()["Grade 5"]["teacher"])
+
+    def test_the_number_of_queries_does_not_grow(self):
+        self.lesson(self.five, self.paul)
+        with self.assertNumQueries(7):
+            self.client.get("/api/subjects/")
+        for number in range(6):
+            self.save(f"Subject {number}", [self.five, self.six])
+        with self.assertNumQueries(7):
+            self.client.get("/api/subjects/")
