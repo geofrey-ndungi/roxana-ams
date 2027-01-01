@@ -3,7 +3,7 @@ import Dialog from "./Dialog";
 import "./AlertDialog.css";
 
 // A short question with two answers. The one on the right is bold, and is what
-// Enter does, unless it deletes something.
+// Enter does, unless it deletes something. Without "right" it only tells something.
 // left and right: { label, onClick, isDanger }
 // onClose: what Escape and a click outside do, which has to be the safe answer
 function AlertDialog({ title, text, left, right, busy = false, onClose }) {
@@ -41,8 +41,8 @@ function AlertDialog({ title, text, left, right, busy = false, onClose }) {
         {text && <p id={textId}>{text}</p>}
       </div>
       <div className="alert-buttons" aria-busy={busy}>
-        {button(left, right.isDanger ? enterRef : null)}
-        {button(right, right.isDanger ? null : enterRef)}
+        {button(left, !right || right.isDanger ? enterRef : null)}
+        {right && button(right, right.isDanger ? null : enterRef)}
       </div>
     </Dialog>
   );

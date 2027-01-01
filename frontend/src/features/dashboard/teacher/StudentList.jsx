@@ -47,7 +47,7 @@ function EditStatus({ student, change, onChange }) {
 const isAway = (status) => Boolean(status) && status !== "PRESENT";
 
 // changes: null when only viewing, or { enrollmentId: { status, reason } }.
-function StudentList({ className, students, changes, onChange }) {
+function StudentList({ className, students, changes, hasSchool, onChange }) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -114,7 +114,7 @@ function StudentList({ className, students, changes, onChange }) {
                   />
                 ) : (
                   <span className={status ? `is-${status.toLowerCase()}` : undefined}>
-                    {STATUSES[status]?.label || "Not marked"}
+                    {STATUSES[status]?.label || (hasSchool && "Not marked")}
                   </span>
                 )}
               </li>

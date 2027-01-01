@@ -2,6 +2,7 @@
 from django.db import IntegrityError, transaction
 
 from .models import Lesson, Term
+from .subject_teachers import follow_timetable
 
 
 class CopyError(Exception):
@@ -77,6 +78,9 @@ def copy_lessons(source, target):
             if not copies:
                 raise CopyError("There are no lessons to import from that term.")
             Lesson.objects.bulk_create(copies)
+            # bulk_create doesn't call save(), which does this for one lesson
+            for class_id, subject_id in {(c.school_class_id, c.subject_id) for c in copies}:
+                follow_timetable(target, class_id, subject_id)
     except IntegrityError as error:
         # Someone added a lesson by hand at the same moment
         raise CopyError("This term already has lessons.") from error

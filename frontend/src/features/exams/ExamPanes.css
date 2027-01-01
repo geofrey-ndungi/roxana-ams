@@ -1,0 +1,87 @@
+.xp-page {
+  font-size: 14px;
+}
+
+.xp-page h3,
+.xp-page p {
+  margin: 0;
+}
+
+/* What is chosen for the whole list stays above it */
+.xp-picker {
+  flex: none;
+  padding: 12px 12px 0;
+}
+
+.xp-picker .custom-dropdown-trigger {
+  background: var(--track);
+  font-size: 14px;
+}
+
+.an-reader .xp-scroll {
+  padding: 0;
+}
+
+.xp-pad {
+  padding: 20px 28px;
+}
+
+.xp-page .an-reader h2 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+
+.xp-page .an-reader .an-none h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.xp-push {
+  margin-left: auto;
+}
+
+.xp-page .an-head .ui-button {
+  font-size: 14px;
+}
+
+/* The key makes it fade in again with each new word */
+.xp-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 8px;
+  color: var(--soft);
+  animation: ui-fade 160ms ease;
+}
+
+.xp-page .is-EE {
+  color: var(--success);
+}
+
+.xp-page .is-ME {
+  color: var(--blue);
+}
+
+.xp-page .is-AE,
+.xp-page .is-waiting {
+  color: var(--waiting);
+}
+
+.xp-page .is-BE {
+  color: var(--danger);
+}
+
+.xp-row-bone {
+  height: 18px;
+  margin-top: 28px;
+}
+
+@media (max-width: 900px) {
+  .xp-pad {
+    padding: 18px 16px;
+  }
+}

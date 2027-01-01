@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, LayoutGrid, List } from "lucide-react";
+import { ChevronRight, LayoutGrid, List, Plus } from "lucide-react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
@@ -174,6 +174,10 @@ function Teachers() {
             {plural(classTeacherCount, "class teacher")}
           </p>
         </div>
+        <Link className="ui-button is-primary is-new" to="/teachers/new">
+          <Plus size={17} strokeWidth={2} aria-hidden="true" />
+          New teacher
+        </Link>
       </header>
 
       {teachers.length === 0 ? (

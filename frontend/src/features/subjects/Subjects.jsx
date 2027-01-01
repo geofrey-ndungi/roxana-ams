@@ -1,105 +1,461 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { Navigate, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
-import PageSkeleton from "../../components/PageSkeleton";
+import AlertDialog from "../../components/AlertDialog";
+import CustomDropdown from "../../components/CustomDropdown";
 import SearchField from "../../components/SearchField";
+import Toast from "../../components/Toast";
 import { plural } from "../../utils/format";
-import { subjectColor } from "../timetable/timetable";
+import { retryPause } from "../../utils/retry";
+import { byName } from "../announcements/announcement";
+import useNarrow from "../announcements/useNarrow";
+import SubjectSheet from "./SubjectSheet";
+import { gapOf, problemOf, sortSubjects, summaryOf } from "./subject";
+import "../announcements/Announcements.css";
 import "./Subjects.css";
 
-function Subjects() {
-  const [subjects, setSubjects] = useState([]);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-
-  useEffect(() => {
-    const fetchSubjects = async () => {
-      try {
-        const response = await api.get("/subjects/");
-        setSubjects(response.data);
-      } catch (err) {
-        setError("Subjects didn’t load");
-        console.error(err);
-      } finally {
-        setLoaded(true);
-      }
-    };
-
-    fetchSubjects();
-  }, []);
-
-  if (!loaded) {
-    return (
-      <div className="ui-page">
-        <PageSkeleton label="Loading subjects" cards={[[92, 92, 92, 92], [92, 92, 92, 92]]} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="ui-page">
-        <div className="ui-message" role="alert">
-          <h2>{error}</h2>
-          <p>Refresh the page to try again.</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Only show subjects whose name or code matches what's typed.
-  const query = search.trim().toLowerCase();
-  const visibleSubjects = subjects.filter(
-    (subject) =>
-      subject.name.toLowerCase().includes(query) ||
-      (subject.code || "").toLowerCase().includes(query),
+function IconButton({ icon: Icon, label, isDanger = false, onClick }) {
+  return (
+    <button
+      type="button"
+      className={`ui-icon-button ${isDanger ? "is-danger" : ""}`}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <Icon size={21} strokeWidth={1.7} aria-hidden="true" />
+    </button>
   );
+}
+
+function Row({ subject, isOpen, isFresh, onOpen }) {
+  const gap = gapOf(subject);
+  return (
+    <button
+      type="button"
+      className={`an-row ${isFresh ? "is-fresh" : ""}`}
+      aria-current={isOpen || undefined}
+      onClick={onOpen}
+    >
+      <span className="an-title">
+        <span>{subject.name}</span>
+      </span>
+      <span className="an-line">{summaryOf(subject)}</span>
+      {gap && <span className="an-line is-small sj-gap">{gap}</span>}
+    </button>
+  );
+}
+
+// One class of the subject: who teaches it there, and how often
+function ClassRow({ row, teachers, disabled, onChoose }) {
+  const options = teachers.map(({ id, name }) => ({ value: String(id), label: name }));
+  // Lessons in the timetable always need a teacher
+  if (row.teacher && !row.in_timetable) options.unshift({ value: "", label: "No teacher" });
+  return (
+    <tr>
+      <th scope="row">{row.name}</th>
+      <td>
+        <CustomDropdown
+          isSmall
+          className={`sj-teacher ${row.teacher ? "" : "is-missing"}`}
+          label={`Teacher for ${row.name}`}
+          placeholder="No teacher"
+          value={row.teacher ?? "none"}
+          options={options}
+          disabled={disabled}
+          onChange={(value) => onChoose(value ? Number(value) : null)}
+        />
+        {row.also.length > 0 && (
+          <span className="sj-also">Some lessons are with {row.also.join(", ")}</span>
+        )}
+      </td>
+      <td className={`is-end ${row.lessons ? "" : "sj-none"}`}>{row.lessons || "None yet"}</td>
+    </tr>
+  );
+}
+
+function Reader({ subject, teachers, busy, onBack, onEdit, onDelete, onChoose }) {
+  const headingRef = useRef(null);
+
+  // On a phone the list is gone now, so the focus comes along
+  useEffect(() => {
+    if (onBack) headingRef.current.focus({ preventScroll: true });
+  }, [onBack, subject.id]);
 
   return (
-    <div className="ui-page ui-enter">
-      <header className="ui-header">
-        <div>
-          <h1 className="ui-title">Subjects</h1>
-          <p className="ui-sub">{plural(subjects.length, "subject")}</p>
+    <article className="an-reader sj-reader">
+      <header className="an-head">
+        {onBack && (
+          <button type="button" className="ui-link an-back" onClick={onBack}>
+            <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+            All
+          </button>
+        )}
+        <div className="an-actions">
+          <IconButton icon={Pencil} label="Edit" onClick={onEdit} />
+          <IconButton icon={Trash2} label="Delete" isDanger onClick={onDelete} />
         </div>
       </header>
+      {/* The key makes another one start at the top again */}
+      <div className="an-scroll" key={subject.id}>
+        <div className="an-body-text">
+          <h2 ref={headingRef} tabIndex={-1}>
+            {subject.name}
+          </h2>
+          <p className="sj-summary">{summaryOf(subject)}</p>
+          {subject.classes.length > 0 && (
+            <table className="ui-table sj-table">
+              <thead>
+                <tr>
+                  <th scope="col">Class</th>
+                  <th scope="col">Teacher</th>
+                  <th scope="col" className="is-end">
+                    Lessons a week
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {subject.classes.map((row) => (
+                  <ClassRow
+                    key={row.id}
+                    row={row}
+                    teachers={teachers}
+                    disabled={busy}
+                    onChoose={(teacherId) => onChoose(row, teacherId)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
 
-      {subjects.length > 0 && (
-        <div className="ui-toolbar">
-          <SearchField
-            label="Search subjects"
-            placeholder="Subject or code"
-            value={search}
-            onChange={setSearch}
-          />
+function Empty() {
+  return (
+    <div className="an-none">
+      {/* The open book from the drawing, in thin lines */}
+      <svg
+        width="72"
+        height="72"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14" />
+      </svg>
+      <h2>No subjects yet</h2>
+    </div>
+  );
+}
+
+function Skeleton({ isNarrow, showsList }) {
+  return (
+    <div className="ui-panes an-page" role="status" aria-label="Loading subjects">
+      {showsList && (
+        <div className="an-list">
+          <div className="an-head">
+            <span className="ui-bone" style={{ width: 96, height: 22 }} />
+          </div>
+          <div className="an-scroll">
+            <span className="ui-bone" style={{ height: 40, marginBottom: 10 }} />
+            {[38, 52, 34, 46, 58, 42].map((width) => (
+              <div className="an-row-bones" key={width}>
+                <span className="ui-bone" style={{ width: `${width}%` }} />
+                <span className="ui-bone" style={{ width: "62%" }} />
+              </div>
+            ))}
+          </div>
         </div>
       )}
-
-      {visibleSubjects.length === 0 ? (
-        <div className="ui-message" role="status">
-          <h2>{subjects.length ? "No subjects found" : "No subjects yet"}</h2>
+      {(!isNarrow || !showsList) && (
+        <div className="an-reader">
+          <div className="an-head" />
+          <div className="an-scroll">
+            <div className="an-body-text">
+              <span className="ui-bone" style={{ width: 180, height: 26 }} />
+              <span className="ui-bone" style={{ width: 130, height: 14, margin: "12px 0 40px" }} />
+              {[1, 2, 3, 4, 5].map((row) => (
+                <span
+                  className="ui-bone"
+                  key={row}
+                  style={{ height: 14, marginBottom: 34, maxWidth: 820 }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
-      ) : (
-        <ul className="ui-tiles sj-list">
-          {visibleSubjects.map((subject) => (
-            <li
-              className="ui-card"
-              key={subject.id}
-              style={{ "--subject": subjectColor(subject.id) }}
-            >
-              <span className="sj-letter" aria-hidden="true">
-                {subject.name.charAt(0)}
-              </span>
-              <div>
-                <h2>{subject.name}</h2>
-                {subject.code && <p>{subject.code}</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
       )}
     </div>
   );
+}
+
+// The school's subjects, the classes that take them, and who teaches them there
+function SubjectsPage() {
+  const { subjectId: idInAddress } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isNarrow = useNarrow();
+
+  const [subjects, setSubjects] = useState(null);
+  const [teachers, setTeachers] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(0); // goes up to try again
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState(null); // a subject, "new" or null
+  const [deleting, setDeleting] = useState(false);
+  const [changing, setChanging] = useState(null); // { row, teacher } that also changes lessons
+  const [refused, setRefused] = useState(null); // { title, text }
+  const [freshId, setFreshId] = useState(null); // added just now, so it slides in
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState(null); // { text, key }
+
+  const say = (text) => setToast({ text, key: Date.now() });
+
+  useEffect(() => {
+    let isCurrent = true;
+    Promise.all([
+      api.get("/subjects/"),
+      api.get("/teachers/"),
+      api.get("/school-classes/"),
+      retryPause(asked),
+    ])
+      .then(([found, staff, grades]) => {
+        if (!isCurrent) return;
+        setSubjects(sortSubjects(found.data));
+        setTeachers(staff.data);
+        setClasses([...grades.data].sort(byName));
+      })
+      .catch(() => isCurrent && setFailed(true));
+    return () => {
+      isCurrent = false;
+    };
+  }, [asked]);
+
+  const back = useCallback(() => {
+    if (location.state?.fromList) navigate(-1);
+    else navigate("/subjects", { replace: true });
+  }, [location.state, navigate]);
+
+  const inAddress = subjects?.find(({ id }) => String(id) === idInAddress);
+  // A wide screen always has one open
+  const open = inAddress ?? (isNarrow ? undefined : subjects?.[0]);
+  const showsList = !isNarrow || !idInAddress || (subjects && !inAddress);
+
+  const go = (id) => {
+    navigate(`/subjects/${id}`, {
+      // On a phone the back button goes to the list
+      replace: !isNarrow,
+      state: isNarrow ? { fromList: true } : undefined,
+    });
+    if (isNarrow) window.scrollTo(0, 0);
+  };
+
+  if (failed) {
+    return (
+      <div className="ui-panes an-page">
+        <div className="an-none" role="alert">
+          <h2>Subjects didn’t load</h2>
+          <button
+            type="button"
+            className="ui-button is-small"
+            onClick={() => {
+              setFailed(false);
+              setAsked(asked + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!subjects) return <Skeleton isNarrow={isNarrow} showsList={showsList} />;
+
+  const put = (subject) =>
+    setSubjects((current) =>
+      sortSubjects([...current.filter(({ id }) => id !== subject.id), subject]),
+    );
+
+  const saved = (subject) => {
+    put(subject);
+    setEditing(null);
+    if (editing === "new") {
+      setFreshId(subject.id);
+      setSearch("");
+      go(subject.id);
+      say(`${subject.name} added`);
+    } else {
+      say("Saved");
+    }
+  };
+
+  const giveTo = async (row, teacher) => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/subjects/${open.id}/teacher/`, {
+        school_class: row.id,
+        teacher: teacher?.id ?? null,
+      });
+      put(data);
+      say(teacher ? `${teacher.name} teaches ${row.name}` : `${row.name} has no teacher`);
+    } catch (error) {
+      setRefused({ title: "The teacher didn’t change", text: problemOf(error) });
+    }
+    setChanging(null);
+    setBusy(false);
+  };
+
+  const choose = (row, teacherId) => {
+    if (teacherId === row.teacher && !row.also.length) return;
+    const teacher = teachers.find(({ id }) => id === teacherId);
+    if (row.in_timetable) setChanging({ row, teacher });
+    else giveTo(row, teacher);
+  };
+
+  const askDelete = () =>
+    open.kept_by
+      ? setRefused({ title: `You can’t delete ${open.name}`, text: open.kept_by })
+      : setDeleting(true);
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await api.delete(`/subjects/${open.id}/`);
+      setSubjects(subjects.filter(({ id }) => id !== open.id));
+      say("Deleted");
+      if (idInAddress) back();
+    } catch (error) {
+      setRefused({ title: `${open.name} wasn’t deleted`, text: problemOf(error) });
+    }
+    setDeleting(false);
+    setBusy(false);
+  };
+
+  const query = search.trim().toLowerCase();
+  const rows = subjects.filter(({ name, classes: taught }) =>
+    [name, ...taught.map((row) => row.teacher_name)].join("\n").toLowerCase().includes(query),
+  );
+  const isEmpty = !subjects.length;
+
+  return (
+    <div className="ui-panes an-page is-loaded">
+      {showsList && (
+        <section className="an-list is-office" aria-label="All subjects">
+          <header className="an-head">
+            <h1>Subjects</h1>
+            <IconButton icon={Plus} label="New subject" onClick={() => setEditing("new")} />
+          </header>
+          {!isEmpty && (
+            <div className="an-scroll">
+              <SearchField
+                className="an-search"
+                label="Search subjects"
+                value={search}
+                onChange={setSearch}
+              />
+              {rows.map((subject) => (
+                <Row
+                  key={subject.id}
+                  subject={subject}
+                  isOpen={subject === open}
+                  isFresh={subject.id === freshId}
+                  onOpen={() => go(subject.id)}
+                />
+              ))}
+              <div role="status">
+                {!rows.length && <p className="an-no-results">No results</p>}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+      {open && (
+        <Reader
+          subject={open}
+          teachers={teachers}
+          busy={busy}
+          onBack={isNarrow ? back : null}
+          onEdit={() => setEditing(open)}
+          onDelete={askDelete}
+          onChoose={choose}
+        />
+      )}
+      {isEmpty && (
+        <div className="an-reader">
+          {!isNarrow && <div className="an-head" />}
+          <Empty />
+        </div>
+      )}
+
+      {editing && (
+        <SubjectSheet
+          subject={editing === "new" ? null : editing}
+          subjects={subjects}
+          classes={classes}
+          onClose={() => setEditing(null)}
+          onSaved={saved}
+        />
+      )}
+      {changing && (
+        <AlertDialog
+          title={`Give ${changing.row.name} to ${changing.teacher.name}?`}
+          text="The lessons in the timetable change too."
+          left={{ label: "Cancel", onClick: () => setChanging(null) }}
+          right={{
+            label: busy ? "Changing" : "Change",
+            onClick: () => giveTo(changing.row, changing.teacher),
+          }}
+          busy={busy}
+          onClose={() => setChanging(null)}
+        />
+      )}
+      {deleting && (
+        <AlertDialog
+          title={`Delete ${open.name}?`}
+          text={
+            open.classes.length
+              ? `It will be removed from ${plural(open.classes.length, "class", "classes")}.`
+              : undefined
+          }
+          left={{ label: "Cancel", onClick: () => setDeleting(false) }}
+          right={{ label: busy ? "Deleting" : "Delete", onClick: remove, isDanger: true }}
+          busy={busy}
+          onClose={() => setDeleting(false)}
+        />
+      )}
+      {refused && (
+        <AlertDialog
+          title={refused.title}
+          text={refused.text}
+          left={{ label: "OK", onClick: () => setRefused(null) }}
+          onClose={() => setRefused(null)}
+        />
+      )}
+      <div role="status">
+        {toast && (
+          <Toast key={toast.key} onDone={() => setToast(null)}>
+            {toast.text}
+          </Toast>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Subjects() {
+  const { user } = useOutletContext();
+  if (user?.role !== "ADMIN") return <Navigate to="/" replace />;
+  return <SubjectsPage />;
 }
 
 export default Subjects;

@@ -1,46 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useOutletContext } from "react-router-dom";
+import { Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
-import Avatar from "../../components/Avatar";
 import PageSkeleton from "../../components/PageSkeleton";
 import { startingYears } from "../../utils/years";
+import AccountAdded from "./AccountAdded";
 import AddStudentForm from "./AddStudentForm";
 import "./AddStudent.css";
-
-// What the office gives to the student. The server can't show the password again.
-function NewStudent({ student, note, onAddAnother }) {
-  return (
-    <section className="ui-card as-done" role="status">
-      <Avatar name={student.name} photo={student.photo} size="large" />
-      <h2>{student.name} was added</h2>
-      <p className="ui-soft">
-        {student.class_name
-          ? `${student.class_name}, ${student.academic_year}`
-          : "Not in a class yet"}
-      </p>
-      {note && <p className="as-note">{note}</p>}
-      <dl className="ui-facts as-login">
-        <div>
-          <dt>Username</dt>
-          <dd>{student.username}</dd>
-        </div>
-        <div>
-          <dt>Password</dt>
-          <dd>{student.password}</dd>
-        </div>
-      </dl>
-      <p>Write the password down. It won’t be shown again.</p>
-      <div className="ui-actions">
-        <Link className="ui-button" to={`/students/${student.id}`}>
-          Open profile
-        </Link>
-        <button type="button" className="ui-button is-primary" onClick={onAddAnother}>
-          Add another student
-        </button>
-      </div>
-    </section>
-  );
-}
 
 function AddStudent() {
   const { user } = useOutletContext();
@@ -93,8 +58,15 @@ function AddStudent() {
     );
   } else if (created) {
     content = (
-      <NewStudent
-        student={created}
+      <AccountAdded
+        person={created}
+        line={
+          created.class_name
+            ? `${created.class_name}, ${created.academic_year}`
+            : "Not in a class yet"
+        }
+        profile={`/students/${created.id}`}
+        addLabel="Add another student"
         note={options.years.find(({ value }) => value === chosen.yearId)?.note}
         onAddAnother={() => setCreated(null)}
       />

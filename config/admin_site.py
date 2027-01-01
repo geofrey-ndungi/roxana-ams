@@ -29,6 +29,10 @@ def styles(request):
     return static("admin_site/admin.css")
 
 
+def loading_script(request):
+    return static("admin_site/loading.js")
+
+
 def _item(title, icon, model):
     """A sidebar link to the list of a model, such as "academics.term"."""
     app, name = model.split(".")

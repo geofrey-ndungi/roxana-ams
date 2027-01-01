@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import DatePicker from "../../../components/DatePicker";
-import { formatDay, stepDay } from "./schoolDay";
+import { formatDay, stepDay } from "../schoolDay";
 
 // last: the newest day there is, because nobody can be marked in advance
 function DayPicker({ day, last, onChange }) {

@@ -12,7 +12,7 @@ import Sidebar from "./Sidebar";
 import WorkspaceBar from "./WorkspaceBar";
 import { hasSession } from "../utils/session";
 import { savedTheme, showTheme } from "../utils/theme";
-import { studentNav, teacherNav, adminNav } from "./navConfig";
+import { studentNav, classTeacherNav, teacherNav, adminNav } from "./navConfig";
 
 // Which sidebar links each role gets
 const navByRole = {
@@ -95,12 +95,13 @@ function AppLayout({ onLogout }) {
   );
 
   const role = user?.role;
-  const nav = navByRole[role];
+  const isClassTeacher = user?.class_teacher_of?.length > 0;
+  const nav = isClassTeacher ? classTeacherNav : navByRole[role];
 
   // Students, teachers and admins get a sidebar, each with their own links.
   if (nav) {
     let subtitle = user.school_class || "No class yet";
-    if (role === "TEACHER") subtitle = "Class Teacher";
+    if (role === "TEACHER") subtitle = isClassTeacher ? "Class Teacher" : "Teacher";
     if (role === "ADMIN") subtitle = "Administrator";
 
     return (

@@ -4,6 +4,8 @@ import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import DatePicker from "../../components/DatePicker";
 import Segments from "../../components/Segments";
+import useLeaveQuestion from "../../components/useLeaveQuestion";
+import { lastSchoolDay, stepDay } from "./schoolDay";
 import "./Attendance.css";
 
 const statusOptions = [
@@ -13,17 +15,14 @@ const statusOptions = [
   { value: "ABSENT", label: "Absent", tone: "is-red" },
 ];
 
-// Today as "2026-10-16", using this computer's own date.
-// ("en-CA" is the format that writes dates in that order.)
-const getToday = () => new Date().toLocaleDateString("en-CA");
-
 function Attendance() {
   const [schoolClass, setSchoolClass] = useState(null);
   const [students, setStudents] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
-  const [date, setDate] = useState(getToday);
+  const [date, setDate] = useState(lastSchoolDay);
   const [records, setRecords] = useState({});
+  const [unchanged, setUnchanged] = useState({}); // the records as they were loaded or saved
   const [savedCount, setSavedCount] = useState(0); // how many already saved for this date
   const [loadingDay, setLoadingDay] = useState(false);
   const [dayError, setDayError] = useState("");
@@ -32,7 +31,18 @@ function Attendance() {
   const [saveFailed, setSaveFailed] = useState(false);
   const messageTimer = useRef(null);
 
-  const today = getToday();
+  const hasChanges =
+    !loadingDay &&
+    !dayError &&
+    Object.entries(records).some(([id, { status, reason }]) => {
+      const before = unchanged[id];
+      return (
+        status !== before.status || (status === "EXCUSED" && reason !== before.reason)
+      );
+    });
+  const [question, leave] = useLeaveQuestion(hasChanges);
+
+  const last = lastSchoolDay(); // today, or Friday in the weekend
 
   // 1. Load the teacher's class (once)
   useEffect(() => {
@@ -95,6 +105,7 @@ function Attendance() {
 
         setStudents(enrollments.data);
         setRecords(next);
+        setUnchanged(next);
         setSavedCount(found);
       } catch (err) {
         if (cancelled) return;
@@ -156,6 +167,7 @@ function Attendance() {
         }),
       });
 
+      setUnchanged(records);
       setSavedCount(students.length);
       showMessage("Attendance saved", false);
     } catch (err) {
@@ -166,14 +178,6 @@ function Attendance() {
     } finally {
       setSaving(false);
     }
-  };
-
-  // Moves the date by a number of days. The UTC methods keep the result
-  // the same whatever time zone this computer is set to.
-  const changeDateBy = (days) => {
-    const current = new Date(date);
-    current.setUTCDate(current.getUTCDate() + days);
-    setDate(current.toISOString().split("T")[0]);
   };
 
   // "2026-10-16" becomes "Fri 16 Oct 2026"
@@ -235,16 +239,17 @@ function Attendance() {
           <button
             type="button"
             className="ui-icon-button"
-            onClick={() => changeDateBy(-1)}
-            aria-label="Previous day"
+            onClick={() => leave(() => setDate(stepDay(date, -1)))}
+            aria-label="Previous school day"
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
           <DatePicker
+            weekdaysOnly
             value={date}
-            max={today}
-            today={today}
-            onChange={setDate}
+            max={last}
+            today={last}
+            onChange={(day) => leave(() => setDate(day))}
             label={`${prettyDate}. Choose another day`}
           >
             {prettyDate}
@@ -253,9 +258,9 @@ function Attendance() {
           <button
             type="button"
             className="ui-icon-button"
-            disabled={date >= today}
-            onClick={() => changeDateBy(1)}
-            aria-label="Next day"
+            disabled={date >= last}
+            onClick={() => leave(() => setDate(stepDay(date, 1)))}
+            aria-label="Next school day"
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>
@@ -333,6 +338,7 @@ function Attendance() {
           </div>
         </>
       )}
+      {question}
     </div>
   );
 }

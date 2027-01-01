@@ -178,7 +178,9 @@ class Command(BaseCommand):
             )
 
             # Today: depends on the state this class is meant to be in
-            if plan["today"] == "RECORDED":
+            if today.weekday() > 4:  # no school in the weekend
+                today_group = []
+            elif plan["today"] == "RECORDED":
                 today_group = enrollments
             elif plan["today"] == "PARTLY":
                 today_group = enrollments[: int(len(enrollments) * 0.6)]

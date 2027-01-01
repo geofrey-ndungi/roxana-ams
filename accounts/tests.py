@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
+from django.contrib.admin.models import LogEntry
 from django.core.cache import cache
 from django.test import TestCase
 from django.utils import timezone
@@ -211,6 +212,62 @@ WINDOWS_EDGE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KH
 ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 IPHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
 LINUX_FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"
+
+
+class ResetPasswordTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.boss = User.objects.create_user("boss", password=OLD, role="ADMIN")
+        self.teacher = User.objects.create_user("faith", password=OLD, role="TEACHER")
+        self.student = User.objects.create_user("amani", password=OLD, role="STUDENT")
+
+    def login(self, username, password):
+        return APIClient().post(
+            "/api/token/", {"username": username, "password": password}, format="json"
+        )
+
+    def reset(self, by, user):
+        client = APIClient()
+        if by:
+            client.force_authenticate(by)
+        return client.post(f"/api/users/{user.pk}/password/")
+
+    def test_gives_a_password_that_works_and_ends_the_old_one(self):
+        for user in [self.teacher, self.student]:
+            device = APIClient()
+            access = self.login(user.username, OLD).json()["access"]
+            device.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+            self.assertEqual(device.get("/api/me/").status_code, 200)
+
+            answer = self.reset(self.boss, user)
+            self.assertEqual(answer.status_code, 200)
+            self.assertEqual(answer.data["username"], user.username)
+            self.assertEqual(device.get("/api/me/").status_code, 401)
+            self.assertEqual(self.login(user.username, OLD).status_code, 401)
+            self.assertEqual(
+                self.login(user.username, answer.data["password"]).status_code, 200
+            )
+        entry = LogEntry.objects.get(object_id=str(self.teacher.pk))
+        self.assertEqual((entry.user, str(entry)[:7]), (self.boss, "Changed"))
+        self.assertNotIn(answer.data["password"], entry.change_message)
+
+    def test_only_an_administrator_and_not_for_another_one(self):
+        other = User.objects.create_user("other", password=OLD, role="ADMIN")
+        staff = User.objects.create_user("staff", password=OLD, role="TEACHER", is_staff=True)
+        gone = User.objects.create_user("gone", password=OLD, role="TEACHER", is_active=False)
+        self.assertEqual(self.reset(None, self.student).status_code, 401)
+        self.assertEqual(self.reset(self.teacher, self.student).status_code, 403)
+        self.assertEqual(self.reset(self.student, self.student).status_code, 403)
+        for user in [self.boss, other, staff, gone]:
+            self.assertEqual(self.reset(self.boss, user).status_code, 404)
+        for user in User.objects.all():
+            self.assertTrue(user.check_password(OLD))
+
+    def test_works_at_once_for_who_tried_too_often(self):
+        while self.login("faith", "wrong").status_code != 429:
+            pass
+        password = self.reset(self.boss, self.teacher).data["password"]
+        self.assertEqual(self.login("faith", password).status_code, 200)
 
 
 class SessionTests(TestCase):

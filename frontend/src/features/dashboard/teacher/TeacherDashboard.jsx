@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import api from "../../../api/axios";
 import { downloadCsv, formatDayFull } from "../../../utils/format";
+import useLeaveQuestion from "../../../components/useLeaveQuestion";
+import { isWeekend } from "../../attendance/schoolDay";
 import { AttendanceToday, LastDays, News, OverviewSkeleton } from "../Overview";
 import { STATUSES, countStatuses, rateOf } from "../attendance";
 import FollowUp from "./FollowUp";
 import LessonsToday from "./LessonsToday";
+import SubjectTeacherDashboard from "./SubjectTeacherDashboard";
 import StudentList from "./StudentList";
 import "./TeacherDashboard.css";
 
@@ -31,6 +34,13 @@ function ClassDashboard({ data, onStudentsChange }) {
   const [saveError, setSaveError] = useState("");
 
   const isEditing = changes !== null;
+  const hasSchool = !isWeekend(today);
+  const [question] = useLeaveQuestion(
+    students.some(({ enrollment_id: id, status }) => {
+      const change = changes?.[id];
+      return change && (change.status !== status || change.reason);
+    }),
+  );
   // While editing, the numbers and the lists already show the new choices.
   // Anyone still unmarked counts as present, as on the attendance page.
   const shown = isEditing
@@ -46,7 +56,8 @@ function ClassDashboard({ data, onStudentsChange }) {
 
   const size = `${students.length} ${students.length === 1 ? "student" : "students"}`;
   let note = size;
-  if (marked === 0 && students.length > 0) note = `${size}, not marked`;
+  if (!hasSchool) note = "No school today";
+  else if (marked === 0 && students.length > 0) note = `${size}, not marked`;
   else if (marked < students.length) note = `${marked} of ${students.length} marked`;
 
   // Today's bar follows the list, so it is right straight after saving
@@ -142,14 +153,16 @@ function ClassDashboard({ data, onStudentsChange }) {
                 >
                   Export report
                 </button>
-                <button
-                  type="button"
-                  className="ui-button is-primary is-beside-new"
-                  disabled={students.length === 0}
-                  onClick={() => setChanges({})}
-                >
-                  {isMarked ? "Edit attendance" : "Mark attendance"}
-                </button>
+                {hasSchool && (
+                  <button
+                    type="button"
+                    className="ui-button is-primary is-beside-new"
+                    disabled={students.length === 0}
+                    onClick={() => setChanges({})}
+                  >
+                    {isMarked ? "Edit attendance" : "Mark attendance"}
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -162,6 +175,7 @@ function ClassDashboard({ data, onStudentsChange }) {
           className={className}
           students={students}
           changes={changes}
+          hasSchool={hasSchool}
           onChange={(id, change) =>
             setChanges((current) => ({ ...current, [id]: change }))
           }
@@ -172,6 +186,7 @@ function ClassDashboard({ data, onStudentsChange }) {
         <FollowUp students={shown} today={today} />
         <LessonsToday />
       </aside>
+      {question}
     </div>
   );
 }
@@ -216,23 +231,7 @@ function TeacherDashboard() {
   if (!data) return <OverviewSkeleton />;
 
   if (!data.school_class) {
-    return (
-      <div className="ui-panes ov-page is-loaded">
-        <div className="ov-main">
-          <div className="ui-message ov-message">
-            <h2>No class yet</h2>
-            <p>The school administrator hasn’t made you a class teacher.</p>
-            <button type="button" className="ui-button is-small" onClick={reload}>
-              Check again
-            </button>
-          </div>
-        </div>
-        <aside className="ov-side" aria-label="Today">
-          {data.news && <News items={data.news} />}
-          <LessonsToday />
-        </aside>
-      </div>
-    );
+    return <SubjectTeacherDashboard data={data} onReload={reload} />;
   }
 
   return (

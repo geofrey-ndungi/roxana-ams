@@ -77,6 +77,35 @@ class Subject(models.Model):
         return self.name
 
 
+class SubjectClass(models.Model):
+    """A class that takes a subject, and who teaches it there."""
+
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name="taught_in")
+    school_class = models.ForeignKey(
+        SchoolClass, on_delete=models.CASCADE, related_name="subjects_taken"
+    )
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="subjects_taught",
+        limit_choices_to={"role": "TEACHER"},
+    )
+
+    class Meta:
+        verbose_name_plural = "subject classes"
+        ordering = ["school_class__name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["subject", "school_class"], name="one_teacher_per_subject_per_class"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.subject} - {self.school_class}"
+
+
 class Enrollment(models.Model):
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,   # instead of importing User directly — this is the correct way to reference your custom user model from a different app.
@@ -125,6 +154,13 @@ class Leaver(models.Model):
 
 
 
+NO_SCHOOL = "There is no school on Saturday and Sunday."
+
+
+def is_school_day(day):
+    return day.weekday() < 5  # Monday is 0
+
+
 class Attendance(models.Model):
     class Status(models.TextChoices):
         PRESENT = "PRESENT", "Present"
@@ -148,11 +184,17 @@ class Attendance(models.Model):
         related_name="attendance_recorded",
         limit_choices_to={"role": "TEACHER"},
     )
+    # When recorded_by marked it. Empty for what was marked before we kept the time.
+    recorded_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name_plural = "attendance"
         ordering = ["-date"]
         unique_together = ["enrollment", "date"] #stops a student from accidentally getting two attendance records on the same day. One record per student per day
+
+    def clean(self):
+        if self.date and not is_school_day(self.date):
+            raise ValidationError({"date": NO_SCHOOL})
 
     def __str__(self):
         return f"{self.enrollment.student.username} - {self.date} - {self.get_status_display()}"
@@ -224,6 +266,13 @@ class Lesson(models.Model):
             f"{self.school_class} - {self.get_day_display()} "
             f"{self.period.name} - {self.subject}"
         )
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Imported here, because that file needs the models
+        from .subject_teachers import follow_timetable
+
+        follow_timetable(self.term, self.school_class_id, self.subject_id)
 
     def clean(self):
         if self.period_id and not self.period.is_lesson:
@@ -360,6 +409,52 @@ class ExaminationMark(models.Model):
 
     def __str__(self):
         return f"{self.enrollment} - {self.examination_subject}: {self.score}"
+
+
+class ExaminationAbsence(models.Model):
+    """This student missed this paper. They have no mark for it."""
+
+    examination_subject = models.ForeignKey(
+        ExaminationSubject, on_delete=models.CASCADE, related_name="absences"
+    )
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.CASCADE, related_name="examination_absences"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["examination_subject", "enrollment"],
+                name="one_absence_per_paper",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.enrollment} missed {self.examination_subject}"
+
+
+class ReportComment(models.Model):
+    """What the class teacher wrote on a student's report card."""
+
+    examination = models.ForeignKey(
+        Examination, on_delete=models.CASCADE, related_name="report_comments"
+    )
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.CASCADE, related_name="report_comments"
+    )
+    text = models.TextField(max_length=300)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["examination", "enrollment"],
+                name="one_comment_per_report_card",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.enrollment} - {self.examination}"
 
 
 class PrivateStorage(FileSystemStorage):

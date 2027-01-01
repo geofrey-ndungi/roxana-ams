@@ -208,6 +208,7 @@ UNFOLD = {
         {"rel": "icon", "type": "image/png", "href": "config.admin_site.logo"},
     ],
     "STYLES": ["config.admin_site.styles"],
+    "SCRIPTS": ["config.admin_site.loading_script"],
     "DASHBOARD_CALLBACK": "config.admin_site.dashboard",
     "SIDEBAR": {"navigation": "config.admin_site.navigation"},
     # The search box in the top bar

@@ -76,6 +76,12 @@ function NavigationProgress() {
     return () => document.removeEventListener("click", handleClick, true);
   }, [start]);
 
+  // Someone is asked first whether they want to leave
+  useEffect(() => {
+    window.addEventListener("navigation-stopped", finish);
+    return () => window.removeEventListener("navigation-stopped", finish);
+  }, [finish]);
+
   useEffect(() => {
     const previous = previousLocationRef.current;
     previousLocationRef.current = location;
