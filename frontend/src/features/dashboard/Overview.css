@@ -1,0 +1,534 @@
+/* The admin's and the class teacher's dashboards: attendance and a list, with
+   the news and the day beside them */
+
+.ov-page {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ov-main,
+.ov-side {
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.ov-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ov-side {
+  flex: 0 0 320px;
+  border-left: 1px solid var(--line);
+}
+
+.ov-page h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  line-height: 22px;
+}
+
+.ov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  padding: 18px 28px;
+}
+
+.ov-head h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+}
+
+.ov-head .ui-button {
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.ov-head p {
+  margin: 2px 0 0;
+}
+
+/* Attendance */
+
+.ov-attendance {
+  display: flex;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.ov-attendance > section {
+  flex: 1;
+  min-width: 0;
+  padding: 20px 28px 22px;
+}
+
+.ov-attendance > section:first-child {
+  flex: 0 0 44%;
+}
+
+.ov-attendance > section + section {
+  border-left: 1px solid var(--line);
+}
+
+.ov-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  margin: 10px 0 0;
+}
+
+.ov-rate b {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 42px;
+}
+
+.ov-parts {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin: 16px 0 14px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.ov-parts span {
+  flex: 1 1 0;
+  min-width: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+
+.ov-parts .is-present {
+  background: var(--green);
+}
+
+.ov-parts .is-late {
+  background: var(--orange);
+}
+
+.ov-parts .is-excused {
+  background: var(--cyan);
+}
+
+.ov-parts .is-absent {
+  background: var(--red);
+}
+
+.ov-counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.ov-counts div {
+  display: flex;
+  flex-direction: column-reverse; /* the number comes first */
+}
+
+.ov-counts dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.ov-counts .is-present dd {
+  color: var(--success);
+}
+
+.ov-counts .is-late dd {
+  color: var(--waiting);
+}
+
+.ov-counts .is-excused dd {
+  color: var(--blue);
+}
+
+.ov-counts .is-absent dd {
+  color: var(--danger);
+}
+
+.ov-days {
+  display: flex;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  list-style: none;
+  text-align: center;
+}
+
+.ov-days li {
+  flex: 1;
+  min-width: 0;
+}
+
+.ov-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 124px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.ov-bar b {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.ov-bar > span {
+  width: min(44px, 60%);
+  border-radius: 5px 5px 0 0;
+  background: var(--accent-ink);
+}
+
+.ov-bar > .is-open {
+  background: color-mix(in srgb, var(--accent-ink) 45%, var(--card));
+}
+
+/* Classes */
+
+.ov-classes h2 {
+  padding: 20px 28px 4px;
+}
+
+.ov-classes {
+  container-type: inline-size;
+}
+
+.ov-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.ov-table th,
+.ov-table td {
+  height: 46px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.ov-table thead th {
+  height: 32px;
+  border-top: 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.ov-table th:first-child {
+  width: 20%;
+  padding-left: 28px;
+}
+
+.ov-table th:nth-child(2) {
+  width: 25%;
+}
+
+.ov-table th:nth-child(3),
+.ov-table td:nth-child(3) {
+  width: 12%;
+  text-align: right;
+}
+
+.ov-table th:last-child,
+.ov-table td:last-child {
+  padding-right: 28px;
+  padding-left: 40px;
+}
+
+.ov-table a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.ov-table tbody th a {
+  font-weight: 600;
+}
+
+.ov-waiting {
+  color: var(--waiting);
+}
+
+.ov-present {
+  display: flex;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.ov-present b {
+  font-weight: 600;
+}
+
+/* As long in every row, so they can be compared, with room for a note */
+.ov-track {
+  flex: none;
+  width: clamp(60px, 43cqi - 252px, 180px);
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.ov-present > :not(.ov-track) {
+  flex: none;
+}
+
+.ov-track span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--blue-fill);
+}
+
+/* Beside them */
+
+.ov-side header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 58px;
+  padding: 0 20px;
+}
+
+.ov-side header a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.ov-news {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ov-news > p {
+  margin: 0;
+  padding: 0 20px 12px;
+}
+
+.ov-item {
+  display: block;
+  margin: 0 8px 2px;
+  padding: 8px 12px 9px;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.ov-item > *,
+.ov-item b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-item > .ov-item-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ov-item b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ov-item svg {
+  flex: none;
+  color: var(--soft);
+}
+
+.ov-item small {
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ov-item .is-new {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.ov-totals {
+  padding-bottom: 12px;
+}
+
+.ov-totals > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 0 20px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ov-totals > a + a {
+  border-top: 1px solid var(--line);
+}
+
+.ov-totals b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Loading, or nothing to show */
+
+.ov-bones {
+  padding: 20px 28px;
+}
+
+.ov-message {
+  margin: auto;
+}
+
+.ov-main:has(> .ov-message) {
+  display: flex;
+}
+
+.ov-page .ov-message h2 {
+  margin-bottom: 6px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.ov-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ov-table tbody tr:hover,
+  .ov-item:hover {
+    background: var(--card-hover);
+  }
+
+  .ov-table a:hover {
+    text-decoration: underline;
+  }
+
+  .ov-totals > a:hover {
+    color: var(--blue);
+  }
+}
+
+/* The school goes below, and they scroll together */
+@media (max-width: 1300px) {
+  .ov-page:not(:has(> .ov-message)) {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .ov-main,
+  .ov-side {
+    overflow: visible;
+  }
+
+  .ov-side {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .ov-page:not(:has(> .ov-message)) {
+    overflow: visible;
+  }
+
+  .ov-head {
+    padding: 20px 16px;
+  }
+
+  .ov-attendance {
+    display: block;
+  }
+
+  .ov-attendance > section {
+    padding: 22px 16px;
+  }
+
+  .ov-attendance > section + section {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .ov-classes h2 {
+    padding: 22px 16px 8px;
+  }
+
+  .ov-table {
+    table-layout: auto;
+  }
+
+  .ov-table tr > * {
+    width: auto;
+    padding: 0 8px;
+  }
+
+  .ov-table tr > :first-child {
+    padding-left: 16px;
+  }
+
+  .ov-table tr > :last-child {
+    padding-right: 16px;
+    padding-left: 8px;
+  }
+
+  .ov-table tr > :nth-child(3),
+  .ov-track {
+    display: none;
+  }
+
+  .ov-present {
+    flex-wrap: wrap;
+  }
+
+  .ov-side header {
+    padding: 0 16px;
+  }
+
+  .ov-news > p {
+    padding: 0 16px 12px;
+  }
+
+  .ov-item {
+    margin: 0 4px 2px;
+  }
+
+  .ov-totals > a {
+    margin: 0 16px;
+  }
+}

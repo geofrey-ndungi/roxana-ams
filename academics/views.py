@@ -1114,8 +1114,6 @@ class AdminDashboardView(APIView):
         # A class with no students can't record attendance, so it is left out
         classes_with_students = [c for c in class_rows if c["student_count"] > 0]
         classes_started = [c for c in classes_with_students if c["recorded"] > 0]
-        classes_missing = [c for c in classes_with_students if c["recorded"] == 0]
-        classes_without_teacher = [c for c in class_rows if c["teacher"] is None]
 
         # The school's last 7 days that have attendance, for the trend chart
         recent_dates = list(
@@ -1165,16 +1163,6 @@ class AdminDashboardView(APIView):
             },
             "trend": trend,
             "classes": class_rows,
-            "attention": {
-                "missing_attendance": [
-                    {"id": c["id"], "name": c["name"], "teacher": c["teacher"]}
-                    for c in classes_missing
-                ],
-                "no_teacher": [
-                    {"id": c["id"], "name": c["name"], "student_count": c["student_count"]}
-                    for c in classes_without_teacher
-                ],
-            },
         })
 
 
