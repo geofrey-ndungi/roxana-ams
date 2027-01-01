@@ -10,12 +10,11 @@ from rest_framework.views import APIView
 
 from accounts.models import Guardian
 
-from .models import Attendance, Enrollment, SchoolClass, Term
+from .models import Attendance, Enrollment, SchoolClass, Term, is_school_day
 from .school_year import current_academic_year, current_term
 
 DAYS_SHOWN = 10  # two school weeks
 WEEKS_SHOWN = 14
-SATURDAY = 5
 AWAY = [Attendance.Status.ABSENT, Attendance.Status.EXCUSED, Attendance.Status.LATE]
 
 
@@ -66,7 +65,7 @@ def _school_days(today):
         )
         .order_by("date")
     )
-    return [row for row in rows if row["date"].weekday() < SATURDAY]
+    return [row for row in rows if is_school_day(row["date"])]
 
 
 def _days_around(day, school_days):
@@ -209,21 +208,26 @@ class AdminClassAttendanceView(APIView):
                 date=day, enrollment__in=enrollments
             ).select_related("recorded_by")
         }
-        # More than one when the office changed what the teacher marked
-        markers = {
-            record.recorded_by_id: record.recorded_by
-            for record in records.values()
-            if record.recorded_by
-        }
+        # More than one when the office changed what the teacher marked. Each with
+        # the last time they did, or None when it was before we kept the time.
+        markers = {}
+        for record in records.values():
+            if record.recorded_by:
+                times = markers.setdefault(record.recorded_by, [])
+                if record.recorded_at:
+                    times.append(record.recorded_at)
 
         return Response({
             "date": day,
             "today": timezone.localdate(),
             "name": school_class.name,
             "marked_by": [
-                "you" if marker == request.user else _name(marker)
+                {
+                    "name": "you" if marker == request.user else _name(marker),
+                    "at": max(markers[marker], default=None),
+                }
                 for marker in sorted(
-                    markers.values(), key=lambda marker: (marker == request.user, _name(marker))
+                    markers, key=lambda marker: (marker == request.user, _name(marker))
                 )
             ],
             "students": [

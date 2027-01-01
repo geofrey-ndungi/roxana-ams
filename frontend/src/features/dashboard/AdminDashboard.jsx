@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../../api/axios";
 import { downloadCsv, formatDayFull } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
+import { isWeekend } from "../attendance/schoolDay";
 import { AttendanceToday, LastDays, News, OverviewSkeleton } from "./Overview";
 import { percent } from "./attendance";
 
@@ -16,9 +17,10 @@ const CLASS_STATUS = {
   NO_STUDENTS: "No students",
 };
 
-function PresentToday({ schoolClass, index }) {
+function PresentToday({ schoolClass, index, hasSchool }) {
   const { status, rate, recorded, student_count: students } = schoolClass;
   if (status === "NO_STUDENTS") return <span className="ui-soft">No students</span>;
+  if (!hasSchool) return <span className="ui-soft">No school</span>;
   if (status === "NOT_MARKED") return <span className="ov-waiting">Not marked</span>;
   return (
     <span className="ov-present">
@@ -35,7 +37,7 @@ function PresentToday({ schoolClass, index }) {
   );
 }
 
-function ClassTable({ classes }) {
+function ClassTable({ classes, hasSchool }) {
   return (
     <table className="ov-table">
       <thead>
@@ -65,7 +67,7 @@ function ClassTable({ classes }) {
             </td>
             <td>{schoolClass.student_count}</td>
             <td>
-              <PresentToday schoolClass={schoolClass} index={index} />
+              <PresentToday schoolClass={schoolClass} index={index} hasSchool={hasSchool} />
             </td>
           </tr>
         ))}
@@ -182,6 +184,7 @@ function AdminDashboard() {
       ]),
     ]);
 
+  const hasSchool = !isWeekend(today);
   // Only when every class is marked in full
   const isTodayDone = classes.every(({ status }) =>
     ["RECORDED", "NO_STUDENTS"].includes(status),
@@ -203,13 +206,17 @@ function AdminDashboard() {
           <AttendanceToday
             counts={attendance.counts}
             rate={attendance.rate}
-            note={`${attendance.classes_recorded} of ${attendance.classes_total} classes marked`}
+            note={
+              hasSchool
+                ? `${attendance.classes_recorded} of ${attendance.classes_total} classes marked`
+                : "No school today"
+            }
           />
           <LastDays days={trend} today={today} isTodayDone={isTodayDone} />
         </div>
         <section className="ov-classes">
           <h2>Classes</h2>
-          <ClassTable classes={classes} />
+          <ClassTable classes={classes} hasSchool={hasSchool} />
         </section>
       </div>
       <aside className="ov-side" aria-label="School">

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ClassDay from "./ClassDay";
 import SchoolDay from "./SchoolDay";
-import { lastSchoolDay, readDay } from "./schoolDay";
+import { lastSchoolDay, readDay } from "../schoolDay";
 import useDay from "./useDay";
 import "./AdminAttendance.css";
 

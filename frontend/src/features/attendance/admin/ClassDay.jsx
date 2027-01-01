@@ -8,6 +8,7 @@ import LoadProblem from "../../../components/LoadProblem";
 import Segments from "../../../components/Segments";
 import Toast from "../../../components/Toast";
 import { STATUSES, countStatuses } from "../../dashboard/attendance";
+import { formatDate } from "../../../utils/format";
 import DayPicker from "./DayPicker";
 import Problem from "./Problem";
 import { markedOf } from "./counts";
@@ -15,6 +16,19 @@ import useDay from "./useDay";
 
 const OPTIONS = Object.entries(STATUSES).map(([value, { label }]) => ({ value, label }));
 const NO_CHANGES = {};
+
+// "08:12" on the day itself, "19 Oct at 08:12" when it was marked later
+const formatMarked = (iso, day) => {
+  const inKenya = { timeZone: "Africa/Nairobi" };
+  const at = new Date(iso);
+  const time = at.toLocaleTimeString("en-GB", {
+    ...inKenya,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const date = at.toLocaleDateString("en-CA", inKenya);
+  return date === day ? `at ${time}` : `on ${formatDate(date, "short")} at ${time}`;
+};
 
 const joinNames = (names) =>
   names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
@@ -128,7 +142,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
     setError(null);
     try {
       // Only what changed, so what the teacher marks at the same time stays
-      await api.post("/attendance/bulk/", {
+      const { data: saved } = await api.post("/attendance/bulk/", {
         date: day,
         records: Object.entries(marks).map(([enrollment, status]) => ({
           enrollment: Number(enrollment),
@@ -137,7 +151,10 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
       });
       change((current) => ({
         ...current,
-        marked_by: [...current.marked_by.filter((who) => who !== "you"), "you"],
+        marked_by: [
+          ...current.marked_by.filter(({ name: who }) => who !== "you"),
+          { name: "you", at: saved.saved_at },
+        ],
         students: current.students.map((student) => ({
           ...student,
           status: marks[student.enrollment] || student.status,
@@ -157,8 +174,12 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
 
   const isSaved = students.length > 0 && !isPartly && !hasChanges && !isLoading;
   let by = "";
-  if (data?.marked_by.length) by = `Marked by ${joinNames(data.marked_by)}`;
-  else if (data && !data.students.some(({ status }) => status)) by = "Not marked yet";
+  if (data?.marked_by.length) {
+    const people = data.marked_by.map(({ name: who, at }) =>
+      at ? `${who} ${formatMarked(at, data.date)}` : who,
+    );
+    by = `Marked by ${joinNames(people)}`;
+  } else if (data && !data.students.some(({ status }) => status)) by = "Not marked yet";
 
   let saveText = "Save";
   if (saving) saveText = "Saving…";

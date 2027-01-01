@@ -1,6 +1,6 @@
 // Days are strings like "2026-10-16", and a school day is a weekday.
 
-const isWeekend = (iso) => [0, 6].includes(new Date(iso).getUTCDay());
+export const isWeekend = (iso) => [0, 6].includes(new Date(iso).getUTCDay());
 
 // The next school day, or with -1 the one before
 export const stepDay = (iso, by) => {

@@ -125,6 +125,13 @@ class Leaver(models.Model):
 
 
 
+NO_SCHOOL = "There is no school on Saturday and Sunday."
+
+
+def is_school_day(day):
+    return day.weekday() < 5  # Monday is 0
+
+
 class Attendance(models.Model):
     class Status(models.TextChoices):
         PRESENT = "PRESENT", "Present"
@@ -148,11 +155,17 @@ class Attendance(models.Model):
         related_name="attendance_recorded",
         limit_choices_to={"role": "TEACHER"},
     )
+    # When recorded_by marked it. Empty for what was marked before we kept the time.
+    recorded_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name_plural = "attendance"
         ordering = ["-date"]
         unique_together = ["enrollment", "date"] #stops a student from accidentally getting two attendance records on the same day. One record per student per day
+
+    def clean(self):
+        if self.date and not is_school_day(self.date):
+            raise ValidationError({"date": NO_SCHOOL})
 
     def __str__(self):
         return f"{self.enrollment.student.username} - {self.date} - {self.get_status_display()}"

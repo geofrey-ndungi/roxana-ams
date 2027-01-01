@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -2130,7 +2131,7 @@ class AttendanceYearTests(TestCase):
             return self.client.post(
                 "/api/attendance/bulk/",
                 {
-                    "date": "2026-01-04",
+                    "date": "2026-01-02",
                     "records": [
                         {"enrollment": self.enrollments[year].id, "status": "PRESENT"}
                     ],
@@ -2247,11 +2248,40 @@ class AdminAttendanceTests(TestCase):
         url = f"/api/admin/attendance/classes/{self.grade5.id}/"
         data = self.client.get(url, {"date": self.DAY}).json()
         self.assertEqual([s["status"] for s in data["students"]], ["LATE", None, None])
-        self.assertEqual(data["marked_by"], ["Ruth Naliaka"])
+        self.assertEqual(data["marked_by"], [{"name": "Ruth Naliaka", "at": None}])
         self.save(self.admin, {"enrollment": self.enrollments[1].id, "status": "ABSENT"})
         data = self.client.get(url, {"date": self.DAY}).json()
-        self.assertEqual(data["marked_by"], ["Ruth Naliaka", "you"])
+        self.assertEqual([who["name"] for who in data["marked_by"]], ["Ruth Naliaka", "you"])
+        self.assertIsNotNone(data["marked_by"][1]["at"])
         self.assertEqual(self.client.get("/api/admin/attendance/classes/999/").status_code, 404)
+
+    def test_who_marked_it_stays_when_nothing_changes(self):
+        pupils = [{"enrollment": item.id, "status": "PRESENT"} for item in self.enrollments[:2]]
+        first = self.save(self.teacher, *pupils).json()["saved_at"]
+        again = self.save(self.admin, pupils[0], {**pupils[1], "status": "LATE"}).json()
+        url = f"/api/admin/attendance/classes/{self.grade5.id}/"
+        self.assertEqual(
+            self.client.get(url, {"date": self.DAY}).json()["marked_by"],
+            [{"name": "Ruth Naliaka", "at": first}, {"name": "you", "at": again["saved_at"]}],
+        )
+
+    def test_no_attendance_in_the_weekend(self):
+        pupil = {"enrollment": self.enrollments[0].id, "status": "PRESENT"}
+        for day in ("2026-10-17", "2026-10-18"):
+            with self.subTest(day=day):
+                response = self.save(self.teacher, pupil, day=day)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("no school", response.json()["detail"])
+                single = self.client.post(
+                    "/api/attendance/", {**pupil, "date": day}, format="json"
+                )
+                self.assertEqual(single.status_code, 400)
+                with self.assertRaises(ValidationError):
+                    Attendance(
+                        enrollment=self.enrollments[0], date=date.fromisoformat(day),
+                        status="PRESENT",
+                    ).full_clean()
+        self.assertFalse(Attendance.objects.exists())
 
     def test_a_reason_stays_until_the_status_changes(self):
         record = self.mark(1, "ABSENT")

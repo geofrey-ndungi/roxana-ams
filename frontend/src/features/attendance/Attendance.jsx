@@ -4,6 +4,7 @@ import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import DatePicker from "../../components/DatePicker";
 import Segments from "../../components/Segments";
+import { lastSchoolDay, stepDay } from "./schoolDay";
 import "./Attendance.css";
 
 const statusOptions = [
@@ -13,16 +14,12 @@ const statusOptions = [
   { value: "ABSENT", label: "Absent", tone: "is-red" },
 ];
 
-// Today as "2026-10-16", using this computer's own date.
-// ("en-CA" is the format that writes dates in that order.)
-const getToday = () => new Date().toLocaleDateString("en-CA");
-
 function Attendance() {
   const [schoolClass, setSchoolClass] = useState(null);
   const [students, setStudents] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
-  const [date, setDate] = useState(getToday);
+  const [date, setDate] = useState(lastSchoolDay);
   const [records, setRecords] = useState({});
   const [savedCount, setSavedCount] = useState(0); // how many already saved for this date
   const [loadingDay, setLoadingDay] = useState(false);
@@ -32,7 +29,7 @@ function Attendance() {
   const [saveFailed, setSaveFailed] = useState(false);
   const messageTimer = useRef(null);
 
-  const today = getToday();
+  const last = lastSchoolDay(); // today, or Friday in the weekend
 
   // 1. Load the teacher's class (once)
   useEffect(() => {
@@ -168,14 +165,6 @@ function Attendance() {
     }
   };
 
-  // Moves the date by a number of days. The UTC methods keep the result
-  // the same whatever time zone this computer is set to.
-  const changeDateBy = (days) => {
-    const current = new Date(date);
-    current.setUTCDate(current.getUTCDate() + days);
-    setDate(current.toISOString().split("T")[0]);
-  };
-
   // "2026-10-16" becomes "Fri 16 Oct 2026"
   const prettyDate = new Date(date)
     .toLocaleDateString("en-GB", {
@@ -235,15 +224,16 @@ function Attendance() {
           <button
             type="button"
             className="ui-icon-button"
-            onClick={() => changeDateBy(-1)}
-            aria-label="Previous day"
+            onClick={() => setDate(stepDay(date, -1))}
+            aria-label="Previous school day"
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
           <DatePicker
+            weekdaysOnly
             value={date}
-            max={today}
-            today={today}
+            max={last}
+            today={last}
             onChange={setDate}
             label={`${prettyDate}. Choose another day`}
           >
@@ -253,9 +243,9 @@ function Attendance() {
           <button
             type="button"
             className="ui-icon-button"
-            disabled={date >= today}
-            onClick={() => changeDateBy(1)}
-            aria-label="Next day"
+            disabled={date >= last}
+            onClick={() => setDate(stepDay(date, 1))}
+            aria-label="Next school day"
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>

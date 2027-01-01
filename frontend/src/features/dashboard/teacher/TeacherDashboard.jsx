@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../../api/axios";
 import { downloadCsv, formatDayFull } from "../../../utils/format";
+import { isWeekend } from "../../attendance/schoolDay";
 import { AttendanceToday, LastDays, News, OverviewSkeleton } from "../Overview";
 import { STATUSES, countStatuses, rateOf } from "../attendance";
 import FollowUp from "./FollowUp";
@@ -31,6 +32,7 @@ function ClassDashboard({ data, onStudentsChange }) {
   const [saveError, setSaveError] = useState("");
 
   const isEditing = changes !== null;
+  const hasSchool = !isWeekend(today);
   // While editing, the numbers and the lists already show the new choices.
   // Anyone still unmarked counts as present, as on the attendance page.
   const shown = isEditing
@@ -46,7 +48,8 @@ function ClassDashboard({ data, onStudentsChange }) {
 
   const size = `${students.length} ${students.length === 1 ? "student" : "students"}`;
   let note = size;
-  if (marked === 0 && students.length > 0) note = `${size}, not marked`;
+  if (!hasSchool) note = "No school today";
+  else if (marked === 0 && students.length > 0) note = `${size}, not marked`;
   else if (marked < students.length) note = `${marked} of ${students.length} marked`;
 
   // Today's bar follows the list, so it is right straight after saving
@@ -142,14 +145,16 @@ function ClassDashboard({ data, onStudentsChange }) {
                 >
                   Export report
                 </button>
-                <button
-                  type="button"
-                  className="ui-button is-primary is-beside-new"
-                  disabled={students.length === 0}
-                  onClick={() => setChanges({})}
-                >
-                  {isMarked ? "Edit attendance" : "Mark attendance"}
-                </button>
+                {hasSchool && (
+                  <button
+                    type="button"
+                    className="ui-button is-primary is-beside-new"
+                    disabled={students.length === 0}
+                    onClick={() => setChanges({})}
+                  >
+                    {isMarked ? "Edit attendance" : "Mark attendance"}
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -162,6 +167,7 @@ function ClassDashboard({ data, onStudentsChange }) {
           className={className}
           students={students}
           changes={changes}
+          hasSchool={hasSchool}
           onChange={(id, change) =>
             setChanges((current) => ({ ...current, [id]: change }))
           }

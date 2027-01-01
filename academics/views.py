@@ -1,5 +1,5 @@
 from rest_framework import serializers, viewsets
-from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leaver, Attendance, Period, Lesson
+from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leaver, Attendance, Period, Lesson, NO_SCHOOL, is_school_day
 from .serializers import (AcademicYearSerializer,
                           TermSerializer, 
                           EnrollmentSerializer, 
@@ -625,6 +625,9 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                 status=400,
             )
 
+        if not is_school_day(day):
+            return Response({"detail": NO_SCHOOL}, status=400)
+
         # Check every record before saving anything
         valid_statuses = {value for value, _ in Attendance.Status.choices}
         for record in records:
@@ -659,6 +662,7 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                 )
 
         # All or nothing: if anything fails, none of it is saved
+        now = timezone.now()
         with transaction.atomic():
             saved = {
                 attendance.enrollment_id: attendance
@@ -675,13 +679,21 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                 is_same = previous is not None and previous.status == status
                 if is_same and (status != "EXCUSED" or "reason" not in record):
                     reason = previous.reason
+                # Nothing new, so it stays marked by whoever marked it, and when
+                if is_same and previous.reason == reason:
+                    continue
                 Attendance.objects.update_or_create(
                     enrollment_id=record["enrollment"],
                     date=day,
-                    defaults={"status": status, "reason": reason, "recorded_by": user},
+                    defaults={
+                        "status": status,
+                        "reason": reason,
+                        "recorded_by": user,
+                        "recorded_at": now,
+                    },
                 )
 
-        return Response({"saved": len(records)}) 
+        return Response({"saved": len(records), "saved_at": now})
 
 
 
