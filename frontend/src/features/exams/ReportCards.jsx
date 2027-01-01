@@ -108,7 +108,7 @@ function ReportCards() {
 
   useEffect(() => {
     api
-      .get("/examinations/")
+      .get("/examinations/", { params: { report_cards: true } })
       .then((response) => {
         const released = response.data.filter((exam) => exam.released_at);
         setExaminations(released);
@@ -125,7 +125,9 @@ function ReportCards() {
     if (!examinationId) return;
     let active = true;
     api
-      .get("/examination-results/", { params: { examination: examinationId } })
+      .get("/examination-results/", {
+        params: { examination: examinationId, report_cards: true },
+      })
       .then((response) => {
         if (active) setResult(response.data);
       })

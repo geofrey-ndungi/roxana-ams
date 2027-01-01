@@ -64,9 +64,15 @@ def _name(user):
     return user.get_full_name() or user.username
 
 
-def _exam_data(examination, user):
+def _wants_report_cards(request):
+    """?report_cards=true is for the Report cards page, where a teacher gets every
+    subject, but only of the class they are the class teacher of."""
+    return request.query_params.get("report_cards") == "true"
+
+
+def _exam_data(examination, user, every_subject=False):
     subjects = examination.exam_subjects.select_related("subject", "teacher")
-    if user.role == "TEACHER":
+    if user.role == "TEACHER" and not every_subject:
         subjects = subjects.filter(teacher=user)
 
     data = {
@@ -182,7 +188,10 @@ class ExaminationListCreateView(APIView):
             "term__academic_year", "school_class"
         ).prefetch_related("exam_subjects__subject", "exam_subjects__teacher")
 
-        if user.role == "TEACHER":
+        for_report_cards = _wants_report_cards(request)
+        if user.role == "TEACHER" and for_report_cards:
+            examinations = examinations.filter(school_class__class_teacher=user)
+        elif user.role == "TEACHER":
             examinations = examinations.filter(
                 Q(exam_subjects__teacher=user)
                 | Q(school_class__class_teacher=user)
@@ -211,7 +220,7 @@ class ExaminationListCreateView(APIView):
                 return Response({"detail": "Choose a valid class."}, status=400)
             examinations = examinations.filter(school_class_id=class_id)
 
-        return Response([_exam_data(exam, user) for exam in examinations])
+        return Response([_exam_data(exam, user, for_report_cards) for exam in examinations])
 
     def post(self, request):
         if request.user.role != "ADMIN":
@@ -908,13 +917,20 @@ class ExaminationResultsView(APIView):
             ):
                 return Response({"detail": "This examination is not for your class."}, status=403)
 
+        for_report_cards = _wants_report_cards(request)
         teacher_assignments = ExaminationSubject.objects.none()
         if user.role == "TEACHER":
             teacher_assignments = ExaminationSubject.objects.filter(
                 examination=examination, teacher=user
             )
             is_class_teacher = examination.school_class.class_teacher_id == user.id
-            if not teacher_assignments.exists() and not is_class_teacher:
+            if for_report_cards:
+                if not is_class_teacher:
+                    return Response(
+                        {"detail": "Report cards are for the class teacher."}, status=403
+                    )
+                teacher_assignments = examination.exam_subjects.all()
+            elif not teacher_assignments.exists() and not is_class_teacher:
                 return Response({"detail": "This examination is not assigned to you."}, status=403)
 
         marks = ExaminationMark.objects.filter(
@@ -1032,7 +1048,7 @@ class ExaminationResultsView(APIView):
             results.append(row)
 
         response = {
-            "examination": _exam_data(examination, user),
+            "examination": _exam_data(examination, user, for_report_cards),
             "marks": results,
             "levels": [
                 {"grade": grade, "minimum": minimum, "points": points}

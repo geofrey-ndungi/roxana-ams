@@ -1448,6 +1448,48 @@ class ExaminationReleaseWorkflowTests(TestCase):
             all(row["type"] == "SUBJECT" for row in science_results.data["rankings"])
         )
 
+    def test_report_cards_give_the_class_teacher_every_subject(self):
+        exam = Examination.objects.get(pk=self.examination_id)
+        exam.released_at = timezone.now()
+        exam.save()
+        for exam_subject in exam.exam_subjects.all():
+            ExaminationMark.objects.create(
+                examination_subject=exam_subject, enrollment=self.enrollment_one, score=70
+            )
+
+        def get(user, path, **params):
+            self.client.force_authenticate(user)
+            return self.client.get(f"/api/{path}/", {"report_cards": "true", **params})
+
+        def marked(response):
+            return {row["subject_name"] for row in response.data["marks"]}
+
+        both = {"Mathematics", "Science"}
+        newcomer = User.objects.create_user("newcomer", password="pw", role="TEACHER")
+        for class_teacher in (self.math_teacher, newcomer):  # the second teaches nothing
+            self.school_class.class_teacher = class_teacher
+            self.school_class.save()
+            with self.subTest(class_teacher=class_teacher.username):
+                listed = get(class_teacher, "examinations").data
+                self.assertEqual([row["id"] for row in listed], [exam.pk])
+                result = get(class_teacher, "examination-results", examination=exam.pk)
+                self.assertEqual(marked(result), both)
+                subjects = result.data["examination"]["subjects"]
+                self.assertEqual({row["subject_name"] for row in subjects}, both)
+
+        # Teaching in the class isn't enough
+        self.assertEqual(get(self.science_teacher, "examinations").data, [])
+        refused = get(self.science_teacher, "examination-results", examination=exam.pk)
+        self.assertEqual(refused.status_code, 403)
+
+        # The Results page still has their own subject only
+        results = self.client.get("/api/examination-results/", {"examination": exam.pk})
+        self.assertEqual(marked(results), {"Science"})
+
+        for user in (self.admin, self.student_one):
+            result = get(user, "examination-results", examination=exam.pk)
+            self.assertEqual(marked(result), both)
+
     def test_exam_analytics_lists_students_and_deviation_from_previous_exam(self):
         self.school_class.class_teacher = self.math_teacher
         self.school_class.save(update_fields=["class_teacher"])
