@@ -256,7 +256,6 @@ function SubjectsPage() {
       replace: !isNarrow,
       state: isNarrow ? { fromList: true } : undefined,
     });
-    if (isNarrow) window.scrollTo(0, 0);
   };
 
   if (failed) {

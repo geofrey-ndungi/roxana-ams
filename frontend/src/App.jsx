@@ -11,6 +11,7 @@ import Privacy from "./features/help/Privacy";
 import Terms from "./features/help/Terms";
 import NotFound from "./layout/NotFound";
 import PageShell from "./layout/PageShell";
+import usePageScroll from "./layout/usePageScroll";
 import RoleHome from "./layout/RoleHome";
 import Dashboard from "./features/dashboard/Dashboard";
 import MyAttendance from "./features/attendance/MyAttendance";
@@ -37,6 +38,7 @@ import { startScrollBounce } from "./utils/scrollBounce";
 
 function App() {
   const navigate = useNavigate();
+  usePageScroll();
 
   useEffect(() => {
     const handleSessionExpired = (event) => {

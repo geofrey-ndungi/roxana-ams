@@ -396,7 +396,6 @@ function Announcements() {
       replace: !isNarrow,
       state: isNarrow ? { fromList: true } : undefined,
     });
-    if (isNarrow) window.scrollTo(0, 0);
   };
 
   const back = useCallback(() => {
