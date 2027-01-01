@@ -180,13 +180,20 @@ export async function createReportCard({ name, result, marks }) {
     y += (rows - 1) * 11 + 4.4;
   }
 
-  // Filled in by hand
-  makeRoom(56);
+  const comment = result.comments?.[marks[0]?.enrollment];
+  const commentLines = comment ? wrap(comment, WIDTH, 10.5) : [];
+  const commentHeight = Math.max(19, commentLines.length * 5.2 + 2);
+  makeRoom(37 + commentHeight);
   y += 13;
   write("Class teacher's comment", LEFT, y, { size: 11, bold: true });
-  rule(y + 10);
-  rule(y + 19);
-  y += 36;
+  if (comment) {
+    write(commentLines, LEFT, y + 7, { size: 10.5, lineHeightFactor: 1.4 });
+  } else {
+    // Filled in by hand
+    rule(y + 10);
+    rule(y + 19);
+  }
+  y += 17 + commentHeight;
   [
     ["Class teacher's signature", LEFT, 62],
     ["Head teacher's signature", LEFT + 70, 62],

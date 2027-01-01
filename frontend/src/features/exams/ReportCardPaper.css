@@ -1,0 +1,148 @@
+.rp-paper {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 44px 48px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+  color: #1d1d1f;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.rp-paper header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.rp-paper img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.rp-paper strong {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.rp-paper dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 32px;
+  margin: 22px 0 0;
+}
+
+.rp-paper dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rp-paper dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.rp-paper table {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+}
+
+.rp-paper :is(th, td) {
+  height: 34px;
+  padding: 0;
+  border-bottom: 1px solid #d5d5dc;
+  font-weight: 400;
+  text-align: center;
+}
+
+.rp-paper th:first-child {
+  width: 46%;
+  text-align: left;
+}
+
+.rp-paper thead th {
+  border-bottom-color: #1d1d1f;
+  font-weight: 600;
+}
+
+.rp-paper h3 {
+  margin: 22px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.rp-paper p {
+  min-height: 40px;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.rp-paper footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 44px;
+}
+
+.rp-paper footer span {
+  padding-top: 7px;
+  border-top: 1px solid #1d1d1f;
+}
+
+@media screen and (max-width: 720px) {
+  .rp-paper {
+    padding: 24px 18px;
+  }
+
+  .rp-paper dl {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The pages to print. They are beside the app, which is hidden on paper. */
+.rp-pages {
+  display: none;
+}
+
+@page report-card {
+  margin: 16mm;
+  size: A4;
+}
+
+@media print {
+  body:has(> .rp-pages) {
+    background: #ffffff;
+  }
+
+  body:has(> .rp-pages) > :not(.rp-pages) {
+    display: none !important;
+  }
+
+  .rp-pages {
+    display: block;
+    page: report-card;
+  }
+
+  .rp-pages .rp-paper {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .rp-pages .rp-paper + .rp-paper {
+    break-before: page;
+  }
+}

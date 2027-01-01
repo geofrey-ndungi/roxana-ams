@@ -1,0 +1,246 @@
+.cr-print-all {
+  min-height: 44px;
+  padding: 0 10px;
+}
+
+.cr-only.ui-segments {
+  display: grid;
+  margin-bottom: 10px;
+}
+
+.an-row.cr-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+}
+
+.cr-row > span:last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* One card */
+
+.cr-card {
+  animation: ui-fade 180ms ease;
+}
+
+.cr-card.is-next {
+  --from: 14px;
+  animation: cr-slide 220ms var(--ease-out);
+}
+
+.cr-card.is-back {
+  --from: -14px;
+  animation: cr-slide 220ms var(--ease-out);
+}
+
+@keyframes cr-slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+.cr-person {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cr-totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.cr-totals > div {
+  padding: 12px 28px 14px;
+}
+
+.cr-totals > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.cr-totals dt {
+  color: var(--soft);
+}
+
+.cr-totals dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 28px;
+}
+
+.cr-marks {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.cr-marks :is(th, td) {
+  height: 44px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: center;
+}
+
+.cr-marks thead th {
+  height: 36px;
+  border-top: 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.cr-marks th:first-child {
+  width: 36%;
+  padding-left: 28px;
+  text-align: left;
+}
+
+.cr-marks tbody th {
+  font-weight: 500;
+}
+
+.cr-marks tr > :last-child {
+  padding-right: 20px;
+}
+
+.cr-marks .cr-mark {
+  font-weight: 700;
+}
+
+.cr-marks .cr-level {
+  font-weight: 600;
+}
+
+.cr-comment {
+  padding: 18px 28px 28px;
+  border-top: 1px solid var(--line);
+}
+
+.cr-comment > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cr-comment .xp-state {
+  margin-right: 0;
+}
+
+.cr-comment h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.cr-comment textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 92px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: calc(14px * var(--corner));
+  corner-shape: squircle;
+  background: var(--track);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 23px;
+  resize: none;
+  field-sizing: content;
+}
+
+.app-main .cr-comment textarea:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+}
+
+.cr-comment textarea::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+/* The card on a grey desk, as it comes out of the printer */
+
+.dialog.cr-preview {
+  --sheet-width: 800px;
+
+  overflow: hidden;
+}
+
+.cr-preview[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+
+.cr-desk {
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--fill);
+  scrollbar-color: var(--chart-soft) transparent;
+  scrollbar-width: thin;
+}
+
+.cr-desk:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (max-width: 900px) {
+  .cr-totals {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cr-totals > div {
+    padding: 10px 16px 12px;
+  }
+
+  .cr-totals > div:nth-child(3) {
+    border-left: 0;
+  }
+
+  .cr-totals > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .cr-marks th:first-child {
+    padding-left: 16px;
+  }
+
+  .cr-marks tr > :last-child {
+    padding-right: 8px;
+  }
+
+  .cr-comment {
+    padding: 16px 16px 24px;
+  }
+
+  .cr-comment textarea {
+    font-size: 16px;
+  }
+
+  .cr-desk {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-card.is-next,
+  .cr-card.is-back {
+    animation-name: ui-fade;
+  }
+}

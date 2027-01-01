@@ -1489,38 +1489,29 @@ class ExaminationReleaseWorkflowTests(TestCase):
                 examination_subject=exam_subject, enrollment=self.enrollment_one, score=70
             )
 
-        def get(user, path, **params):
+        def listed(user):
             self.client.force_authenticate(user)
-            return self.client.get(f"/api/{path}/", {"report_cards": "true", **params})
+            exams = self.client.get("/api/examinations/", {"report_cards": "true"})
+            return [row["id"] for row in exams.data]
 
-        def marked(response):
-            return {row["subject_name"] for row in response.data["marks"]}
-
-        both = {"Mathematics", "Science"}
         newcomer = User.objects.create_user("newcomer", password="pw", role="TEACHER")
         for class_teacher in (self.math_teacher, newcomer):  # the second teaches nothing
             self.school_class.class_teacher = class_teacher
             self.school_class.save()
             with self.subTest(class_teacher=class_teacher.username):
-                listed = get(class_teacher, "examinations").data
-                self.assertEqual([row["id"] for row in listed], [exam.pk])
-                result = get(class_teacher, "examination-results", examination=exam.pk)
-                self.assertEqual(marked(result), both)
-                subjects = result.data["examination"]["subjects"]
-                self.assertEqual({row["subject_name"] for row in subjects}, both)
+                self.assertEqual(listed(class_teacher), [exam.pk])
+                student = self.client.get(f"/api/report-cards/{exam.pk}/").data["students"][0]
+                self.assertEqual(
+                    [(row["name"], row["mark"]) for row in student["subjects"]],
+                    [("Mathematics", 70.0), ("Science", 70.0)],
+                )
 
         # Teaching in the class isn't enough
-        self.assertEqual(get(self.science_teacher, "examinations").data, [])
-        refused = get(self.science_teacher, "examination-results", examination=exam.pk)
-        self.assertEqual(refused.status_code, 403)
+        self.assertEqual(listed(self.science_teacher), [])
 
         # The Results page still has their own subject only
         results = self.client.get("/api/examination-results/", {"examination": exam.pk})
-        self.assertEqual(marked(results), {"Science"})
-
-        for user in (self.admin, self.student_one):
-            result = get(user, "examination-results", examination=exam.pk)
-            self.assertEqual(marked(result), both)
+        self.assertEqual({row["subject_name"] for row in results.data["marks"]}, {"Science"})
 
     def _paper(self, name="Mathematics"):
         return ExaminationSubject.objects.get(
@@ -1586,6 +1577,84 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 400)
         paper.refresh_from_db()
         self.assertIsNotNone(paper.submitted_at)
+
+    def test_report_cards_and_comments(self):
+        one = self.enrollment_one
+        for name, score in (("Mathematics", 70), ("Science", 91)):
+            ExaminationMark.objects.create(
+                examination_subject=self._paper(name), enrollment=one, score=score
+            )
+        ExaminationMark.objects.create(
+            examination_subject=self._paper(), enrollment=self.enrollment_two, score=40
+        )
+        for day, status in ((5, "PRESENT"), (6, "LATE"), (7, "ABSENT")):
+            Attendance.objects.create(enrollment=one, date=date(2026, 1, day), status=status)
+        # In another term
+        Attendance.objects.create(enrollment=one, date=date(2026, 6, 1), status="ABSENT")
+        url = f"/api/report-cards/{self.examination_id}/"
+        comment_url = f"{url}students/{one.pk}/comment/"
+        self.client.force_authenticate(self.math_teacher)
+        self.assertEqual(self.client.get(url).status_code, 404)  # not released
+        Examination.objects.update(released_at=timezone.now())
+
+        def comment(text):
+            return self.client.put(comment_url, {"text": text}, format="json").status_code
+
+        self.assertEqual(comment("Good work."), 200)
+        data = self.client.get(url).data
+        first, second = data["students"]
+        self.assertEqual(
+            (first["mean"], first["level"], first["points"], first["attendance"]),
+            (80.5, "EE", 7, 67),
+        )
+        self.assertEqual((first["comment"], second["comment"]), ("Good work.", ""))
+        self.assertEqual([row["mark"] for row in second["subjects"]], [40.0, None])
+        self.assertIsNone(second["attendance"])
+        self.assertEqual(data["class_teacher"], "math-teacher")
+
+        self.assertEqual(comment("x" * 301), 400)
+        self.client.force_authenticate(self.student_one)
+        params = {"examination": self.examination_id}
+        own = self.client.get("/api/examination-results/", params).data
+        self.assertEqual(own["comments"], {one.pk: "Good work."})
+
+        for user, expected in (
+            (self.student_one, 403), (self.admin, 403), (self.science_teacher, 404)
+        ):
+            self.client.force_authenticate(user)
+            with self.subTest(user=user.username):
+                self.assertEqual(self.client.get(url).status_code, expected)
+                self.assertEqual(comment("Mine"), expected)
+
+        self.client.force_authenticate(self.math_teacher)
+        self.assertEqual(comment("  "), 200)
+        self.assertEqual(self.client.get(url).data["students"][0]["comment"], "")
+
+        # Someone without marks has no report card to write on
+        ExaminationMark.objects.filter(enrollment=one).delete()
+        self.assertEqual(comment("Hello"), 404)
+
+    def test_report_cards_show_the_exam_before(self):
+        teacher, one = self.math_teacher, self.enrollment_one
+        ExaminationMark.objects.create(
+            examination_subject=self._paper(), enrollment=one, score=60
+        )
+        Examination.objects.update(released_at=timezone.now())
+        later = Examination.objects.create(
+            title="Later",
+            term=self.term,
+            school_class=self.school_class,
+            created_by=self.admin,
+            released_at=timezone.now(),
+        )
+        paper = ExaminationSubject.objects.create(
+            examination=later, subject=self.math, teacher=teacher
+        )
+        ExaminationMark.objects.create(examination_subject=paper, enrollment=one, score=75)
+        self.client.force_authenticate(teacher)
+        for exam, last in ((later.pk, 60.0), (self.examination_id, None)):
+            row = self.client.get(f"/api/report-cards/{exam}/").data["students"][0]
+            self.assertEqual(row["subjects"][0]["last"], last)
 
     def test_exam_analytics_lists_students_and_deviation_from_previous_exam(self):
         self.school_class.class_teacher = self.math_teacher
