@@ -711,7 +711,11 @@ class MyProfileView(APIView):
     """Everything the profile page needs for the logged-in user."""
 
     def get(self, request):
-        return Response(student_profile_data(request, request.user))
+        data = student_profile_data(request, request.user)
+        # The one the whole school is in, for the top bar
+        year = current_academic_year(timezone.localdate())
+        data["school_year"] = year.year if year else None
+        return Response(data)
 
 
 class AdminStudentProfileView(APIView):

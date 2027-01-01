@@ -5,6 +5,7 @@ import tempfile
 from datetime import date, time, timedelta
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -238,6 +239,21 @@ class StudentDirectoryTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["id"], self.student.id)
         self.assertEqual(response.data["full_name"], "Alex Student")
+
+    def test_everyone_gets_the_school_year_that_has_started(self):
+        AcademicYear.objects.all().update(
+            start_date=date(2026, 1, 5), end_date=date(2026, 10, 30)
+        )
+        AcademicYear.objects.create(
+            year=2027, start_date=date(2027, 1, 4), end_date=date(2027, 10, 29)
+        )
+        for user in (self.admin, self.teacher, self.student):
+            self.client.force_authenticate(user)
+            for today, year in ((date(2027, 1, 3), 2026), (date(2027, 1, 4), 2027)):
+                with self.subTest(role=user.role, today=today):
+                    with patch("django.utils.timezone.localdate", return_value=today):
+                        response = self.client.get("/api/profile/me/")
+                    self.assertEqual(response.data["school_year"], year)
 
     def test_non_admin_cannot_view_a_student_profile(self):
         for user in (self.teacher, self.student):
