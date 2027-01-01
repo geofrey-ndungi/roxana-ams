@@ -660,19 +660,25 @@ class AttendanceViewSet(viewsets.ModelViewSet):
 
         # All or nothing: if anything fails, none of it is saved
         with transaction.atomic():
+            saved = {
+                attendance.enrollment_id: attendance
+                for attendance in Attendance.objects.select_for_update().filter(
+                    date=day, enrollment__in=enrollments
+                )
+            }
             for record in records:
+                status = record["status"]
+                reason = (record.get("reason") or "")[:255] if status == "EXCUSED" else ""
+                # The office can add a reason for any student who is away. Saving
+                # the class again, with nothing new about the student, keeps it.
+                previous = saved.get(record["enrollment"])
+                is_same = previous is not None and previous.status == status
+                if is_same and (status != "EXCUSED" or "reason" not in record):
+                    reason = previous.reason
                 Attendance.objects.update_or_create(
                     enrollment_id=record["enrollment"],
                     date=day,
-                    defaults={
-                        "status": record["status"],
-                        "reason": (
-                            (record.get("reason") or "")[:255]
-                            if record["status"] == "EXCUSED"
-                            else ""
-                        ),
-                        "recorded_by": user,
-                    },
+                    defaults={"status": status, "reason": reason, "recorded_by": user},
                 )
 
         return Response({"saved": len(records)}) 

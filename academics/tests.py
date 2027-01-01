@@ -2142,3 +2142,137 @@ class AttendanceYearTests(TestCase):
         self.assertFalse(Attendance.objects.exists())
         self.assertEqual(save(2025).status_code, 200)
         self.assertEqual(Attendance.objects.count(), 1)
+
+
+class AdminAttendanceTests(TestCase):
+    """The admin's Attendance page. 16 October 2026 is a Friday."""
+
+    DAY = "2026-10-16"
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="office", password="test-password", role="ADMIN"
+        )
+        self.teacher = User.objects.create_user(
+            username="day-teacher", password="test-password", role="TEACHER",
+            first_name="Ruth", last_name="Naliaka",
+        )
+        self.grade5 = SchoolClass.objects.create(name="Grade 5", class_teacher=self.teacher)
+        self.grade6 = SchoolClass.objects.create(name="Grade 6")
+        years = {
+            number: AcademicYear.objects.create(
+                year=number, start_date=date(number, 1, 5), end_date=date(number, 10, 30)
+            )
+            for number in (2025, 2026)
+        }
+        Term.objects.create(
+            academic_year=years[2026], name="TERM_3",
+            start_date=date(2026, 9, 1), end_date=date(2026, 10, 30),
+        )
+        self.enrollments = []
+        for index, year in enumerate((2026, 2026, 2026, 2025)):
+            student = User.objects.create_user(
+                username=f"pupil-{index}", password="test-password", role="STUDENT"
+            )
+            self.enrollments.append(
+                Enrollment.objects.create(
+                    student=student, school_class=self.grade5, academic_year=years[year]
+                )
+            )
+        Guardian.objects.create(
+            student=self.enrollments[1].student, name="Mary", relationship="Mother",
+            phone_number="0700 000 001",
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def mark(self, index, status, day=DAY, **extra):
+        return Attendance.objects.create(
+            enrollment=self.enrollments[index], date=day, status=status,
+            recorded_by=self.teacher, **extra,
+        )
+
+    def get(self, day=DAY):
+        return self.client.get("/api/admin/attendance/", {"date": day})
+
+    def save(self, user, *records, day=DAY):
+        client = APIClient()
+        client.force_authenticate(user)
+        return client.post(
+            "/api/attendance/bulk/", {"date": day, "records": list(records)}, format="json"
+        )
+
+    def test_only_for_admins(self):
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.get().status_code, 403)
+        url = f"/api/admin/attendance/classes/{self.grade5.id}/"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.get().status_code, 401)
+
+    def test_one_day(self):
+        self.mark(0, "PRESENT")
+        self.mark(1, "ABSENT")
+        data = self.get().json()
+        grade5, grade6 = data["classes"]
+        self.assertEqual(grade5["teacher"], "Ruth Naliaka")
+        self.assertEqual(grade5["students"], 3)
+        self.assertEqual(
+            grade5["counts"], {"PRESENT": 1, "ABSENT": 1, "LATE": 0, "EXCUSED": 0}
+        )
+        self.assertEqual((grade6["teacher"], grade6["students"]), (None, 0))
+        [away] = data["away"]
+        self.assertEqual(away["status"], "ABSENT")
+        self.assertEqual(away["parent"], {"name": "Mary", "phone": "0700 000 001"})
+        self.assertEqual(data["days"], [{"date": self.DAY, "rate": 50.0}])
+        self.assertEqual(data["weeks"], [{"date": "2026-10-12", "rate": 50.0}])
+
+    def test_wrong_and_future_days_are_refused(self):
+        self.assertEqual(self.get("16 October").status_code, 400)
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        self.assertEqual(self.get(tomorrow.isoformat()).status_code, 400)
+
+    def test_the_trend_has_ten_school_days_with_the_chosen_one(self):
+        for offset in range(21):  # three weeks, from Monday 21 September
+            self.mark(0, "PRESENT", day=date(2026, 9, 21) + timedelta(days=offset))
+        days = [item["date"] for item in self.get("2026-10-09").json()["days"]]
+        self.assertEqual((len(days), days[0], days[-1]), (10, "2026-09-28", "2026-10-09"))
+        days = [item["date"] for item in self.get("2026-09-22").json()["days"]]
+        self.assertEqual((len(days), days[0]), (10, "2026-09-22"))
+        # Nobody was marked on this one
+        self.assertIn({"date": "2026-10-12", "rate": None}, self.get("2026-10-12").json()["days"])
+
+    def test_one_class(self):
+        self.mark(0, "LATE")
+        url = f"/api/admin/attendance/classes/{self.grade5.id}/"
+        data = self.client.get(url, {"date": self.DAY}).json()
+        self.assertEqual([s["status"] for s in data["students"]], ["LATE", None, None])
+        self.assertEqual(data["marked_by"], ["Ruth Naliaka"])
+        self.save(self.admin, {"enrollment": self.enrollments[1].id, "status": "ABSENT"})
+        data = self.client.get(url, {"date": self.DAY}).json()
+        self.assertEqual(data["marked_by"], ["Ruth Naliaka", "you"])
+        self.assertEqual(self.client.get("/api/admin/attendance/classes/999/").status_code, 404)
+
+    def test_a_reason_stays_until_the_status_changes(self):
+        record = self.mark(1, "ABSENT")
+        response = self.client.patch(
+            f"/api/attendance/{record.id}/", {"reason": "Sick"}, format="json"
+        )
+        self.assertEqual(response.status_code, 200)
+        record.refresh_from_db()
+        self.assertEqual((record.reason, record.recorded_by), ("Sick", self.teacher))
+
+        pupil = {"enrollment": self.enrollments[1].id}
+        for status, sent, expected in (
+            ("ABSENT", {"reason": ""}, "Sick"),
+            ("PRESENT", {"reason": ""}, ""),
+            ("EXCUSED", {"reason": "Travel"}, "Travel"),
+            ("EXCUSED", {}, "Travel"),
+            ("EXCUSED", {"reason": ""}, ""),
+        ):
+            with self.subTest(status=status, sent=sent):
+                self.assertEqual(
+                    self.save(self.teacher, {**pupil, "status": status, **sent}).status_code, 200
+                )
+                record.refresh_from_db()
+                self.assertEqual(record.reason, expected)
