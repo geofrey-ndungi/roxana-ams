@@ -6,7 +6,7 @@ function NavigationProgress() {
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const pendingRef = useRef(false);
-  const previousLocationRef = useRef(location.key);
+  const previousLocationRef = useRef(location);
   const intervalRef = useRef(null);
   const finishTimeoutRef = useRef(null);
 
@@ -77,8 +77,11 @@ function NavigationProgress() {
   }, [start]);
 
   useEffect(() => {
-    if (previousLocationRef.current === location.key) return;
-    previousLocationRef.current = location.key;
+    const previous = previousLocationRef.current;
+    previousLocationRef.current = location;
+    if (previous.key === location.key) return;
+    // Still the same page, which only keeps its filter or day in the address
+    if (previous.pathname === location.pathname && !pendingRef.current) return;
 
     const timeout = setTimeout(() => {
       const alreadyStarted = pendingRef.current;
@@ -90,7 +93,7 @@ function NavigationProgress() {
     }, 0);
 
     return () => clearTimeout(timeout);
-  }, [location.key, finish, start]);
+  }, [location, finish, start]);
 
   useEffect(
     () => () => {
