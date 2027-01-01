@@ -2,14 +2,15 @@ import { useEffect } from "react";
 import Login from "./features/auth/Login";
 import Subjects from "./features/subjects/Subjects";
 import { Route, Routes, useNavigate } from "react-router-dom";
-import ProtectedRoute from "./layout/ProtectedRoute";
 import AttendanceHome from "./features/attendance/AttendanceHome";
 import StudentProfile from "./features/students/StudentProfile";
 import MyProfile from "./features/students/MyProfile";
 import Settings from "./features/settings/Settings";
-import AppLayout from "./layout/AppLayout";
-import IdleWarning from "./layout/IdleWarning";
+import Help from "./features/help/Help";
+import Privacy from "./features/help/Privacy";
+import Terms from "./features/help/Terms";
 import NotFound from "./layout/NotFound";
+import PageShell from "./layout/PageShell";
 import RoleHome from "./layout/RoleHome";
 import Dashboard from "./features/dashboard/Dashboard";
 import MyAttendance from "./features/attendance/MyAttendance";
@@ -73,14 +74,10 @@ function App() {
         <Route path="/login" element={<Login />} />
 
         {/* Pages that share the sidebar / header shell */}
-        <Route
-          element={
-            <ProtectedRoute>
-              <AppLayout onLogout={handleLogout} />
-              <IdleWarning onLogout={handleLogout} />
-            </ProtectedRoute>
-          }
-        >
+        <Route element={<PageShell onLogout={handleLogout} />}>
+          <Route path="/help" element={<Help />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/" element={<RoleHome />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students" element={<Students />} />

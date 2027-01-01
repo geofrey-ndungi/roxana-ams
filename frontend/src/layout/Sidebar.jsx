@@ -30,8 +30,8 @@ const accountGroups = [
     { label: "Permissions", Icon: ShieldCheck, adminOnly: true },
   ],
   [
-    { label: "Terms of service", Icon: FileText },
-    { label: "Privacy policy", Icon: Lock },
+    { label: "Terms of service", Icon: FileText, to: "/terms" },
+    { label: "Privacy policy", Icon: Lock, to: "/privacy" },
   ],
   [{ label: "Log out", Icon: LogOut, isLogout: true }],
 ];

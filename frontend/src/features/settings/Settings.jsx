@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   ArrowDownToLine,
-  ChevronRight,
   FileText,
   Lock,
   MonitorSmartphone,
@@ -20,6 +19,7 @@ import { plural } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
 import { downloadTranscript } from "../exams/downloadTranscript";
 import { CookiesSheet, SessionsSheet } from "./SettingsSheets";
+import { Group, Row } from "./SettingsRows";
 import ThemePicker from "./ThemePicker";
 import "./Settings.css";
 
@@ -44,39 +44,6 @@ const glyph = (path) =>
   };
 const Question = glyph("M9 9.2a3 3 0 1 1 5 2.3c-1.2.9-2 1.4-2 2.7M12 17.8v.1");
 const Letter = glyph("M12 11v6M12 7.2v.1");
-
-// Without an "onOpen" the row has nothing to open yet, so it can't be pressed.
-function Row({ label, Icon, tone, value, isPlain = false, onOpen }) {
-  const Tag = onOpen ? "button" : "div";
-  return (
-    <Tag className="set-row" type={onOpen && "button"} onClick={onOpen}>
-      <span className={`set-icon ${tone}`}>
-        <Icon size={19} strokeWidth={2} aria-hidden="true" />
-      </span>
-      <span className="set-cell">
-        <span className="set-label">{label}</span>
-        {value && <span className="ui-soft">{value}</span>}
-        {!isPlain && (
-          <ChevronRight
-            className="set-chevron"
-            size={16}
-            strokeWidth={2.4}
-            aria-hidden="true"
-          />
-        )}
-      </span>
-    </Tag>
-  );
-}
-
-function Group({ title, children }) {
-  return (
-    <section>
-      <h2>{title}</h2>
-      <div className="set-card">{children}</div>
-    </section>
-  );
-}
 
 // For a student. The office allows it when they move to another school.
 function TranscriptRow() {
@@ -196,9 +163,9 @@ function Settings() {
         </Group>
 
         <Group title="Support and about">
-          <Row label="Help center" Icon={Question} tone="is-blue" />
-          <Row label="Privacy policy" Icon={Shield} tone="is-indigo" />
-          <Row label="Terms of service" Icon={FileText} tone="is-grey" />
+          <Row label="Help center" Icon={Question} tone="is-blue" to="/help" />
+          <Row label="Privacy policy" Icon={Shield} tone="is-indigo" to="/privacy" />
+          <Row label="Terms of service" Icon={FileText} tone="is-grey" to="/terms" />
           <Row label="App version" Icon={Letter} tone="is-grey" value={version.replace("-", " ")} isPlain />
         </Group>
 

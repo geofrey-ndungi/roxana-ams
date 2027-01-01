@@ -139,7 +139,7 @@ function Login() {
             </button>
           </form>
 
-          <Link className="login-forgot" to="/forgot-password">
+          <Link className="login-forgot" to="/help#forgot-password">
             Forgot password?
           </Link>
         </div>
