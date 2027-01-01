@@ -1522,6 +1522,71 @@ class ExaminationReleaseWorkflowTests(TestCase):
             result = get(user, "examination-results", examination=exam.pk)
             self.assertEqual(marked(result), both)
 
+    def _paper(self, name="Mathematics"):
+        return ExaminationSubject.objects.get(
+            examination=self.examination_id, subject__name=name
+        )
+
+    def _save(self, paper, *rows):
+        return self.client.put(
+            f"/api/examination-subjects/{paper.pk}/marks/", {"marks": rows}, format="json"
+        )
+
+    def test_absent_and_cleared_marks(self):
+        paper, one, two = self._paper(), self.enrollment_one.pk, self.enrollment_two.pk
+        self.client.force_authenticate(self.math_teacher)
+
+        def sheet():
+            data = self.client.get(f"/api/examination-subjects/{paper.pk}/marks/").data
+            listed = self.client.get("/api/examinations/").data[0]["subjects"][0]["done"]
+            rows = {row["enrollment"]: (row["score"], row["absent"]) for row in data["students"]}
+            return rows, listed
+
+        self.assertEqual(
+            self._save(paper, {"enrollment": one, "score": 70}).status_code, 200
+        )
+        # Only the ones in the list change
+        self._save(paper, {"enrollment": two, "absent": True})
+        self.assertEqual(sheet(), ({one: ("70.00", False), two: ("", True)}, 2))
+        self._save(paper, {"enrollment": one, "absent": True}, {"enrollment": two, "score": 5})
+        self.assertEqual(sheet(), ({one: ("", True), two: ("5.00", False)}, 2))
+        self._save(paper, {"enrollment": one, "score": ""}, {"enrollment": two, "score": ""})
+        self.assertEqual(sheet(), ({one: ("", False), two: ("", False)}, 0))
+        for score in (101, -1, "x", None):
+            with self.subTest(score=score):
+                refused = self._save(paper, {"enrollment": one, "score": score})
+                self.assertEqual(refused.status_code, 400)
+
+    def test_submitting_with_missing_marks_and_changing_them_again(self):
+        paper = self._paper()
+        url = f"/api/examination-subjects/{paper.pk}"
+        self.client.force_authenticate(self.math_teacher)
+
+        def submit(**data):
+            return self.client.post(f"{url}/submit/", data, format="json").status_code
+
+        self.assertEqual(submit(allow_missing=True), 400)  # nothing at all yet
+        self._save(paper, {"enrollment": self.enrollment_one.pk, "score": 70})
+        self.assertEqual(submit(), 400)
+        self.assertEqual(submit(allow_missing=True), 200)
+        change = {"enrollment": self.enrollment_two.pk, "absent": True}
+        self.assertEqual(self._save(paper, change).status_code, 400)
+
+        self.client.force_authenticate(self.science_teacher)
+        self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 404)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 403)
+
+        self.client.force_authenticate(self.math_teacher)
+        self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 200)
+        self.assertEqual(self._save(paper, change).status_code, 200)
+        self.assertEqual(submit(), 200)  # an absent student isn't missing
+
+        Examination.objects.update(released_at=timezone.now())
+        self.assertEqual(self.client.post(f"{url}/reopen/").status_code, 400)
+        paper.refresh_from_db()
+        self.assertIsNotNone(paper.submitted_at)
+
     def test_exam_analytics_lists_students_and_deviation_from_previous_exam(self):
         self.school_class.class_teacher = self.math_teacher
         self.school_class.save(update_fields=["class_teacher"])

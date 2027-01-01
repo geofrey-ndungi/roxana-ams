@@ -411,6 +411,52 @@ class ExaminationMark(models.Model):
         return f"{self.enrollment} - {self.examination_subject}: {self.score}"
 
 
+class ExaminationAbsence(models.Model):
+    """This student missed this paper. They have no mark for it."""
+
+    examination_subject = models.ForeignKey(
+        ExaminationSubject, on_delete=models.CASCADE, related_name="absences"
+    )
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.CASCADE, related_name="examination_absences"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["examination_subject", "enrollment"],
+                name="one_absence_per_paper",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.enrollment} missed {self.examination_subject}"
+
+
+class ReportComment(models.Model):
+    """What the class teacher wrote on a student's report card."""
+
+    examination = models.ForeignKey(
+        Examination, on_delete=models.CASCADE, related_name="report_comments"
+    )
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.CASCADE, related_name="report_comments"
+    )
+    text = models.TextField(max_length=300)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["examination", "enrollment"],
+                name="one_comment_per_report_card",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.enrollment} - {self.examination}"
+
+
 class PrivateStorage(FileSystemStorage):
     """Not in media/, which anyone can open. The API checks who is asking first."""
 

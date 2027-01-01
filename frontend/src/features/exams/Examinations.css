@@ -240,41 +240,6 @@
   width: 80px;
 }
 
-.ex-results {
-  min-width: 440px;
-}
-
-/* Entering marks */
-
-.ex-picker.custom-dropdown {
-  width: 370px;
-  max-width: 100%;
-}
-
-.ex-submitted {
-  padding: 6px 0 14px;
-}
-
-.ex-entry input {
-  width: 92px;
-  text-align: center;
-  appearance: textfield;
-}
-
-.ex-entry input::-webkit-inner-spin-button {
-  display: none;
-}
-
-/* Stays in view, so a long class can be saved from anywhere */
-.ex-entry-actions {
-  position: sticky;
-  bottom: 0;
-  justify-content: flex-end;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-  background: var(--card);
-}
-
 /* The dialog for a new examination */
 
 .ex-class-picker {

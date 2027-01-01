@@ -5,7 +5,8 @@ import AlertDialog from "./AlertDialog";
 // Asks before changes that aren't saved are lost: by a link, the browser's Back
 // button, or closing the tab. Returns the question to show, or null, and a function
 // for what loses them without leaving the page, such as choosing another day.
-function useLeaveQuestion(hasChanges) {
+// keeps(to): whether the changes are still there at that address.
+function useLeaveQuestion(hasChanges, keeps = () => false) {
   const [next, setNext] = useState(null);
 
   const blocker = useBlocker(
@@ -13,6 +14,7 @@ function useLeaveQuestion(hasChanges) {
       hasChanges &&
       // Logged out, so there is nothing to save with any more
       to.pathname !== "/login" &&
+      !keeps(to) &&
       (to.pathname !== from.pathname || to.search !== from.search),
   );
   const isBlocked = blocker.state === "blocked";

@@ -1,0 +1,142 @@
+.tr-marks {
+  columns: 2 380px;
+  column-gap: 48px;
+  margin: 0;
+  padding: 4px 28px 24px;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.tr-marks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+.tr-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.tr-marks input,
+.tr-fixed {
+  flex: none;
+  width: 62px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tr-marks input {
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
+  background: var(--track);
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.app-main .tr-marks input:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+}
+
+.app-main .tr-marks input[aria-invalid] {
+  outline: 2px solid var(--danger);
+  outline-offset: 0;
+  color: var(--danger);
+}
+
+.tr-fixed {
+  animation: ui-fade 200ms ease;
+}
+
+.tr-absent {
+  flex: none;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.tr-absent:active {
+  transform: scale(0.96);
+}
+
+.tr-absent[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--waiting) 12%, transparent);
+  color: var(--waiting);
+  font-weight: 600;
+}
+
+.tr-level {
+  flex: none;
+  width: 32px;
+  font-weight: 600;
+  text-align: right;
+  animation: ui-fade 160ms ease;
+}
+
+.tr-rankings {
+  border-top: 1px solid var(--line);
+}
+
+.tr-rankings .ui-card {
+  padding-right: 28px;
+  padding-left: 28px;
+  border-radius: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tr-absent:not([aria-pressed="true"]):hover {
+    background: var(--track);
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 900px) {
+  /* The button to submit stays in reach under a long class */
+  .tr-page .an-reader .an-head {
+    position: sticky;
+    z-index: 2;
+    top: 56px; /* under the bar with the menu button */
+    background: var(--card);
+  }
+
+  .tr-marks {
+    columns: auto;
+    padding: 0 16px 16px;
+  }
+
+  /* Safari zooms in on fields with smaller text */
+  .tr-marks input {
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .tr-absent {
+    height: 40px;
+  }
+
+  .tr-rankings .ui-card {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}

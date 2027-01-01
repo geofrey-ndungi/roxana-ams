@@ -5,10 +5,10 @@ import { errorMessage } from "./examHelpers";
 const LOAD_ERROR = "Couldn't load examinations.";
 
 // Loads the examinations the signed-in user can see, and keeps one selected.
-function useExaminations(firstId = "") {
+function useExaminations() {
   const [examinations, setExaminations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState(firstId);
+  const [selectedId, setSelectedId] = useState("");
   const [error, setError] = useState("");
 
   const showExaminations = useCallback((data) => {

@@ -47,8 +47,7 @@ function MarksToEnter({ items }) {
             </p>
             <Link
               className="ui-link"
-              to={`/examinations/results/${item.exam}`}
-              state={{ subject: String(item.id) }}
+              to={`/examinations/results?paper=${item.id}`}
               aria-label={`Enter marks for ${item.class_name}, ${item.subject_name}`}
             >
               Enter marks
