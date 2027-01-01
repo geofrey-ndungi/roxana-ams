@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, F, Q
+from django.db.models import Avg, Count, F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import (
+    Attendance,
     Enrollment,
     Examination,
     ExaminationAbsence,
@@ -800,6 +801,28 @@ class ExaminationSubjectReopenView(APIView):
         return Response({"submitted": False})
 
 
+def term_attendance(enrollments, term):
+    """The percentage of the term's marked days each was here. Late counts as here."""
+    days = defaultdict(dict)
+    counts = (
+        Attendance.objects.filter(
+            enrollment__in=enrollments, date__range=(term.start_date, term.end_date)
+        )
+        .order_by()
+        .values_list("enrollment_id", "status")
+        .annotate(Count("id"))
+    )
+    for enrollment_id, status, count in counts:
+        days[enrollment_id][status] = count
+    status = Attendance.Status
+    return {
+        enrollment_id: round(
+            (row.get(status.PRESENT, 0) + row.get(status.LATE, 0)) / sum(row.values()) * 100
+        )
+        for enrollment_id, row in days.items()
+    }
+
+
 def _ranked(values):
     ordered = sorted(values, key=lambda row: (-row["percentage"], row["student_name"].casefold()))
     previous_percentage = None
@@ -1108,11 +1131,20 @@ class ExaminationResultsView(APIView):
             "levels": _levels(examination.school_class.name),
         }
         if user.role in ("ADMIN", "STUDENT"):
-            # For their report cards
-            comments = examination.report_comments.all()
-            if user.role == "STUDENT":
-                comments = comments.filter(enrollment=enrollment)
-            response["comments"] = dict(comments.values_list("enrollment_id", "text"))
+            # What a report card has besides the marks
+            sat = {row["enrollment"] for row in results}
+            comments = dict(
+                examination.report_comments.filter(enrollment__in=sat).values_list(
+                    "enrollment_id", "text"
+                )
+            )
+            attendance = term_attendance(sat, examination.term)
+            class_teacher = examination.school_class.class_teacher
+            response["class_teacher"] = _name(class_teacher) if class_teacher else ""
+            response["report_cards"] = {
+                pk: {"comment": comments.get(pk, ""), "attendance": attendance.get(pk)}
+                for pk in sat
+            }
         if user.role == "STUDENT":
             response["student_analytics"] = {
                 "history": _student_exam_history(user),

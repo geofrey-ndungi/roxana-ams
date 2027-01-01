@@ -5,6 +5,7 @@ import "./ReportCardPaper.css";
 const orDash = (value, unit = "") => (value === null ? "–" : `${value}${unit}`);
 
 // The report card of one student, as it is printed on A4. Always dark on white.
+// reportCardPdf.js draws the same card as a file, so change them together.
 function ReportCardPaper({ exam, student }) {
   return (
     <div className="rp-paper">

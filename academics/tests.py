@@ -1616,7 +1616,15 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.client.force_authenticate(self.student_one)
         params = {"examination": self.examination_id}
         own = self.client.get("/api/examination-results/", params).data
-        self.assertEqual(own["comments"], {one.pk: "Good work."})
+        card = {"comment": "Good work.", "attendance": 67}
+        self.assertEqual(own["report_cards"], {one.pk: card})
+        self.assertEqual(own["class_teacher"], "math-teacher")
+        self.client.force_authenticate(self.admin)
+        every = self.client.get("/api/examination-results/", params).data["report_cards"]
+        self.assertEqual(
+            every,
+            {one.pk: card, self.enrollment_two.pk: {"comment": "", "attendance": None}},
+        )
 
         for user, expected in (
             (self.student_one, 403), (self.admin, 403), (self.science_teacher, 404)

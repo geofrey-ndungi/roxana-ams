@@ -2,14 +2,17 @@
 from collections import defaultdict
 from decimal import Decimal
 
-from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .examination_views import _previous_percentages, grade_for_percentage
-from .models import Attendance, Enrollment, Examination, ExaminationMark, ReportComment
+from .examination_views import (
+    _previous_percentages,
+    grade_for_percentage,
+    term_attendance,
+)
+from .models import Enrollment, Examination, ExaminationMark, ReportComment
 from .subject_teachers import name_of
 
 TWO_PLACES = Decimal("0.01")
@@ -38,28 +41,6 @@ def _own_exam(request, pk):
     )
 
 
-def _attendance(enrollments, term):
-    """The percentage of the term's marked days each was here. Late counts as here."""
-    days = defaultdict(dict)
-    counts = (
-        Attendance.objects.filter(
-            enrollment__in=enrollments, date__range=(term.start_date, term.end_date)
-        )
-        .order_by()
-        .values_list("enrollment_id", "status")
-        .annotate(Count("id"))
-    )
-    for enrollment_id, status, count in counts:
-        days[enrollment_id][status] = count
-    status = Attendance.Status
-    return {
-        enrollment_id: round(
-            (row.get(status.PRESENT, 0) + row.get(status.LATE, 0)) / sum(row.values()) * 100
-        )
-        for enrollment_id, row in days.items()
-    }
-
-
 class ReportCardsView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsTeacher]
 
@@ -78,7 +59,7 @@ class ReportCardsView(APIView):
                 mark.score / paper.max_score * 100
             ).quantize(TWO_PLACES)
 
-        attendance = _attendance(list(enrollments), exam.term)
+        attendance = term_attendance(list(enrollments), exam.term)
         comments = dict(exam.report_comments.values_list("enrollment_id", "text"))
         before = _previous_percentages(
             exam,

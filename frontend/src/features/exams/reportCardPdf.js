@@ -1,27 +1,25 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import logo from "../../assets/logo.png";
-import regular from "../../assets/fonts/Archivo-Regular.ttf?url";
-import semiBold from "../../assets/fonts/Archivo-SemiBold.ttf?url";
-import {
-  absentSubjects,
-  LEVEL_NAMES,
-  levelGroup,
-  levelRange,
-  mark as formatMark,
-  summarise,
-} from "./examAnalytics";
+import regular from "../../assets/fonts/Inter-Regular.ttf?url";
+import semiBold from "../../assets/fonts/Inter-SemiBold.ttf?url";
+import { absentSubjects, examName, mark as formatMark, summarise } from "./examAnalytics";
 
-// A4 in mm
-const LEFT = 18;
-const RIGHT = 192;
-const WIDTH = RIGHT - LEFT;
-const PAGE_BOTTOM = 279;
+// The same card as ReportCardPaper.jsx, as a file to download. Its sizes are in the
+// pixels of that page, and A4 is 793.7 of them wide.
+const PX = 25.4 / 96; // in mm
+const POINT = 0.75; // of a pixel, for the size of text
+const PAGE_WIDTH = 210 / PX;
+const PAGE_HEIGHT = 297 / PX;
+const MARGIN = 16 / PX;
+const RIGHT = PAGE_WIDTH - MARGIN;
+const WIDTH = RIGHT - MARGIN;
+const GAP = 32; // between the two columns
+const HALF = (WIDTH - GAP) / 2;
+const LINE_HEIGHT = 20;
 
-const INK = [18, 26, 46];
-const SLATE = [36, 43, 63];
-const MUTED = [82, 93, 117];
-const LINE = [221, 226, 236];
+const INK = [29, 29, 31];
+const LINE = [213, 213, 220];
 
 const readBase64 = async (url) => {
   const response = await fetch(url);
@@ -41,6 +39,7 @@ const readBase64 = async (url) => {
  */
 export async function createReportCard({ name, result, marks }) {
   const { examination: exam, levels = [] } = result;
+  const extra = result.report_cards?.[marks[0]?.enrollment];
   const [regularFont, boldFont, logoImage] = await Promise.all([
     readBase64(regular),
     readBase64(semiBold),
@@ -48,64 +47,71 @@ export async function createReportCard({ name, result, marks }) {
   ]);
 
   const pdf = new jsPDF({ compress: true });
-  pdf.addFileToVFS("Archivo-Regular.ttf", regularFont);
-  pdf.addFont("Archivo-Regular.ttf", "Archivo", "normal");
-  pdf.addFileToVFS("Archivo-SemiBold.ttf", boldFont);
-  pdf.addFont("Archivo-SemiBold.ttf", "Archivo", "bold");
+  pdf.addFileToVFS("Inter-Regular.ttf", regularFont);
+  pdf.addFont("Inter-Regular.ttf", "Inter", "normal");
+  pdf.addFileToVFS("Inter-SemiBold.ttf", boldFont);
+  pdf.addFont("Inter-SemiBold.ttf", "Inter", "bold");
+  pdf.setTextColor(...INK);
 
-  const write = (text, x, y, { size = 10, bold, color = INK, ...options } = {}) => {
-    pdf.setFont("Archivo", bold ? "bold" : "normal");
-    pdf.setFontSize(size);
-    pdf.setTextColor(...color);
-    pdf.text(text, x, y, options);
+  const setFont = (size, bold) => {
+    pdf.setFont("Inter", bold ? "bold" : "normal");
+    pdf.setFontSize(size * POINT);
   };
-  const wrap = (text, width, size, bold) => {
-    pdf.setFont("Archivo", bold ? "bold" : "normal");
-    pdf.setFontSize(size);
-    return pdf.splitTextToSize(text, width);
+  // Writes from y down, and gives how tall it became
+  const write = (text, x, y, { size = 14, bold, width, height = LINE_HEIGHT, align } = {}) => {
+    setFont(size, bold);
+    const lines = width ? pdf.splitTextToSize(text, width * PX) : [text];
+    lines.forEach((line, index) => {
+      pdf.text(line, x * PX, (y + height * (index + 0.5)) * PX, {
+        align,
+        baseline: "middle",
+      });
+    });
+    return lines.length * height;
   };
-  const rule = (y, { from = LEFT, to = RIGHT, color = LINE, weight = 0.2 } = {}) => {
-    pdf.setDrawColor(...color);
-    pdf.setLineWidth(weight);
-    pdf.line(from, y, to, y);
+  const textWidth = (text) => {
+    setFont(14);
+    return pdf.getTextWidth(text) / PX;
   };
 
   // School
-  pdf.addImage(logoImage, "PNG", LEFT, 14, 20, 20);
-  write("Roxana School", LEFT + 25, 23.5, { size: 17, bold: true });
-  write("Report card", LEFT + 25, 30, { size: 11, color: MUTED });
-  write(exam.term_label, RIGHT, 23.5, { size: 11, bold: true, align: "right" });
-  rule(39, { color: SLATE, weight: 0.6 });
+  const center = PAGE_WIDTH / 2;
+  let y = MARGIN;
+  pdf.addImage(logoImage, "PNG", (center - 36) * PX, y * PX, 72 * PX, 72 * PX);
+  y += 78;
+  write("Roxana School", center, y, { size: 20, bold: true, height: 26, align: "center" });
+  y += 26;
+  y += write(`Report card, ${examName(exam.title, exam.term_label)}`, center, y, {
+    width: WIDTH,
+    align: "center",
+  });
 
-  // Student
-  const nameLines = wrap(name, WIDTH, 20, true);
-  write(nameLines, LEFT, 51, { size: 20, bold: true });
-  let y = 51 + (nameLines.length - 1) * 8.2 + 9;
-  let detailsBottom = y;
+  // Student, with the numbers on the right
+  const numbers = Object.fromEntries(summarise(marks, levels).map(([value, label]) => [label, value]));
+  const attendance = extra?.attendance ?? null;
+  y += 22;
   [
-    ["Class", exam.class_name, LEFT, 32],
-    ["Admission number", marks[0]?.admission_number || "–", LEFT + 36, 42],
-    ["Exam", exam.title, LEFT + 82, WIDTH - 82],
-  ].forEach(([label, value, x, width]) => {
-    write(label, x, y, { size: 9, color: MUTED });
-    const lines = wrap(value, width, 11, true);
-    write(lines, x, y + 5.5, { size: 11, bold: true });
-    detailsBottom = Math.max(detailsBottom, y + 5.5 + (lines.length - 1) * 4.6);
+    ["Name", name, "Mean marks"],
+    ["Class", exam.class_name, "Level"],
+    ["Attendance", attendance === null ? "–" : `${attendance}%`, "Total points"],
+  ].forEach(([label, value, number]) => {
+    write(label, MARGIN, y);
+    write(number, MARGIN + HALF + GAP, y);
+    write(numbers[number] ?? "–", RIGHT, y, { bold: true, align: "right" });
+    // A long name goes on below
+    const height = write(value, MARGIN + HALF, y, {
+      bold: true,
+      align: "right",
+      width: HALF - textWidth(label) - 12,
+    });
+    y += height + 4;
   });
 
-  // Headline numbers
-  y = detailsBottom + 17;
-  summarise(marks, levels).forEach(([value, label], index) => {
-    const x = LEFT + index * (WIDTH / 4);
-    write(value, x, y, { size: 24, bold: true, color: SLATE });
-    write(label, x, y + 6, { size: 9.5, color: MUTED });
-  });
-
-  // Marks. Long lists get tighter rows so the card stays on one page.
-  const rowPadding = exam.subjects.length > 9 ? 1.2 : 2.2;
+  // Marks
+  const padding = ((34 - 14 * 1.15) / 2) * PX;
   autoTable(pdf, {
-    startY: y + 14,
-    margin: { left: LEFT, right: 210 - RIGHT, top: 20, bottom: 18 },
+    startY: (y - 4 + 20) * PX,
+    margin: { left: MARGIN * PX, right: MARGIN * PX, top: MARGIN * PX, bottom: MARGIN * PX },
     head: [["Learning area", "Mark", "Level", "Points"]],
     body: [
       ...marks.map((mark) => [
@@ -120,87 +126,57 @@ export async function createReportCard({ name, result, marks }) {
         "–",
         "–",
       ]),
-    ],
+    ].sort(([a], [b]) => a.localeCompare(b)),
     theme: "plain",
     rowPageBreak: "avoid",
     styles: {
-      font: "Archivo",
-      fontSize: 10.5,
+      font: "Inter",
+      fontSize: 14 * POINT,
       textColor: INK,
       halign: "center",
       valign: "middle",
-      cellPadding: { top: rowPadding, bottom: rowPadding, left: 0, right: 0 },
+      cellPadding: { top: padding, bottom: padding, left: 0, right: 0 },
       lineColor: LINE,
-      lineWidth: { bottom: 0.2 },
+      lineWidth: { bottom: PX },
     },
-    headStyles: {
-      fontSize: 9.5,
-      fontStyle: "bold",
-      textColor: SLATE,
-      lineColor: SLATE,
-      lineWidth: { bottom: 0.5 },
-    },
+    headStyles: { fontStyle: "bold", lineColor: INK },
     columnStyles: {
-      0: { halign: "left", cellWidth: WIDTH * 0.46 },
-      1: { fontStyle: "bold" },
+      0: { halign: "left", cellWidth: WIDTH * 0.46 * PX },
+      1: { cellWidth: WIDTH * 0.18 * PX },
+      2: { cellWidth: WIDTH * 0.18 * PX },
+      3: { cellWidth: WIDTH * 0.18 * PX },
     },
     didParseCell: ({ cell, column, section }) => {
       if (section === "head" && column.index === 0) cell.styles.halign = "left";
-      if (cell.raw === "Absent") {
-        cell.styles.fontStyle = "normal";
-        cell.styles.textColor = MUTED;
-      }
     },
   });
-  y = pdf.lastAutoTable.finalY;
+  y = pdf.lastAutoTable.finalY / PX;
 
-  // Moves to a new page when the next part doesn't fit
-  const makeRoom = (height) => {
-    if (y + height <= PAGE_BOTTOM) return;
+  // The comment and the signatures stay together, on a new page if they don't fit
+  const comment = extra?.comment ?? "";
+  setFont(14);
+  const commentHeight = Math.max(
+    40,
+    pdf.splitTextToSize(comment, WIDTH * PX).length * LINE_HEIGHT,
+  );
+  if (y + 46 + commentHeight + 44 + 27 > PAGE_HEIGHT - MARGIN) {
     pdf.addPage();
-    y = 12;
-  };
-
-  if (levels.length) {
-    const rows = Math.ceil(levels.length / 4);
-    makeRoom(10 + rows * 11);
-    y += 10;
-    levels.forEach((level, index) => {
-      const x = LEFT + (index % 4) * (WIDTH / 4);
-      const top = y + Math.floor(index / 4) * 11;
-      write(`${level.grade} ${LEVEL_NAMES[levelGroup(level.grade)]}`, x, top, {
-        size: 9,
-        bold: true,
-      });
-      write(`${levelRange(levels, index)}%`, x, top + 4.4, {
-        size: 9,
-        color: MUTED,
-      });
-    });
-    y += (rows - 1) * 11 + 4.4;
+    y = MARGIN - 22;
   }
+  y += 22;
+  write("Class teacher’s comment", MARGIN, y, { bold: true });
+  y += 24;
+  if (comment) write(comment, MARGIN, y, { width: WIDTH });
+  y += commentHeight + 44;
 
-  const comment = result.comments?.[marks[0]?.enrollment];
-  const commentLines = comment ? wrap(comment, WIDTH, 10.5) : [];
-  const commentHeight = Math.max(19, commentLines.length * 5.2 + 2);
-  makeRoom(37 + commentHeight);
-  y += 13;
-  write("Class teacher's comment", LEFT, y, { size: 11, bold: true });
-  if (comment) {
-    write(commentLines, LEFT, y + 7, { size: 10.5, lineHeightFactor: 1.4 });
-  } else {
-    // Filled in by hand
-    rule(y + 10);
-    rule(y + 19);
-  }
-  y += 17 + commentHeight;
+  pdf.setDrawColor(...INK);
+  pdf.setLineWidth(PX);
   [
-    ["Class teacher's signature", LEFT, 62],
-    ["Head teacher's signature", LEFT + 70, 62],
-    ["Date", LEFT + 140, WIDTH - 140],
-  ].forEach(([label, x, width]) => {
-    rule(y, { from: x, to: x + width, color: MUTED });
-    write(label, x, y + 5, { size: 9, color: MUTED });
+    [result.class_teacher ? `${result.class_teacher}, class teacher` : "Class teacher", MARGIN],
+    ["Head teacher", MARGIN + HALF + GAP],
+  ].forEach(([label, x]) => {
+    pdf.line(x * PX, y * PX, (x + HALF) * PX, y * PX);
+    write(label, x, y + 8, { width: HALF });
   });
 
   const fileName = `${name} ${exam.title}`
