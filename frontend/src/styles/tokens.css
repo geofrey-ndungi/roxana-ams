@@ -28,14 +28,11 @@
   --side-hover: #e2e2e8;
   --side-active: #dcdce3;
 
-  /* Accent: "accent" fills buttons, "accent-ink" is for text and chart lines */
-  --accent: #9e5221;
-  --accent-hover: #824217;
-  --on-accent: #ffffff;
-  --accent-ink: #9e5221;
+  /* Anything you can press is blue. Copper is for charts and highlights. */
   --blue: #0066cc; /* icons, links and focus rings */
-  --blue-fill: #0066cc; /* blue buttons, the same in dark mode */
+  --blue-fill: #0066cc; /* main buttons, the same in dark mode */
   --blue-fill-hover: #0055ad;
+  --accent-ink: #9e5221;
 
   /* States */
   --green: #34c759;
@@ -45,6 +42,7 @@
   --danger: #b3202c; /* red that is readable as text */
   --danger-hover: #941722;
   --success: #17703f;
+  --waiting: #a34700; /* something still to be done */
 
   /* One per subject: dots, and tinted backgrounds on the timetable */
   --subject-0: #5856d6;
@@ -63,14 +61,23 @@
   --shadow: 0 0 0 0.5px rgb(0 0 0 / 12%), 0 12px 36px rgb(0 0 0 / 16%);
   --scrim: rgb(0 0 0 / 32%);
 
-  --radius-card: 18px;
-  --radius-field: 11px;
-  --radius-small: 9px;
+  /* Corners are squircles, like an iPhone icon. A squircle looks sharper than a
+     round corner of the same size, so browsers that can draw one get bigger ones. */
+  --corner: 1;
+  --radius-card: calc(18px * var(--corner));
+  --radius-field: calc(11px * var(--corner));
+  --radius-small: calc(9px * var(--corner));
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   color-scheme: light;
+}
+
+@supports (corner-shape: squircle) {
+  :root {
+    --corner: 1.75;
+  }
 }
 
 :root[data-theme="dark"] {
@@ -93,8 +100,6 @@
   --side-hover: #2c2c2f;
   --side-active: #3a3a3e;
 
-  --accent: #a85a28;
-  --accent-hover: #bb6830;
   --accent-ink: #e59a63;
   --blue: #4da3ff;
 
@@ -105,6 +110,7 @@
   --danger: #ff8d87;
   --danger-hover: #ffaaa5;
   --success: #5fd98a;
+  --waiting: #ffb35c;
 
   --chart-soft: #7c7c84;
   --chart-class: #b4b4bb;

@@ -9,23 +9,39 @@
   flex: 1;
   flex-direction: column;
   align-items: center;
-  padding: 5vh 20px 40px;
+  justify-content: center;
+  padding: 16px 20px 5vh; /* a little above the middle, where it looks centred */
+}
+
+.login-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+  padding: 40px 48px 24px;
+  border-radius: calc(36px * var(--corner));
+  corner-shape: squircle;
+  background: var(--card);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 4%),
+    0 18px 50px rgb(0 0 0 / 10%);
   text-align: center;
 }
 
 .login-crest {
-  width: 108px;
-  height: 108px;
+  width: clamp(80px, 11vh, 112px);
+  height: clamp(80px, 11vh, 112px);
   border-radius: 50%;
   background: #ffffff;
 }
 
 .login-main h1 {
-  margin: 20px 0 2px;
-  font-size: 40px;
+  margin: 18px 0 2px;
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 48px;
+  line-height: 40px;
 }
 
 .login-subtitle {
@@ -43,13 +59,14 @@
 }
 
 .login-main form {
-  width: min(100%, 380px);
+  width: 100%;
 }
 
 /* Both fields share one box */
 .login-fields {
   border: 1px solid #c4c4cc;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--corner));
+  corner-shape: squircle;
   background: var(--card);
   text-align: left;
   transition:
@@ -75,22 +92,20 @@
   border-top: 1px solid var(--line-strong);
 }
 
-.login-row label {
+.login-field {
+  position: relative;
   flex: 1;
   min-width: 0;
-  padding: 9px 16px 10px;
-  color: var(--soft);
-  font-size: 13px;
-  line-height: 17px;
-  cursor: text;
 }
 
-.login-row input {
+.login-field input {
   display: block;
   width: 100%;
-  height: 24px;
-  padding: 0;
+  height: 60px;
+  padding: 20px 16px 0;
   border: 0;
+  border-radius: calc(13px * var(--corner));
+  corner-shape: squircle;
   outline: 0;
   background: transparent;
   color: var(--ink);
@@ -98,9 +113,26 @@
   font-size: 17px;
 }
 
+/* Sits in the middle of an empty field, and moves up to make room for text */
+.login-field label {
+  position: absolute;
+  top: 19px;
+  left: 16px;
+  color: var(--soft);
+  font-size: 17px;
+  line-height: 22px;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition: transform 150ms var(--ease-out);
+}
+
+.login-field input:is(:focus, :autofill, :not(:placeholder-shown)) + label {
+  transform: translateY(-10px) scale(0.76);
+}
+
 /* Browsers tint saved logins; keep the box white */
-.login-row input:autofill {
-  box-shadow: inset 0 0 0 24px var(--card);
+.login-field input:autofill {
+  box-shadow: inset 0 0 0 60px var(--card);
   -webkit-text-fill-color: var(--ink);
 }
 
@@ -127,7 +159,6 @@
   width: 100%;
   height: 50px;
   margin: 20px 0 12px;
-  border-radius: 25px;
   font-size: 17px;
 }
 
@@ -155,5 +186,24 @@
   .login-show:hover,
   .login-forgot:hover {
     text-decoration: underline;
+  }
+}
+
+@media (max-width: 600px) {
+  .login-card {
+    padding: 32px 24px 20px;
+  }
+}
+
+/* Short screens, so a small laptop shows it all without scrolling */
+@media (max-height: 700px) {
+  .login-card {
+    padding-block: 28px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-field label {
+    transition: none;
   }
 }

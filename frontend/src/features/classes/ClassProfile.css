@@ -3,36 +3,128 @@
 }
 
 .cp-students {
-  flex: 2 1 560px;
+  flex: 2 1 480px;
 }
 
 .cp-side {
-  flex: 1 1 380px;
+  flex: 1 1 300px;
   min-width: 0;
 }
 
-.cp-table {
-  min-width: 560px;
+/* The heading, search and boys or girls */
+.cp-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
 }
 
-.cp-low {
+.cp-tools .ui-heading {
+  flex: 1 1 88px;
+}
+
+.cp-tools .ui-search {
+  flex: 0 1 180px;
+}
+
+.cp-table {
+  table-layout: fixed;
+}
+
+.cp-table th:nth-child(2) {
+  width: 16%;
+}
+
+.cp-table th:nth-child(3) {
+  width: 32%;
+}
+
+.cp-table thead th {
+  height: 44px;
+}
+
+.cp-table .ui-person a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cp-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* How often a student was here, as a bar with its number */
+.cp-rate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cp-rate-track {
+  flex: 1;
+  max-width: 120px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.cp-rate-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--green);
+}
+
+.cp-rate b {
+  flex: none;
+  width: 46px;
+  font-weight: 600;
+}
+
+.cp-rate.is-low .cp-rate-track > span {
+  background: var(--red);
+}
+
+.cp-rate.is-low b {
   color: var(--danger);
+}
+
+.cp-more {
+  min-height: 48px;
 }
 
 .cp-teacher {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 14px;
+  margin-top: 8px;
 }
 
-.cp-teacher > div {
+.cp-teacher > :not(.avatar, button) {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.cp-teacher p {
+.cp-teacher > button {
+  min-height: 44px;
+}
+
+.cp-marked,
+.cp-none {
+  margin: 4px 0 0;
+}
+
+.cp-none {
   color: var(--soft);
 }
 
@@ -43,4 +135,101 @@
 .cp-subjects dd {
   color: var(--soft);
   font-weight: 400;
+}
+
+/* One bar for each day. 150px is 100%, and the numbers fit above it. */
+.cp-bars {
+  position: relative;
+  margin-top: 10px;
+  padding-right: 34px;
+}
+
+.cp-bars-line {
+  position: absolute;
+  right: 34px;
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.cp-bars-line > span {
+  position: absolute;
+  top: -8px;
+  left: calc(100% + 8px);
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.cp-bars ul {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.cp-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 178px;
+  margin-bottom: 8px;
+}
+
+.cp-bar b {
+  margin-bottom: 4px;
+  background: var(--card);
+  font-weight: 600;
+}
+
+.cp-bar > span {
+  width: 62%;
+  max-width: 52px;
+  border-radius: calc(8px * var(--corner)) calc(8px * var(--corner)) 0 0;
+  corner-shape: squircle;
+  background: var(--accent-ink);
+}
+
+.cp-bars li > span,
+.cp-bars small {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.cp-bars li > span {
+  font-weight: 500;
+}
+
+.cp-bars small {
+  color: var(--soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cp-sort:hover {
+    color: var(--blue);
+  }
+}
+
+@media (max-width: 560px) {
+  .cp-tools .ui-search {
+    flex: 1 1 140px;
+  }
+
+  .cp-table th:nth-child(2) {
+    width: 54px;
+  }
+
+  .cp-table th:nth-child(3) {
+    width: 114px;
+  }
+
+  .cp-rate {
+    gap: 8px;
+  }
 }

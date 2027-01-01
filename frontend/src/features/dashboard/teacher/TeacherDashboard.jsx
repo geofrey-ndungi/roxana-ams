@@ -1,75 +1,28 @@
 import { useEffect, useState } from "react";
 import api from "../../../api/axios";
-import AttendanceRing from "../../../components/AttendanceRing";
-import DayChart from "../../../components/DayChart";
-import {
-  downloadCsv,
-  formatDayFull,
-  formatWeekdayShort,
-} from "../../../utils/format";
+import { downloadCsv, formatDayFull } from "../../../utils/format";
+import { AttendanceToday, LastDays, News, OverviewSkeleton } from "../Overview";
+import { STATUSES, countStatuses, rateOf } from "../attendance";
 import FollowUp from "./FollowUp";
 import LessonsToday from "./LessonsToday";
 import StudentList from "./StudentList";
-import { STATUSES, countStatuses } from "./attendance";
 import "./TeacherDashboard.css";
 
-const DAYS_SHOWN = 5;
-
-const getDashboard = () => api.get("/teacher/dashboard/");
+// Loaded together, so the announcements don't push the lessons down when they come
+const getDashboard = async () => {
+  const [dashboard, news] = await Promise.all([
+    api.get("/teacher/dashboard/"),
+    api.get("/announcements/", { params: { take: 2 } }).catch(() => null),
+  ]);
+  return { ...dashboard.data, news: news?.data.items };
+};
 
 const loadError = (error) => {
   console.error(error);
   return error.response?.status === 403
-    ? "This dashboard is for teachers only."
-    : "Couldn't load the dashboard.";
+    ? "This dashboard is for teachers only"
+    : "The dashboard didn’t load";
 };
-
-function DashboardSkeleton() {
-  return (
-    <div className="ui-page" role="status" aria-label="Loading dashboard">
-      <div className="ui-header">
-        <span className="ui-bone is-title" />
-      </div>
-      <div className="ui-row">
-        <span className="ui-bone is-card cd-side" style={{ "--height": "268px" }} />
-        <span className="ui-bone is-card cd-main" style={{ "--height": "268px" }} />
-        <span className="ui-bone is-card cd-main" style={{ "--height": "480px" }} />
-        <span className="ui-bone is-card cd-side" style={{ "--height": "480px" }} />
-      </div>
-    </div>
-  );
-}
-
-function RecentDays({ history, today, students, total }) {
-  // Today's point follows the list, so it is right straight after saving.
-  const days = history.filter((day) => day.date !== today);
-  if (students.some((student) => student.status)) {
-    days.push({ date: today, counts: countStatuses(students) });
-  }
-  const items = days.slice(-DAYS_SHOWN).map(({ date, counts }) => ({
-    key: date,
-    label:
-      date === today
-        ? "Today"
-        : `${formatWeekdayShort(date)} ${Number(date.slice(-2))}`,
-    detail: `${counts.ABSENT} absent`,
-    value: counts.PRESENT,
-  }));
-
-  return (
-    <section className="ui-card cd-main">
-      <h2 className="ui-heading">Present, last {DAYS_SHOWN} days</h2>
-      {items.length < 2 ? (
-        <p className="ui-empty">This fills in after two days of attendance</p>
-      ) : (
-        <DayChart
-          items={items}
-          max={Math.max(total, ...items.map((item) => item.value))}
-        />
-      )}
-    </section>
-  );
-}
 
 function ClassDashboard({ data, onStudentsChange }) {
   const { school_class: className, students, today } = data;
@@ -78,7 +31,7 @@ function ClassDashboard({ data, onStudentsChange }) {
   const [saveError, setSaveError] = useState("");
 
   const isEditing = changes !== null;
-  // While editing, the ring and the lists already show the new choices.
+  // While editing, the numbers and the lists already show the new choices.
   // Anyone still unmarked counts as present, as on the attendance page.
   const shown = isEditing
     ? students.map((student) => ({
@@ -88,7 +41,19 @@ function ClassDashboard({ data, onStudentsChange }) {
       }))
     : students;
   const counts = countStatuses(shown);
+  const marked = shown.filter(({ status }) => status).length;
   const isMarked = students.length > 0 && students.every(({ status }) => status);
+
+  const size = `${students.length} ${students.length === 1 ? "student" : "students"}`;
+  let note = size;
+  if (marked === 0 && students.length > 0) note = `${size}, not marked`;
+  else if (marked < students.length) note = `${marked} of ${students.length} marked`;
+
+  // Today's bar follows the list, so it is right straight after saving
+  const days = data.history
+    .filter((day) => day.date !== today)
+    .map((day) => ({ date: day.date, rate: rateOf(day.counts) }));
+  if (marked > 0) days.push({ date: today, rate: rateOf(counts) });
 
   const stopEditing = () => {
     setChanges(null);
@@ -135,87 +100,78 @@ function ClassDashboard({ data, onStudentsChange }) {
     ]);
 
   return (
-    <div className="ui-page ui-enter">
-      <header className="ui-header">
-        <div>
-          <p className="ui-kicker">{formatDayFull(today)}</p>
-          <h1 className="ui-title">{className}</h1>
+    <div className="ui-panes ov-page is-loaded">
+      <div className="ov-main">
+        <header className="ov-head">
+          <div>
+            <h1>{className}</h1>
+            <p className="ui-soft">{formatDayFull(today)}</p>
+          </div>
+          <div className="cd-actions">
+            {saveError && (
+              <p className="ui-error" role="alert">
+                {saveError}
+              </p>
+            )}
+            {isEditing ? (
+              <>
+                <button
+                  type="button"
+                  className="ui-button is-beside-new"
+                  disabled={saving}
+                  onClick={stopEditing}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="ui-button is-primary is-beside-new"
+                  disabled={saving}
+                  aria-busy={saving}
+                  onClick={save}
+                >
+                  {saving ? "Saving…" : "Done"}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="ui-button is-beside-new"
+                  onClick={exportReport}
+                >
+                  Export report
+                </button>
+                <button
+                  type="button"
+                  className="ui-button is-primary is-beside-new"
+                  disabled={students.length === 0}
+                  onClick={() => setChanges({})}
+                >
+                  {isMarked ? "Edit attendance" : "Mark attendance"}
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+        <div className="ov-attendance">
+          <AttendanceToday counts={counts} rate={rateOf(counts)} note={note} />
+          <LastDays days={days} today={today} isTodayDone={isMarked && !isEditing} />
         </div>
-        <div className="ui-actions">
-          {saveError && (
-            <p className="ui-error" role="alert">
-              {saveError}
-            </p>
-          )}
-          {isEditing ? (
-            <>
-              <button
-                type="button"
-                className="ui-button"
-                disabled={saving}
-                onClick={stopEditing}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="ui-button is-primary"
-                disabled={saving}
-                aria-busy={saving}
-                onClick={save}
-              >
-                {saving ? "Saving…" : "Done"}
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="ui-button" onClick={exportReport}>
-                Export report
-              </button>
-              <button
-                type="button"
-                className="ui-button is-blue"
-                disabled={students.length === 0}
-                onClick={() => setChanges({})}
-              >
-                {isMarked ? "Edit attendance" : "Mark attendance"}
-              </button>
-            </>
-          )}
-        </div>
-      </header>
-
-      <div className="ui-row">
-        <section className="ui-card cd-side cd-today">
-          <h2 className="ui-heading">Today</h2>
-          <AttendanceRing
-            counts={counts}
-            total={students.length || 1}
-            value={counts.PRESENT}
-            caption={`of ${students.length}`}
-          />
-        </section>
-        <RecentDays
-          history={data.history}
-          today={today}
-          students={shown}
-          total={students.length}
-        />
-      </div>
-
-      <div className="ui-row cd-lower">
         <StudentList
+          className={className}
           students={students}
           changes={changes}
           onChange={(id, change) =>
             setChanges((current) => ({ ...current, [id]: change }))
           }
         />
-        <div className="ui-stack cd-side">
-          <FollowUp students={shown} today={today} />
-          <LessonsToday />
-        </div>
       </div>
+      <aside className="ov-side" aria-label="Today">
+        {data.news && <News items={data.news} />}
+        <FollowUp students={shown} today={today} />
+        <LessonsToday />
+      </aside>
     </div>
   );
 }
@@ -227,7 +183,7 @@ function TeacherDashboard() {
   useEffect(() => {
     let active = true;
     getDashboard()
-      .then((response) => active && setData(response.data))
+      .then((dashboard) => active && setData(dashboard))
       .catch((requestError) => active && setError(loadError(requestError)));
     return () => {
       active = false;
@@ -238,8 +194,7 @@ function TeacherDashboard() {
     setError("");
     setData(null);
     try {
-      const response = await getDashboard();
-      setData(response.data);
+      setData(await getDashboard());
     } catch (requestError) {
       setError(loadError(requestError));
     }
@@ -247,10 +202,10 @@ function TeacherDashboard() {
 
   if (error) {
     return (
-      <div className="ui-page">
-        <div className="ui-message" role="alert">
+      <div className="ui-panes ov-page">
+        <div className="ui-message ov-message" role="alert">
           <h2>{error}</h2>
-          <button type="button" className="ui-button" onClick={reload}>
+          <button type="button" className="ui-button is-small" onClick={reload}>
             Try again
           </button>
         </div>
@@ -258,27 +213,24 @@ function TeacherDashboard() {
     );
   }
 
-  if (!data) return <DashboardSkeleton />;
+  if (!data) return <OverviewSkeleton />;
 
   if (!data.school_class) {
     return (
-      <div className="ui-page ui-enter">
-        <header className="ui-header">
-          <div>
-            <p className="ui-kicker">{formatDayFull(data.today)}</p>
-            <h1 className="ui-title">Dashboard</h1>
-          </div>
-        </header>
-        <div className="ui-stack">
-          <div className="ui-message">
+      <div className="ui-panes ov-page is-loaded">
+        <div className="ov-main">
+          <div className="ui-message ov-message">
             <h2>No class yet</h2>
-            <p>The school administrator hasn't made you a class teacher.</p>
-            <button type="button" className="ui-button" onClick={reload}>
+            <p>The school administrator hasn’t made you a class teacher.</p>
+            <button type="button" className="ui-button is-small" onClick={reload}>
               Check again
             </button>
           </div>
-          <LessonsToday />
         </div>
+        <aside className="ov-side" aria-label="Today">
+          {data.news && <News items={data.news} />}
+          <LessonsToday />
+        </aside>
       </div>
     );
   }

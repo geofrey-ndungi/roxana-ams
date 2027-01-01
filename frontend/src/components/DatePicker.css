@@ -1,0 +1,128 @@
+.date-picker {
+  position: relative;
+}
+
+.date-picker-trigger {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.date-picker-popup {
+  position: fixed;
+  inset: auto;
+  display: block;
+  width: 308px;
+  margin: 0;
+  padding: 10px 14px 14px;
+  box-sizing: border-box;
+  border-radius: calc(16px * var(--corner));
+  corner-shape: squircle;
+  border: 0;
+  background: var(--menu);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(24px) saturate(180%);
+  opacity: 0;
+  transform: scale(0.96);
+  visibility: hidden;
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out),
+    visibility 120ms,
+    overlay 120ms allow-discrete;
+}
+
+.date-picker-popup.is-open {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition-duration: 180ms, 180ms, 0s, 0s;
+}
+
+.date-picker-head {
+  display: flex;
+  align-items: center;
+}
+
+.date-picker-head > span {
+  flex: 1;
+  padding-left: 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.date-picker-head .ui-icon-button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.date-picker-week,
+.date-picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, 40px);
+}
+
+.date-picker-week {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 28px;
+  text-align: center;
+}
+
+/* Always room for six weeks, so the size stays the same between months */
+.date-picker-days {
+  grid-template-rows: repeat(6, 40px);
+}
+
+.date-picker-days button {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.date-picker-days button:disabled {
+  color: var(--soft);
+  cursor: default;
+  opacity: 0.5;
+}
+
+.date-picker-days button[aria-current="date"] {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.date-picker-days button.is-selected {
+  background: var(--blue-fill);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.date-picker :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .date-picker-days button:not(:disabled, .is-selected):hover {
+    background: var(--fill);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .date-picker-popup {
+    transform: none;
+  }
+}

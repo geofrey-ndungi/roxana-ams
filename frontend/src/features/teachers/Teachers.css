@@ -21,19 +21,81 @@
 
 /* One teacher's page */
 
-.tp-contact {
-  flex: 1 1 300px;
+.tp-head {
+  margin: 10px 0 26px;
 }
 
-.tp-lessons {
-  flex: 2 1 420px;
+.tp-head .avatar {
+  --size: 88px;
+  font-size: 26px;
 }
 
 .tp-columns {
   align-items: flex-start;
 }
 
-.tp-missing {
-  color: var(--soft);
-  font-weight: 400;
+.tp-contact {
+  flex: 1 1 280px;
+}
+
+.tp-lessons {
+  flex: 2 1 460px;
+}
+
+.tp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tp-class:not(:last-child) {
+  border-bottom: 1px solid var(--line);
+}
+
+/* A class, and the subjects taught there */
+.tp-class {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 60px;
+  padding: 8px 0;
+}
+
+.tp-class > a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-width: 72px;
+  max-width: 180px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.tp-subjects {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tp-subjects li {
+  padding: 5px 11px;
+  border-radius: calc(9px * var(--corner));
+  corner-shape: squircle;
+  background: color-mix(in srgb, var(--subject) 20%, var(--card));
+  color: color-mix(in srgb, var(--subject) 35%, var(--ink));
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .tp-class {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

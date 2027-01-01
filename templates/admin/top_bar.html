@@ -1,0 +1,24 @@
+<header class="rx-bar">
+    <button type="button" class="rx-bar-menu" aria-label="Main menu" x-on:click="sidebarToggle()">
+        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+    </button>
+
+    <a class="rx-bar-name" href="{% url 'admin:index' %}">{{ site_header }}</a>
+
+    <button type="button" class="rx-bar-search" x-on:click="$dispatch('opencommand')">
+        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        <span>Search students, teachers and classes</span>
+    </button>
+
+    <div class="rx-bar-user" x-data="{ open: false }" x-on:keydown.escape="open = false">
+        <button type="button" aria-haspopup="true" x-bind:aria-expanded="open" x-on:click="open = !open">
+            <span class="rx-bar-user-name">{{ request.user.get_full_name|default:request.user.get_username }}</span>
+            {% include "unfold/helpers/avatar.html" with user=request.user circle=1 size="md" %}
+        </button>
+
+        <nav aria-label="Your account" x-cloak x-show="open" x-transition.opacity.duration.120ms x-on:click.outside="open = false">
+            {% include "unfold/helpers/theme_switch.html" %}
+            {% include "unfold/helpers/account_links.html" %}
+        </nav>
+    </div>
+</header>

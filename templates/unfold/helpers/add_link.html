@@ -1,0 +1,9 @@
+{% load admin_urls %}
+
+{% url opts|admin_urlname:"add" as add_url %}
+
+{% if add_url and cl.model_admin.show_add_link %}
+    <a class="addlink rx-button is-main" href="{% add_preserved_filters add_url is_popup to_field %}">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>Add {{ opts.verbose_name }}
+    </a>
+{% endif %}

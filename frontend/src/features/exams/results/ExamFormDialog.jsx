@@ -1,4 +1,5 @@
 import { useId } from "react";
+import CustomDropdown from "../../../components/CustomDropdown";
 import Dialog from "../../../components/Dialog";
 
 // "TERM_1" and "2026-01-05" become "TERM 1, 2026"
@@ -18,6 +19,7 @@ function ExamFormDialog({
   onClose,
 }) {
   const formId = useId();
+  const termId = useId();
   const toggleClass = (id, checked) =>
     onChange({
       classIds: checked
@@ -62,24 +64,21 @@ function ExamFormDialog({
             placeholder="Mid-term"
           />
         </label>
-        <label className="ui-label">
-          Term
-          <select
-            className="ui-field ex-term"
+        <div className="ui-label">
+          <label htmlFor={termId}>Term</label>
+          <CustomDropdown
+            id={termId}
+            label="Term"
+            placeholder="Choose a term"
             value={form.termId}
-            aria-invalid={(!form.termId && error === "Select a term.") || undefined}
-            onChange={(event) => onChange({ termId: event.target.value })}
-          >
-            <option value="" disabled>
-              Choose a term
-            </option>
-            {terms.map((term) => (
-              <option key={term.id} value={String(term.id)}>
-                {termLabel(term)}
-              </option>
-            ))}
-          </select>
-        </label>
+            invalid={!form.termId && error === "Select a term."}
+            onChange={(value) => onChange({ termId: value })}
+            options={terms.map((term) => ({
+              value: String(term.id),
+              label: termLabel(term),
+            }))}
+          />
+        </div>
         <fieldset className="ex-class-picker" disabled={busy}>
           <legend>Classes</legend>
           {classes.map((schoolClass) => {

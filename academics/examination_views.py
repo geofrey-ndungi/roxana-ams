@@ -188,9 +188,13 @@ class ExaminationListCreateView(APIView):
                 | Q(school_class__class_teacher=user)
             ).distinct()
         elif user.role == "STUDENT":
+            # Their class's exams, and any they sat before moving to another class
             examinations = examinations.filter(
-                school_class__enrollments__student=user,
-                school_class__enrollments__academic_year=F("term__academic_year"),
+                Q(
+                    school_class__enrollments__student=user,
+                    school_class__enrollments__academic_year=F("term__academic_year"),
+                )
+                | Q(exam_subjects__marks__enrollment__student=user),
                 released_at__isnull=False,
             ).distinct()
         elif user.role != "ADMIN":
@@ -762,6 +766,7 @@ def _student_exam_history(student):
             examination.id,
             {
                 "id": examination.id,
+                "enrollment": mark.enrollment_id,
                 "title": examination.title,
                 "term_label": (
                     f"{examination.term.get_name_display()} "
@@ -850,6 +855,25 @@ def _student_exam_history(student):
     return history
 
 
+def student_exam_results(student):
+    """The mean and level of each released exam a student sat, newest first."""
+    results = []
+    for exam in reversed(_student_exam_history(student)):
+        mean = Decimal(exam["student_average_percentage"])
+        level, _ = grade_for_percentage(exam["class_name"], mean)
+        results.append(
+            {
+                "id": exam["id"],
+                "enrollment": exam["enrollment"],
+                "title": exam["title"],
+                "term_label": exam["term_label"],
+                "mean": float(mean),
+                "level": level,
+            }
+        )
+    return results
+
+
 class ExaminationResultsView(APIView):
     def get(self, request):
         exam_id = request.query_params.get("examination")
@@ -872,12 +896,16 @@ class ExaminationResultsView(APIView):
 
         enrollment = None
         if user.role == "STUDENT":
+            # One enrollment a year, and its class may have changed since the exam
             enrollment = Enrollment.objects.filter(
-                student=user,
-                school_class=examination.school_class,
-                academic_year=examination.term.academic_year,
+                student=user, academic_year=examination.term.academic_year
             ).first()
-            if enrollment is None:
+            if enrollment is None or (
+                enrollment.school_class_id != examination.school_class_id
+                and not enrollment.examination_marks.filter(
+                    examination_subject__examination=examination
+                ).exists()
+            ):
                 return Response({"detail": "This examination is not for your class."}, status=403)
 
         teacher_assignments = ExaminationSubject.objects.none()
@@ -1091,25 +1119,20 @@ def _previous_percentages(examination, student_ids, subject_ids):
     return previous
 
 
-def _year_so_far(examination, enrollment, subject_ids):
-    """A student's marks in each exam of the year, up to and including this one, oldest first."""
+def _student_year(examination, enrollment, subject_ids):
+    """A student's marks in this exam and every released one of its year, oldest first."""
     marks = (
         ExaminationMark.objects.filter(
-            Q(examination_subject__examination=examination)
-            | Q(
-                examination_subject__examination__term__start_date__lt=examination.term.start_date
-            )
-            | Q(
-                examination_subject__examination__term__start_date=examination.term.start_date,
-                examination_subject__examination__created_at__lt=examination.created_at,
-            ),
             Q(examination_subject__examination=examination)
             | Q(examination_subject__examination__released_at__isnull=False),
             enrollment__student=enrollment.student_id,
             enrollment__academic_year=examination.term.academic_year,
             examination_subject__subject__in=subject_ids,
         )
-        .select_related("examination_subject__examination__term__academic_year")
+        .select_related(
+            "examination_subject__examination__term__academic_year",
+            "examination_subject__examination__school_class",
+        )
         .order_by(
             "examination_subject__examination__term__start_date",
             "examination_subject__examination__created_at",
@@ -1128,11 +1151,15 @@ def _year_so_far(examination, enrollment, subject_ids):
                 ),
                 "subjects": [],
                 "marks": {},
+                "grades": {},
             },
         )
-        row["marks"][mark.examination_subject.subject_id] = float(
-            mark.score / mark.examination_subject.max_score * 100
-        )
+        subject_id = mark.examination_subject.subject_id
+        percentage = mark.score / mark.examination_subject.max_score * 100
+        row["marks"][subject_id] = float(percentage)
+        grade, _ = grade_for_percentage(exam.school_class.name, percentage)
+        if grade:
+            row["grades"][subject_id] = grade
 
     # The subjects each exam had, to tell a missed paper from one that wasn't set.
     papers = ExaminationSubject.objects.filter(
@@ -1196,7 +1223,7 @@ class ExaminationAnalyticsView(APIView):
             )
             subject_ids = list(assigned.values_list("subject_id", flat=True))
             return Response(
-                {"exams": _year_so_far(examination, enrollment, subject_ids)}
+                {"exams": _student_year(examination, enrollment, subject_ids)}
             )
 
         marks = ExaminationMark.objects.filter(

@@ -1,5 +1,6 @@
+import { Check } from "lucide-react";
 import { useState } from "react";
-import { STATUSES } from "./attendance";
+import { STATUSES } from "../attendance";
 
 const KEY = "roxana-followed-up";
 
@@ -30,33 +31,31 @@ function FollowUp({ students, today }) {
   };
 
   return (
-    <section className="ui-card has-rows">
-      <h2 className="ui-heading">Follow up</h2>
+    <section className="cd-block">
+      <header>
+        <h2>Follow up</h2>
+      </header>
       {rows.length === 0 ? (
-        <p className="ui-empty">Nobody today</p>
+        <p className="ui-soft">Nobody today</p>
       ) : (
-        <ul className="ui-list cd-follow">
-          {rows.map((student) => {
-            const isDone = done.includes(student.enrollment_id);
-            return (
-              <li key={student.enrollment_id} className={isDone ? "is-done" : undefined}>
-                <button
-                  type="button"
-                  aria-label={`Mark ${student.name} as followed up`}
-                  aria-pressed={isDone}
-                  onClick={() => toggle(student.enrollment_id)}
-                >
-                  <span />
-                </button>
-                <div className="ui-list-line">
-                  <p>
-                    {student.name}
-                    <small>{STATUSES[student.status].label}</small>
-                  </p>
-                </div>
-              </li>
-            );
-          })}
+        <ul>
+          {rows.map(({ enrollment_id: id, name, status }) => (
+            <li key={id}>
+              <button
+                type="button"
+                className="cd-tick"
+                aria-label={`Mark ${name} as followed up`}
+                aria-pressed={done.includes(id)}
+                onClick={() => toggle(id)}
+              >
+                <span>
+                  <Check size={13} strokeWidth={3.2} aria-hidden="true" />
+                </span>
+              </button>
+              <b>{name}</b>
+              <span className={`is-${status.toLowerCase()}`}>{STATUSES[status].label}</span>
+            </li>
+          ))}
         </ul>
       )}
     </section>

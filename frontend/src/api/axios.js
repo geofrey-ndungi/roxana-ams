@@ -1,7 +1,9 @@
 import axios from "axios";
+import { expireSession } from "../utils/session";
+import { API_URL } from "./url";
 
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api",
+  baseURL: API_URL,
 });
 
 // Runs before every request — attaches the current access token.
@@ -29,10 +31,14 @@ api.interceptors.response.use(
 
       if (refreshToken) {
         try {
-          const response = await axios.post(
-            "http://127.0.0.1:8000/api/token/refresh/",
-            { refresh: refreshToken }
-          );
+          const response = await axios.post(`${API_URL}/token/refresh/`, {
+            refresh: refreshToken,
+          });
+
+          // Logged out while we were waiting: don't log back in
+          if (localStorage.getItem("refresh_token") !== refreshToken) {
+            return Promise.reject(error);
+          }
 
           const newAccessToken = response.data.access;
           localStorage.setItem("access_token", newAccessToken);
@@ -40,14 +46,16 @@ api.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           return api(originalRequest);
         } catch (refreshError) {
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("refresh_token");
-          window.dispatchEvent(new Event("session-expired"));
+          // The password was changed on this device while we were waiting, so
+          // there are new tokens. The request goes out again with those.
+          const latest = localStorage.getItem("refresh_token");
+          if (latest && latest !== refreshToken) return api(originalRequest);
+
+          expireSession({ reason: refreshError.response?.data?.code });
           return Promise.reject(refreshError);
         }
       } else {
-        localStorage.removeItem("access_token");
-        window.dispatchEvent(new Event("session-expired"));
+        expireSession();
       }
     }
 

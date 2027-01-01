@@ -12,3 +12,11 @@ export const countStatuses = (students) => {
   });
   return counts;
 };
+
+export const percent = (rate) => `${Math.round(rate)}%`;
+
+// Late students are in school, so they count as present. Null if nobody is marked.
+export const rateOf = (counts) => {
+  const marked = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  return marked ? ((counts.PRESENT + counts.LATE) / marked) * 100 : null;
+};

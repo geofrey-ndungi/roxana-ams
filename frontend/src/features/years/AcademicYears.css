@@ -1,0 +1,446 @@
+.ay-page {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.ay-year {
+  padding: 18px 24px 20px;
+  border-radius: var(--radius-card);
+  corner-shape: squircle;
+  background: var(--card);
+  overflow: clip; /* a folding strip ends at the edge of the card */
+}
+
+.ay-year + .ay-year {
+  margin-top: 16px;
+}
+
+.ay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 28px;
+}
+
+.ay-head h2 {
+  min-width: 92px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 44px;
+}
+
+.ay-head h2 button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.ay-head h2 svg {
+  color: var(--blue);
+  transition: transform 220ms var(--ease-drawer);
+}
+
+.ay-head h2 [aria-expanded="true"] svg {
+  transform: rotate(90deg);
+  transition-duration: 320ms;
+}
+
+.ay-head h2 button:focus-visible {
+  border-radius: 9px;
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.ay-when {
+  width: 60px;
+  color: var(--soft);
+}
+
+.ay-when.is-now {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.ay-dates {
+  flex: 1 1 250px;
+}
+
+.ay-year .ui-link {
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.ay-bare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+
+.ay-bare strong {
+  color: var(--waiting);
+  font-weight: 600;
+}
+
+/* The terms of a year that is over. The card, the terms and the arrow move
+   together, and turn back from where they are when pressed again halfway. */
+.ay-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 220ms var(--ease-drawer),
+    visibility 220ms;
+}
+
+.ay-fold.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-duration: 320ms;
+}
+
+.ay-fold > .ay-strip {
+  display: flow-root;
+  min-height: 0;
+  margin-top: 0;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 140ms ease,
+    transform 220ms var(--ease-drawer);
+}
+
+.ay-fold.is-open > .ay-strip {
+  opacity: 1;
+  transform: none;
+  transition-duration: 240ms, 320ms;
+}
+
+/* Space above the strip that folds away with it */
+.ay-fold > .ay-strip::before {
+  display: block;
+  height: 12px;
+  content: "";
+}
+
+/* The months, with the terms under them */
+
+.ay-strip {
+  margin-top: 12px;
+}
+
+.ay-months {
+  position: relative;
+  height: 20px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ay-months span {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  padding-left: 6px;
+  border-left: 1px solid var(--line-strong);
+}
+
+.ay-lane {
+  position: relative;
+  height: 84px;
+  margin: 0;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--page);
+  list-style: none;
+}
+
+.ay-term {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--blue) 18%, var(--card));
+  color: color-mix(in srgb, var(--blue) 45%, var(--ink));
+  font-size: 14px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+
+.ay-term b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.ay-term span {
+  display: block;
+}
+
+.ay-term.is-now {
+  background: var(--blue-fill);
+  color: #ffffff;
+}
+
+.ay-today {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--red);
+}
+
+.ay-strip.is-small {
+  margin: 10px 20px 0;
+}
+
+.ay-strip.is-small .ay-lane {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--fill);
+}
+
+.ay-strip.is-small .ay-term {
+  padding: 0;
+  border-radius: 7px;
+  background: var(--blue-fill);
+  transition:
+    left 200ms var(--ease-out),
+    width 200ms var(--ease-out);
+}
+
+.ay-strip.is-small .ay-term.is-bad {
+  background: var(--danger);
+}
+
+/* The sheet for one year */
+
+.ay-sheet {
+  --sheet-width: 560px;
+}
+
+.ay-sheet[open],
+.ay-sheet form {
+  display: flex;
+  flex-direction: column;
+}
+
+.ay-sheet {
+  overflow: hidden;
+}
+
+.ay-sheet form {
+  min-height: 0;
+}
+
+.ay-body {
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--chart-soft) transparent;
+  scrollbar-width: thin;
+}
+
+.ay-body > .ui-error {
+  margin: 0 20px 14px;
+}
+
+.ay-line {
+  border-bottom: 1px solid var(--line);
+}
+
+.ay-line:last-child {
+  border-bottom: 0;
+}
+
+.ay-pair {
+  display: grid;
+  grid-template-columns: 86px 1fr 1fr;
+  align-items: center;
+  min-height: 50px;
+}
+
+.ay-pair > :first-child {
+  color: var(--soft);
+}
+
+.ay-pair > input {
+  grid-column: 2 / -1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+
+/* "to", between the two dates */
+.ay-pair .date-picker + .date-picker {
+  display: flex;
+  align-items: center;
+}
+
+.ay-pair .date-picker + .date-picker::before {
+  margin-right: 10px;
+  color: var(--soft);
+  content: "to" / "";
+}
+
+.ay-pair .date-picker-trigger {
+  padding: 0;
+  font-weight: 500;
+}
+
+.ay-pair .date-picker-trigger[aria-expanded="true"] {
+  color: var(--blue);
+}
+
+/* The line under the row turns blue, instead of a ring around the field */
+.ay-pair > input:focus-visible {
+  outline: 0;
+}
+
+.ay-line:has(input:focus) {
+  border-bottom-color: var(--blue);
+  box-shadow: 0 1px 0 var(--blue);
+}
+
+.ay-no {
+  margin: -6px 0 10px 86px;
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.ay-no:empty {
+  display: none;
+}
+
+.ay-note {
+  margin: 14px 20px 0;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ay-pair .date-picker-trigger:hover {
+    color: var(--blue);
+  }
+}
+
+/* The dates of a short term take two lines here */
+@media (max-width: 1240px) {
+  .ay-strip:not(.is-small) .ay-lane {
+    height: 122px;
+  }
+
+  .ay-term {
+    white-space: normal;
+  }
+}
+
+/* Too narrow for words inside the bars, so the terms go under each other */
+@media (max-width: 900px) {
+  .ay-strip:not(.is-small) .ay-months,
+  .ay-strip:not(.is-small) .ay-today {
+    display: none;
+  }
+
+  .ay-strip:not(.is-small) .ay-lane {
+    height: auto;
+    background: none;
+  }
+
+  .ay-strip:not(.is-small) .ay-term {
+    position: static;
+    width: auto !important;
+  }
+
+  .ay-strip:not(.is-small) .ay-term + .ay-term {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ay-year {
+    padding: 14px 16px 16px;
+  }
+
+  .ay-head {
+    gap: 0 12px;
+  }
+
+  .ay-head h2 {
+    min-width: 80px;
+  }
+
+  .ay-when {
+    width: 48px;
+  }
+
+  .ay-dates {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .ay-head > .ui-soft {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .ay-body {
+    padding: 16px 12px 24px;
+  }
+
+  .ay-pair {
+    grid-template-columns: 62px 1fr 1fr;
+    font-size: 15px;
+  }
+
+  /* No room for the day of the week, the calendar shows it */
+  .ay-day {
+    display: none;
+  }
+
+  .ay-no {
+    margin-left: 62px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ay-fold,
+  .ay-fold.is-open {
+    transition: none;
+  }
+
+  .ay-fold > .ay-strip {
+    transform: none;
+    transition: opacity 140ms ease;
+  }
+
+  .ay-head h2 svg,
+  .ay-strip.is-small .ay-term {
+    transition: none;
+  }
+}

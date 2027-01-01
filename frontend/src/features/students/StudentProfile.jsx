@@ -1,208 +1,280 @@
-import { useState, useEffect } from "react";
-import { Phone, Mail } from "lucide-react";
-import { Navigate, useOutletContext, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { ChevronLeft, SquarePen } from "lucide-react";
+import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
-import AttendanceRing from "../../components/AttendanceRing";
 import Avatar from "../../components/Avatar";
-import Breadcrumbs from "../../components/Breadcrumbs";
+import ContactRow from "../../components/ContactRow";
+import LoadProblem from "../../components/LoadProblem";
 import PageSkeleton from "../../components/PageSkeleton";
-import { plural } from "../../utils/format";
+import { formatDate, plural } from "../../utils/format";
+import { retryPause } from "../../utils/retry";
+import { shortTitle } from "../exams/results/examHelpers";
+import EditStudentDialog from "./EditStudentDialog";
 import "./StudentProfile.css";
 
-const NO_ATTENDANCE = { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0 };
+const EXAMS_SHOWN = 5;
 
-// Turns "2012-03-05" into "5 March 2012". UTC is set so the day
-// can't shift by one depending on the browser's time zone.
-const formatDate = (isoDate) =>
-  isoDate &&
-  new Date(isoDate).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+const STATUSES = [
+  { key: "PRESENT", label: "Present", tone: "is-present" },
+  { key: "ABSENT", label: "Absent", tone: "is-absent" },
+  { key: "LATE", label: "Late", tone: "is-late" },
+  { key: "EXCUSED", label: "Excused", tone: "is-excused" },
+];
+
+const examLink = (exam) =>
+  `/examinations/analytics?exam=${exam.id}&student=${exam.enrollment}`;
+
+function Attendance({ counts }) {
+  const total = STATUSES.reduce((sum, { key }) => sum + counts[key], 0);
+  // Late counts as here, since the student did come to school.
+  const here = counts.PRESENT + counts.LATE;
+
+  return (
+    <section className="ui-card has-rows">
+      <h2 className="ui-heading st-heading">
+        Attendance
+        {total > 0 && <span>{plural(total, "day")}</span>}
+      </h2>
+      {total === 0 ? (
+        <p className="ui-empty">No attendance recorded yet.</p>
+      ) : (
+        <>
+          <p className="st-rate">{Math.round((here / total) * 100)}%</p>
+          <div className="st-bar" aria-hidden="true">
+            {STATUSES.filter(({ key }) => counts[key] > 0).map(({ key, tone }) => (
+              <span key={key} className={tone} style={{ flexGrow: counts[key] }} />
+            ))}
+          </div>
+          <dl className="st-counts">
+            {STATUSES.map(({ key, label, tone }) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd className={counts[key] > 0 ? tone : undefined}>{counts[key]}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+    </section>
+  );
+}
+
+function ExamResults({ exams }) {
+  return (
+    <section className="ui-card has-rows st-last">
+      <h2 className="ui-heading st-heading">
+        Exam results
+        {exams.length > 0 && (
+          <Link className="ui-link" to={examLink(exams[0])}>
+            See all
+          </Link>
+        )}
+      </h2>
+      {exams.length === 0 ? (
+        <p className="ui-empty">No results released yet.</p>
+      ) : (
+        <table className="ui-table has-links st-exams">
+          <thead>
+            <tr>
+              <th scope="col">Exam</th>
+              <th scope="col">Term</th>
+              <th scope="col">Mean marks</th>
+              <th scope="col">Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            {exams.slice(0, EXAMS_SHOWN).map((exam) => (
+              <tr key={exam.id}>
+                <th scope="row">
+                  <Link className="ui-open" to={examLink(exam)}>
+                    {shortTitle({ title: exam.title, term: exam.term_label })}
+                  </Link>
+                </th>
+                <td>{exam.term_label}</td>
+                <td>
+                  <b>{exam.mean.toFixed(1)}</b>
+                </td>
+                <td>
+                  <b>{exam.level || "–"}</b>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
 
 function StudentProfile() {
-  const { studentId } = useParams();
   const { user } = useOutletContext();
-  const [profileResult, setProfileResult] = useState({
-    key: null,
-    profile: null,
-    error: "",
-  });
-  const profileKey = studentId || "self";
-  const isCurrent = profileResult.key === profileKey;
-  const profile = isCurrent ? profileResult.profile : null;
-  const error = isCurrent ? profileResult.error : "";
+  const { studentId } = useParams();
+  const isAdmin = user?.role === "ADMIN";
+  // Kept with its id, so another student's facts never show while one loads
+  const [loaded, setLoaded] = useState({ id: null, student: null, problem: "" });
+  const [retryKey, setRetryKey] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    if (studentId && user?.role !== "ADMIN") return undefined;
-
+    if (!isAdmin) return undefined;
     let active = true;
+    const pause = retryPause(retryKey);
 
-    const loadProfile = async () => {
-      try {
-        const endpoint = studentId
-          ? `/students/${studentId}/profile/`
-          : "/profile/me/";
-        const response = await api.get(endpoint);
-        if (active) {
-          setProfileResult({ key: profileKey, profile: response.data, error: "" });
-        }
-      } catch (err) {
-        if (active) {
-          setProfileResult({
-            key: profileKey,
-            profile: null,
-            error: studentId
-              ? "This student’s profile didn’t load"
-              : "Your profile didn’t load",
-          });
-          console.error(err);
-        }
-      }
-    };
+    api
+      .get(`/students/${studentId}/profile/`)
+      .then(({ data }) => {
+        if (!active) return;
+        setLoaded({ id: studentId, student: data, problem: "" });
+        setRetrying(false);
+      })
+      .catch(async (requestError) => {
+        await pause;
+        if (!active) return;
+        setLoaded({
+          id: studentId,
+          student: null,
+          problem: requestError.response?.status === 404 ? "missing" : "offline",
+        });
+        setRetrying(false);
+      });
 
-    loadProfile();
     return () => {
       active = false;
     };
-  }, [studentId, user?.role, profileKey]);
+  }, [isAdmin, retryKey, studentId]);
 
-  if (studentId && user?.role !== "ADMIN") {
-    return <Navigate to="/" replace />;
-  }
+  if (!isAdmin) return <Navigate to="/" replace />;
 
-  const breadcrumbs = studentId && (
-    <Breadcrumbs
-      items={[
-        { label: "Students", to: "/students" },
-        { label: profile?.full_name || "Student", current: true },
-      ]}
-    />
+  const { student, problem } = loaded.id === studentId ? loaded : {};
+
+  const backLink = (
+    <Link className="ui-link ui-back" to="/students">
+      <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+      Students
+    </Link>
   );
 
-  if (!profile) {
+  if (!student) {
     return (
-      <div className="ui-page is-narrow">
-        {breadcrumbs}
-        {error ? (
-          <div className="ui-message" role="alert">
-            <h2>{error}</h2>
-          </div>
-        ) : (
-          <PageSkeleton label="Loading profile" cards={[[300, 300], 160]} />
+      <div className={`ui-page is-compact ${problem ? "is-message" : ""}`}>
+        {backLink}
+        {problem && (
+          <LoadProblem
+            problem={problem}
+            name="student"
+            list="students"
+            listPath="/students"
+            retrying={retrying}
+            onRetry={() => {
+              setRetrying(true);
+              setRetryKey((current) => current + 1);
+            }}
+          />
+        )}
+        {!problem && (
+          <PageSkeleton label="Loading student" cards={[[300, 230], [250, 320]]} />
         )}
       </div>
     );
   }
 
-  const counts = { ...NO_ATTENDANCE, ...profile.attendance };
-  const totalRecorded = Object.values(counts).reduce((sum, n) => sum + n, 0);
-  // We count Late as "attended", since the student did come to school.
-  const attended = counts.PRESENT + counts.LATE;
-  const guardians = profile.guardians || [];
-
+  const birth = student.date_of_birth;
   const details = [
-    ["Admission number", profile.admission_number],
-    ["Username", profile.username],
-    ["Gender", profile.gender],
-    ["Date of birth", formatDate(profile.date_of_birth)],
-    ["Residence", profile.residence],
+    ["Admission number", student.admission_number],
+    ["Username", student.username],
+    ["Gender", student.gender],
+    ["Date of birth", birth && `${formatDate(birth)} ${birth.slice(0, 4)}`],
+    ["Residence", student.residence],
+    // Most students have no phone of their own
+    ...(student.phone_number ? [["Phone", student.phone_number]] : []),
   ];
 
   return (
-    <div className="ui-page is-narrow ui-enter">
-      {breadcrumbs}
-      <header className="ui-header ui-identity">
-        <Avatar name={profile.full_name} photo={profile.photo} size="huge" />
+    <div className="ui-page is-compact ui-enter">
+      {backLink}
+      <header className="ui-header ui-identity st-head">
+        <Avatar name={student.full_name} photo={student.photo} size="huge" />
         <div>
-          <h1 className="ui-title">{profile.full_name}</h1>
+          <h1 className="ui-title">{student.full_name}</h1>
           <p className="ui-sub">
-            {profile.school_class
-              ? [profile.school_class, profile.academic_year].filter(Boolean).join(", ")
-              : "Not in a class yet"}
+            {student.school_class ? (
+              <>
+                <Link className="ui-link" to={`/classes/${student.school_class_id}`}>
+                  {student.school_class}
+                </Link>
+                {!student.is_current_class && ` in ${student.academic_year}`}
+              </>
+            ) : (
+              "Not in a class yet"
+            )}
           </p>
         </div>
+        <button
+          type="button"
+          className="ui-button is-white"
+          onClick={() => setEditing(true)}
+        >
+          <SquarePen size={20} strokeWidth={1.8} aria-hidden="true" />
+          Edit student
+        </button>
       </header>
 
-      <div className="ui-stack">
-        <div className="ui-row">
-          <section className="ui-card has-rows sp-half">
+      <div className="ui-row">
+        <div className="st-column">
+          <section className="ui-card has-rows">
             <h2 className="ui-heading">Details</h2>
             <dl className="ui-facts">
               {details.map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
-                  <dd>{value || <span className="sp-missing">Not given</span>}</dd>
+                  <dd>{value || <span className="st-missing">Not given</span>}</dd>
                 </div>
               ))}
             </dl>
           </section>
 
-          <section className="ui-card sp-half sp-attendance">
+          <section className="ui-card has-rows st-last">
             <h2 className="ui-heading">
-              Attendance
-              {totalRecorded > 0 && <span>{plural(totalRecorded, "day")}</span>}
+              {student.guardians.length > 1 ? "Guardians" : "Guardian"}
             </h2>
-            {totalRecorded === 0 ? (
-              <p className="ui-empty">No attendance recorded yet.</p>
-            ) : (
-              <AttendanceRing
-                counts={counts}
-                total={totalRecorded}
-                value={`${Math.round((attended / totalRecorded) * 100)}%`}
-                caption="in school"
-              />
+            {student.guardians.length === 0 && (
+              <p className="ui-empty">No guardian added yet.</p>
             )}
+            {student.guardians.map((guardian, index) => (
+              <div className="st-guardian" key={index}>
+                <div className="st-guardian-name">
+                  <Avatar name={guardian.name} />
+                  <div>
+                    <strong>{guardian.name}</strong>
+                    <span>{guardian.relationship}</span>
+                  </div>
+                </div>
+                <ul className="contact-rows">
+                  <ContactRow way="phone" value={guardian.phone_number} />
+                  <ContactRow way="email" value={guardian.email} />
+                </ul>
+              </div>
+            ))}
           </section>
         </div>
 
-        <section className="ui-card has-rows">
-          <h2 className="ui-heading">Guardians</h2>
-          {guardians.length === 0 ? (
-            <p className="ui-empty">No guardians added yet.</p>
-          ) : (
-            <ul className="ui-list">
-              {guardians.map((guardian, index) => (
-                <li key={index}>
-                  <Avatar name={guardian.name} />
-                  <div className="ui-list-line sp-guardian">
-                    <p>
-                      <b>{guardian.name}</b>
-                      <span className="ui-soft">
-                        {[guardian.relationship, guardian.phone_number, guardian.email]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </span>
-                    </p>
-                    <span className="sp-contact">
-                      {guardian.phone_number && (
-                        <a
-                          className="ui-icon-button"
-                          href={`tel:${guardian.phone_number}`}
-                          aria-label={`Call ${guardian.name}`}
-                        >
-                          <Phone size={18} aria-hidden="true" />
-                        </a>
-                      )}
-                      {guardian.email && (
-                        <a
-                          className="ui-icon-button"
-                          href={`mailto:${guardian.email}`}
-                          aria-label={`Email ${guardian.name}`}
-                        >
-                          <Mail size={18} aria-hidden="true" />
-                        </a>
-                      )}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <div className="st-column is-wide">
+          <Attendance counts={student.attendance} />
+          <ExamResults exams={student.exams} />
+        </div>
       </div>
+
+      {editing && (
+        <EditStudentDialog
+          student={student}
+          onSaved={(saved) => {
+            setLoaded({ id: studentId, student: saved, problem: "" });
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }

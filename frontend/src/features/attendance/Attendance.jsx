@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
+import DatePicker from "../../components/DatePicker";
 import Segments from "../../components/Segments";
 import "./Attendance.css";
 
@@ -29,7 +30,6 @@ function Attendance() {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
-  const dateInputRef = useRef(null);
   const messageTimer = useRef(null);
 
   const today = getToday();
@@ -247,23 +247,15 @@ function Attendance() {
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            className="at-date-text"
-            aria-label={`${prettyDate}. Choose another day`}
-            onClick={() => dateInputRef.current?.showPicker()}
+          <DatePicker
+            value={date}
+            max={today}
+            today={today}
+            onChange={setDate}
+            label={`${prettyDate}. Choose another day`}
           >
             {prettyDate}
-            <input
-              ref={dateInputRef}
-              type="date"
-              tabIndex={-1}
-              aria-hidden="true"
-              value={date}
-              max={today}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
-            />
-          </button>
+          </DatePicker>
           {/* You can't go past today: attendance can't be recorded in advance */}
           <button
             type="button"

@@ -1,35 +1,20 @@
 /* Date */
 
 .at-date {
+  position: relative;
   display: flex;
   align-items: center;
-  border-radius: 22px;
+  border-radius: calc(12px * var(--corner));
+  corner-shape: squircle;
   background: var(--fill);
 }
 
-.at-date-text {
-  position: relative;
-  height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
+/* The calendar lines up with the whole control, not just the date */
+.at-date .date-picker {
+  position: static;
 }
 
-/* The browser's own calendar opens from here */
-.at-date-text input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.at-date .ui-icon-button:hover:not(:disabled) {
+.at-date > .ui-icon-button:hover:not(:disabled) {
   background: var(--fill-hover);
 }
 
@@ -78,7 +63,8 @@
   gap: 16px;
   margin-top: 20px;
   padding: 10px 10px 10px 24px;
-  border-radius: 32px;
+  border-radius: var(--radius-card);
+  corner-shape: squircle;
   background: var(--menu);
   box-shadow: var(--shadow);
   font-weight: 500;
@@ -87,6 +73,15 @@
 
 .at-saved {
   color: var(--success);
+}
+
+/* On a phone the control sits on the left */
+@media (max-width: 560px) {
+  .at-date .date-picker-popup {
+    right: auto;
+    left: 0;
+    transform-origin: 100px 0;
+  }
 }
 
 @media (max-width: 860px) {

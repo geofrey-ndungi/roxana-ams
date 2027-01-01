@@ -1,7 +1,32 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import "./CustomDropdown.css";
 
+const MENU_HEIGHT = 320;
+const GAP = 6; // between the button and its menu
+const EDGE = 8; // kept free at the edge of the window
+
+// Puts the menu under its button, or above when there is more room there.
+const placeMenu = (trigger, menu) => {
+  const box = trigger.getBoundingClientRect();
+  const below = window.innerHeight - box.bottom - GAP - EDGE;
+  const above = box.top - GAP - EDGE;
+  const height = Math.min(menu.scrollHeight, MENU_HEIGHT);
+  const opensUp = below < height && above > below;
+
+  menu.style.minWidth = `${box.width}px`;
+  menu.style.maxHeight = `${Math.min(MENU_HEIGHT, opensUp ? above : below)}px`;
+  menu.style.transformOrigin = opensUp ? "bottom left" : "top left";
+  const furthestLeft = window.innerWidth - menu.offsetWidth - EDGE;
+  menu.style.left = `${Math.max(EDGE, Math.min(box.left, furthestLeft))}px`;
+  menu.style.top = `${
+    opensUp ? box.top - GAP - menu.offsetHeight : box.bottom + GAP
+  }px`;
+};
+
+// isSmall: the lower version, for card headings and rows
+// Icon: the arrow beside the choice
+// fits: as wide as its longest option, instead of filling the space
 function CustomDropdown({
   id,
   label,
@@ -11,11 +36,18 @@ function CustomDropdown({
   placeholder = "Select an option",
   disabled = false,
   autoFocus = false,
+  isSmall = false,
+  fits = false,
+  invalid = false,
+  Icon = ChevronDown,
   className = "",
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const showActive = useRef(false);
   const typeaheadRef = useRef("");
   const typeaheadTimerRef = useRef(null);
   const listboxId = useId();
@@ -39,6 +71,41 @@ function CustomDropdown({
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [open]);
 
+  // The menu opens in the browser's top layer, so a dialog or a scrolling
+  // table can't cut it off. That means placing it ourselves.
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const menu = menuRef.current;
+    const place = (event) => {
+      if (event?.target !== menu) placeMenu(triggerRef.current, menu);
+    };
+    menu.showPopover();
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+      if (menu.isConnected) menu.hidePopover();
+    };
+  }, [open]);
+
+  // Keeps the option in view on opening and with the keys. Not for the mouse,
+  // or the list would run away under it.
+  useLayoutEffect(() => {
+    if (!open || !showActive.current) return;
+    showActive.current = false;
+    const menu = menuRef.current;
+    const option = menu.children[activeIndex];
+    if (!option) return;
+    const top = option.offsetTop - EDGE;
+    const bottom = option.offsetTop + option.offsetHeight + EDGE;
+    if (top < menu.scrollTop) menu.scrollTop = top;
+    else if (bottom > menu.scrollTop + menu.clientHeight) {
+      menu.scrollTop = bottom - menu.clientHeight;
+    }
+  }, [open, activeIndex]);
+
   useEffect(() => () => clearTimeout(typeaheadTimerRef.current), []);
 
   const openMenu = (index = selectedIndex) => {
@@ -46,6 +113,7 @@ function CustomDropdown({
       index >= 0 && !options[index]?.disabled
         ? index
         : enabledIndices[0] ?? -1;
+    showActive.current = true;
     setActiveIndex(startingIndex);
     setOpen(true);
   };
@@ -72,6 +140,7 @@ function CustomDropdown({
 
   const handleKeyDown = (event) => {
     if (isDisabled) return;
+    showActive.current = true;
 
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -127,8 +196,14 @@ function CustomDropdown({
   };
 
   return (
-    <div className={`custom-dropdown ${className}`.trim()} ref={rootRef}>
+    <div
+      className={`custom-dropdown ${isSmall ? "is-small" : ""} ${
+        fits ? "is-fit" : ""
+      } ${className}`}
+      ref={rootRef}
+    >
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         className={`custom-dropdown-trigger ${open ? "is-open" : ""}`}
@@ -136,6 +211,7 @@ function CustomDropdown({
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-invalid={invalid || undefined}
         aria-controls={listboxId}
         aria-activedescendant={open ? `${listboxId}-option-${activeIndex}` : undefined}
         disabled={isDisabled}
@@ -145,10 +221,19 @@ function CustomDropdown({
       >
         <span className={!selectedOption ? "is-placeholder" : ""}>
           {selectedOption?.label || placeholder}
+          {/* Unseen, so the width doesn't change with the choice */}
+          {fits &&
+            options.map((option) => (
+              <span key={option.value} className="custom-dropdown-size">
+                {option.label}
+              </span>
+            ))}
         </span>
-        <ChevronDown size={16} aria-hidden="true" />
+        <Icon size={16} aria-hidden="true" />
       </button>
       <div
+        ref={menuRef}
+        popover="manual"
         className={`custom-dropdown-menu ${open ? "is-open" : ""}`}
         id={listboxId}
         role="listbox"

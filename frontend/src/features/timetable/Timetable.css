@@ -8,28 +8,122 @@
   pointer-events: none;
 }
 
-.tt-picker {
-  width: 160px;
+/* The buttons beside the title: fully round ends, as tall as "New year" */
+.tt-actions .ui-button,
+.tt-group {
+  height: 36px;
+  border-radius: 18px;
+  corner-shape: round;
+}
+
+.tt-actions .ui-button {
+  position: relative;
+  gap: 6px;
+  padding: 0 16px;
+  font-weight: 500;
+}
+
+.tt-actions .ui-button.is-white {
+  padding-left: 13px;
+}
+
+/* Still 44px tall for a finger */
+.tt-actions .ui-button::after {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+
+/* Term and class share one white box, with a line between them */
+.tt-group {
+  display: flex;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.tt-group .custom-dropdown.is-fit {
+  flex: 0 1 auto;
+}
+
+.tt-group .custom-dropdown + .custom-dropdown {
+  border-left: 1px solid var(--line-strong);
+}
+
+.tt-group .custom-dropdown-trigger {
+  gap: 6px;
+  height: 36px;
+  min-height: 0;
+  padding: 0 12px 0 16px;
+  border-radius: 0;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.tt-group .custom-dropdown-trigger > svg {
+  color: var(--blue);
+  stroke-width: 2.6;
+}
+
+/* Up and down arrows look the same turned over */
+.tt-group .custom-dropdown-trigger.is-open > svg {
+  transform: none;
+}
+
+/* The box cuts off anything outside it, so this ring sits inside */
+.tt-group .custom-dropdown-trigger:focus-visible {
+  border-radius: 18px;
+  corner-shape: round;
+  outline-offset: -3px;
 }
 
 .tt-notice {
   margin-bottom: 20px;
 }
 
-.tt-hint {
-  margin: -8px 0 0 28px;
-  color: var(--soft);
-  font-size: 13px;
-  line-height: 18px;
+@media (hover: hover) and (pointer: fine) {
+  .tt-group .custom-dropdown-trigger:hover:not(:disabled) {
+    background: var(--track);
+  }
 }
 
 @media (max-width: 720px) {
   .tt-card {
     padding: 4px 0 16px;
   }
+}
 
-  .tt-picker {
-    flex: 1 1 130px;
-    width: auto;
+/* Lessons that were just copied come in day by day */
+@keyframes tt-copied {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.tt-card.is-copied .cal-event {
+  animation: tt-copied 280ms var(--ease-out) backwards;
+}
+
+.tt-card.is-copied .cal-col:nth-child(3) .cal-event {
+  animation-delay: 45ms;
+}
+
+.tt-card.is-copied .cal-col:nth-child(4) .cal-event {
+  animation-delay: 90ms;
+}
+
+.tt-card.is-copied .cal-col:nth-child(5) .cal-event {
+  animation-delay: 135ms;
+}
+
+.tt-card.is-copied .cal-col:nth-child(6) .cal-event {
+  animation-delay: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-card.is-copied .cal-event {
+    animation: ui-fade 180ms ease;
   }
 }

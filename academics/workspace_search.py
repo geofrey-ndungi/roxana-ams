@@ -1,10 +1,12 @@
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
-from .models import AcademicYear, Enrollment, SchoolClass
+from .models import Enrollment, SchoolClass
+from .school_year import current_academic_year
 
 
 def match_name_terms(queryset, query):
@@ -34,10 +36,7 @@ class WorkspaceSearchView(APIView):
         if len(query) < 2:
             return Response(results)
 
-        academic_year = (
-            AcademicYear.objects.filter(is_active=True).order_by("-year").first()
-            or AcademicYear.objects.order_by("-year").first()
-        )
+        academic_year = current_academic_year(timezone.localdate())
         enrollments = Enrollment.objects.select_related("school_class")
         if academic_year:
             enrollments = enrollments.filter(academic_year=academic_year)

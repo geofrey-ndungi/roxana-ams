@@ -1,0 +1,741 @@
+/*
+ * The look of the admin site, over Unfold's own.
+ * --color-base-* and --color-primary-* come from UNFOLD["COLORS"] in
+ * settings.py.
+ */
+
+@font-face {
+  font-family: "Open Sans";
+  src: url("open-sans.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+}
+
+:root {
+  --rx-page: #ffffff;
+  --rx-menu: #f5f5f5;
+  --rx-menu-hover: #e6e6e6;
+  --rx-menu-on: #ebebeb;
+  --rx-hover: #f5f5f5;
+  --rx-ink: #242424;
+  --rx-soft: #616161;
+  --rx-line: #e0e0e0;
+  --rx-edge: #8a8a8a;
+  --rx-bar: #0f6cbd;
+  --rx-button: #0f6cbd;
+  --rx-button-hover: #115ea3;
+  --rx-link: #0f6cbd;
+  --rx-now: #ebf3fc;
+  --rx-bad: #b10e1c;
+  --rx-bad-page: #fdf3f4;
+  --rx-bad-line: #eeacb2;
+  --rx-warn: #8a5a00;
+  --rx-warn-page: #fff9ed;
+  --rx-warn-line: #f0d7a1;
+  --rx-bar-height: 48px;
+  --rx-menu-width: 224px;
+}
+
+.dark {
+  --rx-page: #292929;
+  --rx-menu: #1f1f1f;
+  --rx-menu-hover: #333333;
+  --rx-menu-on: #3d3d3d;
+  --rx-hover: #333333;
+  --rx-ink: #ffffff;
+  --rx-soft: #bdbdbd;
+  --rx-line: #424242;
+  --rx-edge: #757575;
+  --rx-bar: #0c3b5e;
+  --rx-link: #62abf5;
+  --rx-now: #14324a;
+  --rx-bad: #f1a7ad;
+  --rx-bad-page: #3f1b1f;
+  --rx-bad-line: #7a2c33;
+  --rx-warn: #f2c661;
+  --rx-warn-page: #3a2e14;
+  --rx-warn-line: #6b5426;
+}
+
+body {
+  background: var(--rx-page);
+  color: var(--rx-ink);
+  font-family: "Segoe UI", "Open Sans", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+#page {
+  min-height: calc(100dvh - var(--rx-bar-height));
+}
+
+#main {
+  background: var(--rx-page);
+}
+
+#main .container {
+  max-width: none;
+}
+
+/* Flat, with no shadow under every box and button */
+#main .shadow-xs {
+  box-shadow: none;
+}
+
+/* Bar across the top */
+
+.rx-bar {
+  position: sticky;
+  z-index: 70;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--rx-bar-height);
+  padding: 0 16px;
+  background: var(--rx-bar);
+  color: #ffffff;
+}
+
+.rx-bar button {
+  cursor: pointer;
+}
+
+.rx-bar-menu {
+  display: none;
+  width: 36px;
+  height: 36px;
+  margin-left: -8px;
+  border-radius: 4px;
+}
+
+.rx-bar-name {
+  flex: 1 1 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rx-bar-search {
+  display: flex;
+  flex: 0 1 460px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #616161;
+  text-align: left;
+}
+
+.rx-bar-search span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rx-bar-user {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+
+.rx-bar-user > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border-radius: 4px;
+}
+
+.rx-bar-user > button > div {
+  background-color: #ffffff;
+  color: #0f548c;
+  font-size: 12px;
+}
+
+.rx-bar-user nav {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  padding: 4px 0;
+  border: 1px solid var(--rx-line);
+  border-radius: 4px;
+  background: var(--rx-page);
+  box-shadow: 0 8px 16px rgb(0 0 0 / 14%);
+  color: var(--rx-ink);
+}
+
+.rx-bar :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.rx-bar nav :focus-visible {
+  outline-color: var(--rx-link);
+  outline-offset: -2px;
+}
+
+/* Main menu */
+
+div:has(> div > #nav-sidebar),
+#nav-sidebar {
+  width: var(--rx-menu-width) !important;
+}
+
+#nav-sidebar {
+  top: var(--rx-bar-height);
+  border: 0;
+  background: var(--rx-menu);
+}
+
+/* The handle that made the menu wider */
+#nav-sidebar > .resize {
+  display: none;
+}
+
+#nav-sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 0;
+}
+
+#nav-sidebar-apps ol {
+  gap: 2px;
+  padding: 0 8px;
+}
+
+#nav-sidebar-apps hr {
+  margin: 8px 20px;
+  border-color: var(--rx-line);
+}
+
+#nav-sidebar-apps li a {
+  position: relative;
+  height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  color: var(--rx-ink);
+  font-weight: 400;
+}
+
+#nav-sidebar-apps li a .material-symbols-outlined {
+  width: 20px;
+  margin-right: 12px;
+  font-size: 20px;
+}
+
+#nav-sidebar-apps li a.active {
+  background: var(--rx-menu-on);
+  font-weight: 600;
+}
+
+#nav-sidebar-apps li a.active::before {
+  position: absolute;
+  top: 11px;
+  left: 0;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--rx-link);
+  content: "";
+}
+
+#nav-sidebar-apps li a.active .material-symbols-outlined {
+  color: var(--rx-link);
+}
+
+/* Title of a page */
+
+#main > div:has(> div > #header-inner) {
+  margin-bottom: 0;
+  border: 0;
+  background: none;
+}
+
+#main div:has(> #header-inner) {
+  height: auto;
+  padding: 20px 0 16px;
+}
+
+#main > div:has(> div > #header-inner),
+#main > div:has(> #content),
+#main > div:has(> div > ul) {
+  padding-inline: 32px;
+}
+
+#header-inner > div {
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.rx-title {
+  min-width: 0;
+}
+
+.rx-title h1 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 36px;
+  overflow-wrap: anywhere;
+}
+
+.rx-title p {
+  margin-top: 2px;
+  color: var(--rx-soft);
+}
+
+.rx-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--rx-link);
+}
+
+.rx-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--rx-edge);
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rx-button.is-main {
+  border-color: transparent;
+  background: var(--rx-button);
+  color: #ffffff;
+}
+
+/* Lists */
+
+#main #changelist .result-list-wrapper > .grow > div:first-child {
+  margin-bottom: 12px;
+  padding: 0;
+  border: 0;
+}
+
+#main #changelist-form div:has(> #result_list) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+#result_list thead th {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--rx-line);
+  font-size: 13px;
+}
+
+#result_list tbody {
+  background: none;
+}
+
+#result_list tbody td,
+#result_list tbody th {
+  border-top: 0;
+  border-bottom: 1px solid var(--rx-line);
+}
+
+/* The name is the link to the record */
+#result_list tbody th a {
+  color: var(--rx-link);
+  font-weight: 600;
+}
+
+#result_list tbody th p {
+  color: var(--rx-soft);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+/* Photos: a circle, whatever the shape of the picture */
+#result_list tbody th span:has(> img) {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+}
+
+#result_list tbody th img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+}
+
+/* A plain tick or cross. "Not staff" is no error. */
+#result_list tbody td [class*="rounded-full"]:has(> .material-symbols-outlined) {
+  background: none;
+  color: var(--rx-soft);
+}
+
+#result_list tbody td [class*="rounded-full"][class*="bg-green"]:has(> .material-symbols-outlined) {
+  color: var(--rx-link);
+}
+
+/* The button stays white when a filter is on, with a blue edge */
+#main .filter-open-button {
+  height: 40px;
+  border-color: var(--rx-edge);
+  background: none;
+  color: var(--rx-ink);
+  font-weight: 600;
+}
+
+#main .filter-open-button.bg-primary-600 {
+  border-color: var(--rx-link);
+  color: var(--rx-link);
+}
+
+/* On a wide screen the filters stand beside the list, under the top bar */
+@media (min-width: 96rem) {
+  #changelist-filter > div:last-child {
+    top: calc(var(--rx-bar-height) + 16px);
+  }
+}
+
+/* The bar at the foot, with the page numbers or the save buttons */
+#main > div:has(> #content) ~ .px-4,
+#submit-row > div {
+  padding-inline: 32px;
+  background: var(--rx-page);
+  backdrop-filter: none;
+}
+
+#main [class*="scrollable-top"]::after {
+  display: none;
+}
+
+/* Search results: no code icon in front of every name */
+#command-results-list a > .h-8 {
+  display: none;
+}
+
+/* Forms */
+
+#main input:not([type="checkbox"], [type="radio"], [type="submit"], [type="file"]),
+#main select,
+#main textarea {
+  font-weight: 400;
+}
+
+#content :is(input, select, textarea).border:not(
+    [type="checkbox"],
+    [type="radio"],
+    [aria-invalid="true"],
+    .errors *
+  ) {
+  border-color: var(--color-base-300);
+  border-bottom-color: var(--rx-soft);
+}
+
+.dark #content :is(input, select, textarea).border:not(
+    [type="checkbox"],
+    [type="radio"],
+    [aria-invalid="true"],
+    .errors *
+  ) {
+  border-color: var(--rx-line);
+  border-bottom-color: #adadad;
+}
+
+#content :is(input, select, textarea).border {
+  color: var(--rx-ink);
+}
+
+#content fieldset h2.bg-base-100 {
+  height: auto;
+  margin: 16px 0 8px;
+  background: none;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+#content input[type="checkbox"].rounded-full:checked {
+  background: var(--rx-button);
+}
+
+#submit-row a.bg-red-600 {
+  border-color: var(--rx-bad-line);
+  background: none;
+  color: var(--rx-bad);
+}
+
+#content fieldset > .form-rows {
+  border-width: 1px 0;
+  border-radius: 0;
+}
+
+/* The two lists for groups and permissions, narrow enough not to push the
+   page sideways */
+#content fieldset,
+#content .field-row .grow,
+.related-widget-wrapper > *,
+.selector,
+.selector-available,
+.selector-chosen {
+  min-width: 0;
+}
+
+/* Front page */
+
+.rx {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 0 32px;
+}
+
+.rx a {
+  color: var(--rx-link);
+}
+
+.rx-commands {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -12px;
+  border-bottom: 1px solid var(--rx-line);
+}
+
+.rx-commands a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 4px;
+  color: var(--rx-ink);
+}
+
+.rx-commands .material-symbols-outlined {
+  color: var(--rx-link);
+  font-size: 20px;
+}
+
+.rx-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--rx-warn-line);
+  border-radius: 4px;
+  background: var(--rx-warn-page);
+}
+
+.rx-note.is-bad {
+  border-color: var(--rx-bad-line);
+  background: var(--rx-bad-page);
+}
+
+.rx-note .material-symbols-outlined {
+  color: var(--rx-warn);
+  font-size: 20px;
+}
+
+.rx-note.is-bad .material-symbols-outlined {
+  color: var(--rx-bad);
+}
+
+.rx-note strong {
+  font-weight: 600;
+}
+
+.rx-note ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+.rx-bad {
+  color: var(--rx-bad);
+  font-weight: 600;
+}
+
+.rx-scroll {
+  overflow-x: auto;
+}
+
+.rx table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.rx-day {
+  min-width: max-content;
+}
+
+.rx th,
+.rx td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rx-line);
+  text-align: left;
+}
+
+.rx thead th {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rx tbody th {
+  font-weight: 600;
+}
+
+.rx-day tbody a,
+.rx tbody th a {
+  color: inherit;
+}
+
+.rx small {
+  display: block;
+  color: var(--rx-soft);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.rx thead .is-now {
+  box-shadow: inset 0 -3px 0 var(--rx-link);
+  color: var(--rx-link);
+}
+
+.rx tbody .is-now {
+  background: var(--rx-now);
+}
+
+.rx-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  padding-top: 12px;
+}
+
+.rx-columns section {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+
+.rx-columns h2 {
+  margin: 0 0 4px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.rx-columns th:last-child,
+.rx-columns td:last-child {
+  white-space: nowrap;
+}
+
+#main a:focus-visible,
+#main button:focus-visible,
+#main .rx-scroll:focus-visible,
+#nav-sidebar a:focus-visible {
+  outline: 2px solid var(--rx-ink);
+  outline-offset: 1px;
+}
+
+/* Sign in */
+
+.login #page {
+  min-height: 100dvh;
+  background: var(--rx-menu);
+}
+
+.login #page > div > div:first-child {
+  max-width: 440px;
+  padding: 40px 44px;
+  background: var(--rx-page);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
+}
+
+.login h1 .text-xl {
+  color: var(--rx-ink);
+  font-size: 24px;
+  line-height: 32px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rx-bar-menu:hover,
+  .rx-bar-user > button:hover {
+    background: rgb(255 255 255 / 14%);
+  }
+
+  #nav-sidebar-apps li a:hover {
+    background: var(--rx-menu-hover);
+    color: var(--rx-ink);
+  }
+
+  #submit-row a.bg-red-600:hover {
+    background: var(--rx-bad-page);
+  }
+
+  .rx-button.is-main:hover {
+    background: var(--rx-button-hover);
+  }
+
+  .rx-commands a:hover,
+  .rx tbody tr:hover > *,
+  #result_list tbody tr:hover > * {
+    background: var(--rx-hover);
+  }
+
+  .rx tbody a:hover,
+  .rx-note a:hover,
+  .rx-crumb:hover,
+  #result_list tbody th a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* As wide as Unfold needs before it keeps the menu open */
+@media (max-width: 1280px) {
+  .rx-bar-menu {
+    display: grid;
+    place-items: center;
+  }
+
+  #nav-sidebar {
+    box-shadow: 8px 0 16px rgb(0 0 0 / 14%);
+  }
+}
+
+@media (max-width: 700px) {
+  #main > div:has(> div > #header-inner),
+  #main > div:has(> #content),
+  #main > div:has(> div > ul),
+  #main > div:has(> #content) ~ .px-4,
+  #submit-row > div {
+    padding-inline: 16px;
+  }
+
+  .rx-bar-user,
+  .rx-bar-search {
+    flex: none;
+  }
+
+  .rx-bar-search span:last-child,
+  .rx-bar-user-name {
+    display: none;
+  }
+
+  .rx-bar-user > button {
+    padding-left: 4px;
+  }
+}

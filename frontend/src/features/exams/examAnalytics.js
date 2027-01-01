@@ -9,6 +9,14 @@ export const mark = (value) => String(Math.round(value * 10) / 10);
 export const examName = (title, termLabel) =>
   !termLabel || title.includes(termLabel) ? title : `${title}, ${termLabel}`;
 
+// "Term 3 2026 Final" or "Final Term 3" in "Term 3 2026" -> "Final"
+export const withoutTerm = (title, termLabel) =>
+  title
+    .replace(termLabel, "")
+    .replace(new RegExp(`\\b${termLabel.replace(/\s*\d{4}$/, "")}\\b`), "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,-]+|[\s,-]+$/g, "") || title;
+
 export const LEVEL_NAMES = {
   EE: "Exceeding",
   ME: "Meeting",

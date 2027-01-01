@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Printer } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import TimetableCalendar from "./TimetableCalendar";
@@ -104,9 +105,10 @@ function MyTimetable() {
             </span>
             <button
               type="button"
-              className="ui-button"
+              className="ui-button is-white"
               onClick={() => setPrinting(true)}
             >
+              <Printer size={20} strokeWidth={1.8} aria-hidden="true" />
               Print
             </button>
           </div>

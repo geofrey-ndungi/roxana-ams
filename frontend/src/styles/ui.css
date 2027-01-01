@@ -21,6 +21,60 @@
   margin-inline: auto;
 }
 
+/* A page of panes with lines between them instead of cards. It fills the window
+   between the top bar and the footer, and each pane scrolls inside. */
+
+.app-main:has(> .ui-panes) {
+  height: 100dvh;
+}
+
+.app-main:has(> .ui-panes) > .workspace-bar {
+  min-height: 68px;
+  padding: 11px 22px 11px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-main:has(> .ui-panes) > .app-footer {
+  border-top: 1px solid var(--line);
+}
+
+.ui-panes {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.ui-panes.is-loaded {
+  animation: ui-fade 180ms ease;
+}
+
+/* Below the bar with the menu button */
+@media (max-width: 1023px) {
+  .app-main:has(> .ui-panes) {
+    flex: none;
+    height: calc(100dvh - 56px);
+  }
+}
+
+/* Too narrow for panes, so the whole page scrolls */
+@media (max-width: 900px) {
+  .app-main:has(> .ui-panes) {
+    flex: 1;
+    height: auto;
+  }
+
+  .app-main:has(> .ui-panes) > .workspace-bar {
+    min-height: 0;
+    padding: 12px;
+  }
+}
+
 .ui-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -54,6 +108,32 @@
   letter-spacing: -0.02em;
   line-height: 44px;
   overflow-wrap: anywhere;
+}
+
+/* Pages about one teacher or class: smaller titles, so the facts stand out */
+.ui-page.is-compact .ui-title {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.ui-page.is-compact .ui-sub {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.ui-page.is-compact .ui-heading {
+  font-size: 17px;
+  line-height: 22px;
+}
+
+/* "‹ Teachers", back to the list */
+.ui-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-left: -6px;
 }
 
 /* The small line above a title */
@@ -91,6 +171,7 @@
   height: 44px;
   padding: 0 12px;
   border-radius: var(--radius-field);
+  corner-shape: squircle;
 }
 
 .ui-toolbar .ui-segments {
@@ -125,6 +206,7 @@
   min-width: 0;
   padding: 22px 24px;
   border-radius: var(--radius-card);
+  corner-shape: squircle;
   background: var(--card);
 }
 
@@ -166,7 +248,7 @@
   color: var(--soft);
 }
 
-/* Buttons */
+/* Buttons: fully round ends, whatever their height */
 
 .ui-button {
   display: inline-flex;
@@ -177,7 +259,7 @@
   height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 100px;
   background: var(--fill);
   color: var(--ink);
   font: inherit;
@@ -198,11 +280,6 @@
 }
 
 .ui-button.is-primary {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.ui-button.is-blue {
   background: var(--blue-fill);
   color: #ffffff;
 }
@@ -211,10 +288,45 @@
   color: var(--danger);
 }
 
+/* White, with a blue icon in front */
+.ui-button.is-white {
+  padding: 0 20px 0 16px;
+  background: var(--card);
+}
+
+.ui-button.is-white svg {
+  color: var(--blue);
+}
+
+/* Makes something new: a plus in front, and a little smaller */
+.ui-button.is-new,
+.ui-button.is-beside-new {
+  position: relative;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  font-weight: 500;
+}
+
+.ui-button.is-new {
+  padding-left: 12px;
+}
+
+/* Still 44px tall for a finger */
+.ui-button.is-new::after,
+.ui-button.is-beside-new::after {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+
+.ui-button.is-new:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
 .ui-button.is-small {
   height: 36px;
   padding: 0 16px;
-  border-radius: 18px;
   font-size: 14px;
 }
 
@@ -265,7 +377,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-ink);
+  color: var(--blue);
   font: inherit;
   font-weight: 500;
   text-align: left;
@@ -294,6 +406,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-field);
+  corner-shape: squircle;
   background: var(--fill);
   color: var(--ink);
   font: inherit;
@@ -310,21 +423,10 @@
   box-shadow: inset 0 0 0 2px var(--danger);
 }
 
-select.ui-field {
-  width: auto;
-  max-width: 100%;
-  padding-right: 34px;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2388888e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
-  background-position: right 12px center;
-  background-repeat: no-repeat;
-  font-weight: 500;
-  cursor: pointer;
-}
-
 .ui-field.is-small {
   height: 36px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
 }
 
 .ui-label {
@@ -343,7 +445,8 @@ select.ui-field {
   width: 220px;
   height: 36px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
   background: var(--fill);
   color: var(--soft);
   cursor: text;
@@ -384,7 +487,7 @@ select.ui-field {
   flex: none;
   width: 18px;
   height: 18px;
-  accent-color: var(--accent);
+  accent-color: var(--blue-fill);
 }
 
 /* Segmented control: the raised thumb slides to the chosen option */
@@ -395,7 +498,8 @@ select.ui-field {
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
   padding: 2px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
   background: var(--fill);
 }
 
@@ -403,7 +507,8 @@ select.ui-field {
   position: absolute;
   inset: 2px auto 2px 2px;
   width: calc((100% - 4px) / var(--count));
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
+  corner-shape: squircle;
   background: var(--thumb);
   box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
   content: "";
@@ -425,7 +530,8 @@ select.ui-field {
   height: 32px;
   padding: 0 16px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
+  corner-shape: squircle;
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -656,6 +762,7 @@ a.ui-card {
 .ui-message {
   padding: 56px 24px 64px;
   border-radius: var(--radius-card);
+  corner-shape: squircle;
   background: var(--card);
   color: var(--soft);
   text-align: center;
@@ -694,7 +801,8 @@ a.ui-card {
   gap: 10px;
   margin-bottom: 20px;
   padding: 14px 18px;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--corner));
+  corner-shape: squircle;
   background: var(--card);
   font-weight: 500;
   animation: ui-enter 260ms var(--ease-out);
@@ -722,7 +830,8 @@ a.ui-card {
 
 .ui-bone {
   display: block;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
+  corner-shape: squircle;
   background: var(--track);
   animation: ui-pulse 1.4s ease-in-out infinite alternate;
 }
@@ -735,6 +844,7 @@ a.ui-card {
 .ui-bone.is-card {
   height: var(--height, 240px);
   border-radius: var(--radius-card);
+  corner-shape: squircle;
   background: var(--card);
 }
 
@@ -760,7 +870,8 @@ a.ui-card {
 
 .ui-menu {
   padding: 6px;
-  border-radius: 13px;
+  border-radius: calc(13px * var(--corner));
+  corner-shape: squircle;
   background: var(--menu);
   box-shadow: var(--shadow);
   color: var(--ink);
@@ -782,6 +893,11 @@ a.ui-card {
   white-space: nowrap;
 }
 
+/* The fade between the light and dark themes */
+::view-transition-group(root) {
+  animation-duration: 150ms;
+}
+
 /* Focus and hover */
 
 .app-main :focus-visible {
@@ -799,12 +915,16 @@ a.ui-card {
     background: var(--fill-hover);
   }
 
-  .ui-button.is-primary:hover:not(:disabled) {
-    background: var(--accent-hover);
+  .ui-button.is-white:hover:not(:disabled) {
+    background: var(--track);
   }
 
-  .ui-button.is-blue:hover:not(:disabled) {
+  .ui-button.is-primary:hover:not(:disabled) {
     background: var(--blue-fill-hover);
+  }
+
+  .ui-button.is-new:hover:not(:disabled) {
+    background: #0071e3;
   }
 
   .ui-icon-button:hover:not(:disabled) {
@@ -869,6 +989,7 @@ a.ui-card {
   }
 
   .ui-button:active:not(:disabled),
+  .ui-button.is-new:active:not(:disabled),
   .ui-icon-button:active:not(:disabled) {
     transform: none;
   }

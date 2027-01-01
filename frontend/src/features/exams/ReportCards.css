@@ -9,6 +9,7 @@
   min-height: 240px;
   border: 0;
   border-radius: var(--radius-field);
+  corner-shape: squircle;
   background: var(--track);
 }
 

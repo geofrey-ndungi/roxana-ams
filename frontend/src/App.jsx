@@ -5,7 +5,11 @@ import { Route, Routes, useNavigate } from "react-router-dom";
 import ProtectedRoute from "./layout/ProtectedRoute";
 import Attendance from "./features/attendance/Attendance";
 import StudentProfile from "./features/students/StudentProfile";
+import MyProfile from "./features/students/MyProfile";
+import Settings from "./features/settings/Settings";
 import AppLayout from "./layout/AppLayout";
+import IdleWarning from "./layout/IdleWarning";
+import NotFound from "./layout/NotFound";
 import RoleHome from "./layout/RoleHome";
 import Dashboard from "./features/dashboard/Dashboard";
 import MyAttendance from "./features/attendance/MyAttendance";
@@ -15,10 +19,17 @@ import ReportCards from "./features/exams/ReportCards";
 import ExamAnalytics from "./features/exams/ExamAnalytics";
 import NavigationProgress from "./layout/NavigationProgress";
 import Students from "./features/students/Students";
+import AddStudent from "./features/students/AddStudent";
+import EnrollBoard from "./features/students/EnrollBoard";
+import EnrollStudents from "./features/students/EnrollStudents";
 import Teachers from "./features/teachers/Teachers";
 import TeacherProfile from "./features/teachers/TeacherProfile";
+import AcademicYears from "./features/years/AcademicYears";
+import Announcements from "./features/announcements/Announcements";
 import Classes from "./features/classes/Classes";
 import ClassProfile from "./features/classes/ClassProfile";
+import { endSession, watchIdle } from "./utils/session";
+import { startScrollBounce } from "./utils/scrollBounce";
 
 
 
@@ -26,22 +37,31 @@ function App() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const handleSessionExpired = () => {
-      // Navigate to login, passing a flag along so Login knows to
-      // show the "session timed out" message.
-      navigate("/login", { state: { sessionExpired: true } });
+    const handleSessionExpired = (event) => {
+      // Navigate to login, passing flags along so Login knows which
+      // message to show. None when they pressed Log out in another tab.
+      navigate("/login", {
+        replace: true,
+        state: {
+          sessionExpired: !event.detail?.loggedOut,
+          reason: event.detail?.reason,
+        },
+      });
     };
 
     window.addEventListener("session-expired", handleSessionExpired);
+    const stopWatching = watchIdle();
 
     return () => {
+      stopWatching();
       window.removeEventListener("session-expired", handleSessionExpired);
     };
   }, [navigate]);
 
+  useEffect(() => startScrollBounce(), []);
+
   const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
+    endSession();
     navigate("/login"); // when session expired, navigate to /login
   };
 
@@ -56,20 +76,27 @@ function App() {
           element={
             <ProtectedRoute>
               <AppLayout onLogout={handleLogout} />
+              <IdleWarning onLogout={handleLogout} />
             </ProtectedRoute>
           }
         >
           <Route path="/" element={<RoleHome />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students" element={<Students />} />
+          <Route path="/new-student" element={<AddStudent />} />
+          <Route path="/students/enroll" element={<EnrollBoard />} />
+          <Route path="/students/enroll/list" element={<EnrollStudents />} />
           <Route path="/students/:studentId" element={<StudentProfile />} />
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/teachers/:teacherId" element={<TeacherProfile />} />
           <Route path="/classes" element={<Classes />} />
           <Route path="classes/:id" element={<ClassProfile />} />
+          <Route path="/academic-years" element={<AcademicYears />} />
+          <Route path="/announcements/:announcementId?" element={<Announcements />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/attendance" element={<Attendance />} />
-          <Route path="/profile" element={<StudentProfile />} />
+          <Route path="/profile" element={<MyProfile />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/my-attendance" element={<MyAttendance />} />
           <Route path="/timetable" element={<TimetableHome />} />
           <Route path="/examinations/results" element={<Examinations />} />
@@ -84,6 +111,8 @@ function App() {
           <Route path="/examinations/report-cards" element={<ReportCards />} />
           <Route path="/examinations/analytics" element={<ExamAnalytics />} />
         </Route>
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );

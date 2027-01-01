@@ -12,6 +12,7 @@ import {
   mark as formatMark,
   summarise,
   withoutSharedStart,
+  withoutTerm,
 } from "./examAnalytics";
 import LevelLineChart from "./LevelLineChart";
 import "./ExamAnalytics.css";
@@ -27,13 +28,6 @@ const LEVEL_TONES = {
 const toNumber = (value) => (isMissing(value) ? null : Number(value));
 
 const yearOf = (termLabel) => termLabel.match(/\d{4}/)?.[0];
-
-// "Term 3 2026 Final" in "Term 3 2026" -> "Final"
-const withoutTerm = (title, termLabel) =>
-  title
-    .replace(termLabel, "")
-    .replace(/\s+/g, " ")
-    .replace(/^[\s,-]+|[\s,-]+$/g, "") || title;
 
 function Summary({ marks, levels }) {
   return (

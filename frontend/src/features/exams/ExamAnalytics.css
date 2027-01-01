@@ -9,20 +9,6 @@
   width: 370px;
 }
 
-.xa-main {
-  flex: 3 1 520px;
-  min-width: 0;
-}
-
-.xa-side {
-  flex: 2 1 380px;
-  min-width: 0;
-}
-
-.xa-lower {
-  align-items: flex-start;
-}
-
 .xa-strong {
   font-weight: 600;
 }
@@ -35,47 +21,384 @@
   color: var(--danger);
 }
 
-/* Top students */
+/* The class: one page from edge to edge, split by hairlines */
 
-.xa-top ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 20px;
-  margin-top: 12px;
-  list-style: none;
+.ex-page {
+  flex-direction: column;
+  overflow-y: auto;
+  font-size: 14px;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
 }
 
-.xa-top li {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  color: var(--soft);
+.ex-page h1,
+.ex-page h2 {
+  margin: 0;
 }
 
-.xa-top li > div {
-  min-width: 0;
-}
-
-.xa-top .ui-open {
-  color: var(--ink);
-  font-size: 17px;
+.ex-page h2 {
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: -0.006em;
   line-height: 22px;
 }
 
-.xa-top-total {
-  line-height: 40px;
+.ex-title {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  box-sizing: border-box;
+  min-height: 72px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--line);
 }
 
-.xa-top-total b {
-  color: var(--ink);
-  font-size: 34px;
+.ex-title h1 {
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.018em;
+  line-height: 30px;
 }
 
-.xa-top li:first-child .xa-top-total b {
-  color: var(--accent-ink);
+.ex-title > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ex-title .ui-button,
+.ex-picker .custom-dropdown-trigger {
+  font-size: 14px;
+}
+
+.ex-content {
+  animation: ui-fade 180ms ease;
+}
+
+.ex-row,
+.ex-content > section:not(:last-child) {
+  border-bottom: 1px solid var(--line);
+}
+
+.ex-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 18px 28px 8px;
+}
+
+.ex-head .ui-search input {
+  font-size: 14px;
+}
+
+.ex-row {
+  display: flex;
+}
+
+.ex-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.ex-row > .ex-top:not(:first-child) {
+  flex: 0 0 320px;
+  border-left: 1px solid var(--line);
+}
+
+/* The average in each learning area */
+
+.ex-chart .xc-scroll {
+  padding: 0 28px 18px;
+}
+
+.ex-chart .xc-key {
+  font-size: 13px;
+}
+
+.ex-chart .xc-value {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ex-chart .xc-point {
+  top: -5px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+}
+
+.ex-chart .xc-line:not(.is-previous) {
+  stroke-width: 3;
+}
+
+/* Top students */
+
+.ex-top > h2 {
+  padding: 18px 20px 4px;
+}
+
+.ex-top ol {
+  margin: 0;
+  padding: 0 20px 6px;
+  list-style: none;
+}
+
+.ex-top li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+}
+
+.ex-top li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ex-top li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ex-top .ui-open {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ex-top p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ex-top li > b {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.016em;
+}
+
+/* Learning areas, with the students at each level */
+
+.ex-page .ui-table {
+  font-size: 14px;
+}
+
+.ex-page .ui-table tbody > tr > * {
+  height: 46px;
+}
+
+.ex-page .ui-table thead th {
+  border-bottom-color: var(--line);
+  font-size: 12px;
+}
+
+.ex-areas {
+  min-width: 720px;
+  table-layout: fixed;
+}
+
+.ex-areas :is(th, td) {
+  padding: 0 10px;
+  text-align: right;
+}
+
+.ex-areas :is(th, td):first-child {
+  width: 20%;
+  padding-left: 28px;
+  text-align: left;
+}
+
+.ex-areas.has-levels :is(th, td):not(:first-child, :last-child) {
+  width: 8%;
+}
+
+.ex-areas :is(th, td):last-child {
+  padding-right: 28px;
+}
+
+.ex-areas.has-levels :is(th, td):last-child {
+  padding-left: 44px;
+}
+
+.ex-level-names {
+  display: flex;
+  gap: 16px;
+}
+
+.ex-level-names .is-BE {
+  color: var(--danger);
+}
+
+.ex-level-names .is-AE {
+  color: var(--waiting);
+}
+
+.ex-level-names .is-ME {
+  color: var(--blue);
+}
+
+.ex-level-names .is-EE {
+  color: var(--success);
+}
+
+.ex-levels {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.ex-levels span {
+  flex: 1 1 0;
+  min-width: 20px;
+  background: color-mix(in srgb, var(--level) 34%, var(--card));
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+}
+
+.ex-levels .is-BE {
+  --level: var(--red);
+}
+
+.ex-levels .is-AE {
+  --level: var(--orange);
+}
+
+.ex-levels .is-ME {
+  --level: var(--cyan);
+}
+
+.ex-levels .is-EE {
+  --level: var(--green);
+}
+
+.ex-page .xa-up {
+  color: var(--success);
+}
+
+/* The marks reach the edges too */
+
+.ex-page .xa-marks .xa-name {
+  width: 272px;
+  padding-left: 28px;
+}
+
+.ex-page .xa-marks .avatar {
+  --size: 32px;
+  font-size: 12px;
+}
+
+.ex-page .xa-marks:not(.is-wide) tr > :last-child {
+  width: 82px;
+  padding-right: 20px;
+}
+
+.ex-more {
+  height: 46px;
+  margin: 0 28px;
+}
+
+.ex-empty {
+  margin: 0;
+  padding: 16px 28px 22px;
+}
+
+.ex-bones {
+  padding: 20px 28px;
+}
+
+.ex-message {
+  margin: auto;
+}
+
+.ex-page .ex-message h2 {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.ex-message > svg {
+  margin-bottom: 10px;
+  color: var(--chart-soft);
+}
+
+@media (max-width: 1100px) {
+  .ex-row {
+    display: block;
+  }
+
+  .ex-row > .ex-top:not(:first-child) {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .ex-top > h2 {
+    padding-left: 28px;
+  }
+
+  .ex-top ol {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ex-page {
+    overflow: visible;
+  }
+
+  .ex-title,
+  .ex-head {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .ex-chart .xc-scroll {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .ex-top > h2,
+  .ex-areas :is(th, td):first-child,
+  .ex-page .xa-marks .xa-name {
+    padding-left: 16px;
+  }
+
+  .ex-top ol {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .ex-more {
+    margin: 0 16px;
+  }
+
+  .ex-page .xa-marks .xa-name {
+    width: 218px;
+  }
+
+  .ex-page .xa-rank {
+    width: 18px;
+  }
+
+  .ex-empty,
+  .ex-bones {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
 }
 
 /* Every student's marks */
@@ -136,7 +459,7 @@
 }
 
 @media (min-width: 1500px) {
-  .xa-marks:not(.is-wide) .xa-name {
+  .xa-page .xa-marks:not(.is-wide) .xa-name {
     width: 24%;
   }
 }
@@ -188,94 +511,6 @@
   }
 }
 
-.xa-more {
-  margin: 8px 0 12px;
-}
-
-/* Students at each level */
-
-.xa-main > ul {
-  list-style: none;
-}
-
-.xa-level-row {
-  display: grid;
-  grid-template-columns:
-    minmax(84px, 140px) minmax(0, var(--xa-left)) minmax(0, var(--xa-right));
-  align-items: center;
-  min-height: 44px;
-}
-
-.xa-level-name,
-.xa-compare-name {
-  padding-right: 8px;
-  font-weight: 500;
-  line-height: 18px;
-  overflow-wrap: break-word;
-}
-
-.xa-level-side {
-  display: flex;
-}
-
-.xa-level-side:nth-child(2) {
-  justify-content: flex-end;
-}
-
-.xa-level-side > div {
-  display: flex;
-  gap: 2px;
-  height: 26px;
-}
-
-.xa-level-side:nth-child(2) > div {
-  margin-right: 1px;
-}
-
-.xa-level-side:nth-child(3) > div {
-  margin-left: 1px;
-}
-
-/* Dark text in both themes, because the bars stay bright in both. */
-.xa-level-side span {
-  flex: 1 1 0;
-  min-width: 18px;
-  background: var(--dot);
-  color: #1d1d1f;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 26px;
-  text-align: center;
-}
-
-.xa-level-side:nth-child(2) span:first-child {
-  border-radius: 7px 0 0 7px;
-}
-
-.xa-level-side:nth-child(3) span:last-child {
-  border-radius: 0 7px 7px 0;
-}
-
-.xa-BE {
-  --dot: var(--red);
-}
-
-.xa-AE {
-  --dot: var(--orange);
-}
-
-.xa-ME {
-  --dot: var(--cyan);
-}
-
-.xa-EE {
-  --dot: var(--green);
-}
-
-.xa-areas tbody :is(th, td) {
-  height: 44px;
-}
-
 /* A student's page */
 
 .xa-report {
@@ -286,129 +521,24 @@
   outline: 0;
 }
 
-.xa-sentence {
-  max-width: 640px;
-}
-
-.xa-sentence strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.xa-key-student {
-  width: 14px;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--accent-ink);
-}
-
-.xa-key-class {
-  width: 3px;
-  height: 18px;
-  border-radius: 2px;
-  background: var(--ink);
-}
-
-.xa-compare li {
-  display: grid;
-  grid-template-columns: minmax(84px, 140px) minmax(0, 1fr) 60px 88px;
-  align-items: center;
-  column-gap: 12px;
-  min-height: 44px;
-}
-
-.xa-compare-bar {
-  position: relative;
-  height: 26px;
-}
-
-.xa-compare-bar::before,
-.xa-compare-bar i {
-  position: absolute;
-  top: 8px;
-  left: 0;
-  width: 100%;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--track);
-  content: "";
-}
-
-.xa-compare-bar i {
-  background: var(--accent-ink);
-}
-
-.xa-compare-bar b {
-  position: absolute;
-  top: 2px;
-  width: 3px;
-  height: 22px;
-  border-radius: 2px;
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--card);
-}
-
-.xa-compare strong {
-  font-weight: 600;
-  text-align: right;
-}
-
-.xa-compare-gap {
-  color: var(--soft);
-  font-size: 14px;
-}
-
-.xa-compare-gap.xa-down {
-  color: var(--danger);
-}
-
-@media screen and (prefers-reduced-motion: no-preference) {
-  .xa-compare-bar i {
-    transform-origin: left;
-    animation: xa-fill 600ms var(--ease-out) backwards;
-    animation-delay: calc(80ms + var(--i) * 35ms);
-  }
-}
-
-@keyframes xa-fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-.xa-year {
-  min-width: var(--xa-min, 0);
-}
-
-.xa-year :is(th, td) {
-  height: 48px;
-}
-
-.xa-year :is(th, td):not(:first-child) {
-  padding: 0 6px;
-  text-align: center;
-}
-
-.xa-bone {
-  width: 32px;
-  height: 12px;
-  margin: 0 auto;
-}
-
-.xa-year th .xa-bone {
-  width: 140px;
-  margin: 0;
-}
-
 @media (max-width: 720px) {
-  .xa-page .ui-header .ui-actions,
-  .xa-page .xa-picker {
+  .ex-title > div {
+    flex-wrap: nowrap;
     width: 100%;
   }
 
-  .xa-main,
-  .xa-side {
-    flex-basis: 100%;
+  .ex-title .ui-soft {
+    display: none;
+  }
+
+  .ex-picker.is-fit {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .xa-page .ui-header .ui-actions,
+  .xa-page .xa-picker {
+    width: 100%;
   }
 
   .xa-marks .xa-name {
@@ -423,11 +553,6 @@
     width: 30px;
     height: 30px;
     font-size: 11px;
-  }
-
-  .xa-compare li {
-    grid-template-columns: 92px minmax(0, 1fr) 40px 76px;
-    column-gap: 8px;
   }
 }
 
@@ -451,12 +576,14 @@
     --track: #ececf0;
     --accent-ink: #9e5221;
     --danger: #b3202c;
+    --success: #17703f;
     --chart-soft: #a6a6b0;
     --chart-class: #6e6e76;
   }
 
   .app-shell:has(.xa-page) {
     display: block;
+    min-height: 0;
     background: #ffffff;
   }
 
@@ -526,12 +653,36 @@
     font-size: 10px;
   }
 
-  .xa-page .xa-top ol {
-    grid-template-columns: repeat(3, 1fr);
+  .ex-page {
+    display: block;
+    overflow: visible;
   }
 
-  .xa-compare li,
-  .xa-level-row {
+  .ex-row {
+    display: flex;
+  }
+
+  .ex-title,
+  .ex-head,
+  .ex-chart .xc-scroll {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .ex-areas :is(th, td):first-child,
+  .ex-page .xa-marks .xa-name {
+    padding-left: 0;
+  }
+
+  .ex-picker .custom-dropdown-trigger {
+    background: none;
+  }
+
+  .ex-picker svg {
+    display: none;
+  }
+
+  .xr-compare li {
     min-height: 38px;
   }
 
@@ -540,8 +691,8 @@
     break-after: avoid;
   }
 
-  .xa-top,
-  .xa-lower > *,
+  .ex-row,
+  .ex-page > * > section:nth-child(2),
   .xa-page tr {
     break-inside: avoid;
   }

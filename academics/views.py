@@ -1,14 +1,26 @@
 from rest_framework import viewsets
-from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Attendance, Period, Lesson
+from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leaver, Attendance, Period, Lesson
 from .serializers import (AcademicYearSerializer,
                           TermSerializer, 
                           EnrollmentSerializer, 
                           SubjectSerializer, 
                           SchoolClassSerializer,
                           AttendanceSerializer,
-                          PeriodSerializer, LessonSerializer)
+                          PeriodSerializer, LessonSerializer,
+                          NewStudentSerializer,
+                          EditStudentSerializer,
+                          EditTeacherSerializer)
+from .examination_views import student_exam_results
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
-from django.db.models import Count, F, Prefetch
+from .school_year import (
+    SchoolYearSerializer,
+    current_academic_year,
+    current_term,
+    delete_year,
+    describe_year,
+)
+from .timetable_copy import CopyError, copy_lessons, list_sources
+from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.utils import timezone
@@ -16,7 +28,8 @@ from django.shortcuts import get_object_or_404
 import datetime
 from django.db import IntegrityError, transaction
 from rest_framework.decorators import action
-from accounts.models import User
+from accounts.logins import make_password, make_username
+from accounts.models import Guardian, User
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError
@@ -25,35 +38,60 @@ from django.core.exceptions import ValidationError
 
 
 class AcademicYearViewSet(viewsets.ModelViewSet):
-    queryset = AcademicYear.objects.all()  # Usig all AcademicYear rows
+    """Adding, changing and deleting are for the Academic years page."""
+
+    queryset = AcademicYear.objects.all()
     serializer_class = AcademicYearSerializer
     permission_classes = [IsAdminOrReadOnly]
+    http_method_names = ["get", "post", "put", "delete", "head", "options"]
+
+    @action(detail=False)
+    def overview(self, request):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can see this page."}, status=403
+            )
+        return Response(
+            {
+                "today": timezone.localdate(),
+                "years": [describe_year(year) for year in self.get_queryset()],
+            }
+        )
+
+    def _save(self, request, year=None):
+        serializer = SchoolYearSerializer(year, data=request.data)
+        if not serializer.is_valid():
+            problems = serializer.errors.get("non_field_errors")
+            return Response(
+                {"detail": problems[0] if problems else "Check the year and its dates"},
+                status=400,
+            )
+        try:
+            saved = serializer.save()
+        except IntegrityError:  # someone else added the same year just now
+            return Response({"detail": "That year is already here"}, status=400)
+        return Response(describe_year(saved), status=200 if year else 201)
+
+    def create(self, request, *args, **kwargs):
+        return self._save(request)
+
+    def update(self, request, *args, **kwargs):
+        return self._save(request, self.get_object())
+
+    def destroy(self, request, *args, **kwargs):
+        if not delete_year(self.get_object().pk):
+            return Response(
+                {"detail": "This year has students, lessons or exams in it"}, status=400
+            )
+        return Response(status=204)
 
 
+class TermViewSet(viewsets.ReadOnlyModelViewSet):
+    """Only to read: the terms are saved together with their year."""
 
-class TermViewSet(viewsets.ModelViewSet):
-    queryset  = Term.objects.all()   # Using all Term rows(objects created)
+    queryset = Term.objects.all()
     serializer_class = TermSerializer
     permission_classes = [IsAdminOrReadOnly]
-
-
-def current_academic_year(today):
-    """The year that today falls inside, else the active one, else the newest."""
-    return (
-        AcademicYear.objects.filter(start_date__lte=today, end_date__gte=today).first()
-        or AcademicYear.objects.filter(is_active=True).first()
-        or AcademicYear.objects.first()
-    )
-
-
-def current_term(today):
-    """The term that today falls inside, else the active one, else the newest."""
-    terms = Term.objects.select_related("academic_year")
-    return (
-        terms.filter(start_date__lte=today, end_date__gte=today).first()
-        or terms.filter(is_active=True).first()
-        or terms.order_by("-academic_year__year", "-start_date").first()
-    )
 
 
 def present_rate(counts):
@@ -334,8 +372,195 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
 
         return queryset
 
+    @action(detail=False, methods=["post"], url_path="bulk")
+    def bulk(self, request):
+        """
+        Puts several students in one class for one year.
+        Only for students who have no class that year yet: moving a student
+        would take their attendance and marks along to the other class.
+        """
+        students = request.data.get("students")
+        # type() and not isinstance(), because True also counts as an int
+        if (
+            not isinstance(students, list)
+            or not students
+            or any(type(pk) is not int for pk in students)
+        ):
+            return Response({"detail": "Choose at least one student."}, status=400)
 
-    
+        try:
+            school_class = SchoolClass.objects.get(pk=request.data.get("school_class"))
+        except (SchoolClass.DoesNotExist, TypeError, ValueError):
+            return Response({"detail": "Choose a class."}, status=400)
+        try:
+            year = AcademicYear.objects.get(pk=request.data.get("academic_year"))
+        except (AcademicYear.DoesNotExist, TypeError, ValueError):
+            return Response({"detail": "Choose a year."}, status=400)
+
+        student_ids = set(students)
+        found = User.objects.filter(pk__in=student_ids, role="STUDENT", is_active=True)
+        if found.count() != len(student_ids):
+            return Response(
+                {"detail": "Some of these students no longer exist."}, status=400
+            )
+
+        taken = Enrollment.objects.filter(
+            student__in=student_ids, academic_year=year
+        ).select_related("student", "school_class")
+        if taken:
+            first = taken[0]
+            name = first.student.get_full_name() or first.student.username
+            if len(taken) == 1:
+                reason = f"{name} is already in {first.school_class.name}"
+            else:
+                reason = f"{name} and {len(taken) - 1} more already have a class"
+            return Response(
+                {"detail": f"Nobody was enrolled. {reason} for {year.year}."},
+                status=400,
+            )
+
+        # All or nothing: if one fails, none of them is saved
+        try:
+            with transaction.atomic():
+                Enrollment.objects.bulk_create(
+                    Enrollment(
+                        student_id=pk, school_class=school_class, academic_year=year
+                    )
+                    for pk in sorted(student_ids)
+                )
+        except IntegrityError:
+            return Response(
+                {"detail": "Nobody was enrolled, because the list just changed. Try again."},
+                status=400,
+            )
+
+        return Response({"enrolled": len(student_ids)}, status=201)
+
+    @action(detail=False, methods=["get"], url_path="leavers")
+    def leavers(self, request):
+        """Who left before which year. Someone who got a class after all isn't one."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can see who is leaving."}, status=403
+            )
+        came_back = Enrollment.objects.filter(
+            student=OuterRef("student"), academic_year=OuterRef("academic_year")
+        )
+        return Response(
+            Leaver.objects.filter(~Exists(came_back)).values("student", "academic_year")
+        )
+
+    @action(detail=False, methods=["post"], url_path="arrange")
+    def arrange(self, request):
+        """
+        Saves the board on the "Enroll students" page, for one year. Each move is
+        {"student": 1, "from": null, "to": 5}, where a place is the id of a class,
+        "leaving", or null for no class yet. "from" is where the administrator saw
+        them, so that a change by someone else isn't overwritten.
+        """
+
+        def is_place(value):
+            return value is None or value == "leaving" or type(value) is int
+
+        moves = request.data.get("moves")
+        if (
+            not isinstance(moves, list)
+            or not moves
+            or not all(
+                isinstance(move, dict)
+                and type(move.get("student")) is int
+                and "from" in move
+                and "to" in move
+                and is_place(move["from"])
+                and is_place(move["to"])
+                for move in moves
+            )
+            or len({move["student"] for move in moves}) != len(moves)
+        ):
+            return Response({"detail": "Move at least one student."}, status=400)
+
+        try:
+            year = AcademicYear.objects.get(pk=request.data.get("academic_year"))
+        except (AcademicYear.DoesNotExist, TypeError, ValueError):
+            return Response({"detail": "Choose a year."}, status=400)
+
+        ids = [move["student"] for move in moves]
+        students = User.objects.filter(role="STUDENT", is_active=True).in_bulk(ids)
+        if len(students) != len(ids):
+            return Response(
+                {"detail": "Some of these students no longer exist."}, status=400
+            )
+        class_ids = {move["to"] for move in moves if type(move["to"]) is int}
+        if SchoolClass.objects.filter(pk__in=class_ids).count() != len(class_ids):
+            return Response(
+                {"detail": "One of these classes no longer exists."}, status=400
+            )
+
+        def refuse(student, reason):
+            name = student.get_full_name() or student.username
+            return Response({"detail": f"Nothing was saved. {name} {reason}"}, status=400)
+
+        # All or nothing: every move is checked before the first one is saved
+        try:
+            with transaction.atomic():
+                enrolled = {
+                    enrollment.student_id: enrollment
+                    for enrollment in Enrollment.objects.select_for_update()
+                    .filter(student__in=ids, academic_year=year)
+                    .select_related("school_class")
+                }
+                leaving = set(
+                    Leaver.objects.filter(
+                        student__in=ids, academic_year=year
+                    ).values_list("student_id", flat=True)
+                )
+                for move in moves:
+                    student = students[move["student"]]
+                    enrollment = enrolled.get(student.pk)
+                    if enrollment:
+                        place = enrollment.school_class_id
+                    else:
+                        place = "leaving" if student.pk in leaving else None
+                    if place != move["from"]:
+                        return refuse(student, "was just moved by someone else.")
+                    # Without the enrollment, these would be deleted with it
+                    if (
+                        enrollment
+                        and type(move["to"]) is not int
+                        and (
+                            enrollment.attendance_records.exists()
+                            or enrollment.examination_marks.exists()
+                        )
+                    ):
+                        return refuse(
+                            student,
+                            f"already has attendance or marks in "
+                            f"{enrollment.school_class.name} for {year.year}.",
+                        )
+
+                Leaver.objects.filter(student__in=ids, academic_year=year).delete()
+                for move in moves:
+                    student_id, place = move["student"], move["to"]
+                    if type(place) is int:
+                        # The same enrollment moves, so its attendance and marks come along
+                        Enrollment.objects.update_or_create(
+                            student_id=student_id,
+                            academic_year=year,
+                            defaults={"school_class_id": place},
+                        )
+                        continue
+                    if student_id in enrolled:
+                        enrolled[student_id].delete()
+                    if place == "leaving":
+                        Leaver.objects.create(student_id=student_id, academic_year=year)
+        except IntegrityError:
+            return Response(
+                {"detail": "Nothing was saved, because the list just changed. Try again."},
+                status=400,
+            )
+
+        return Response({"saved": len(moves)})
+
 
 class AttendanceViewSet(viewsets.ModelViewSet):
     queryset = Attendance.objects.all()
@@ -471,6 +696,7 @@ def student_profile_data(request, student):
         "full_name": student.get_full_name() or student.username,
         "photo": photo_url,
         "school_class": enrollment.school_class.name if enrollment else None,
+        "school_class_id": enrollment.school_class_id if enrollment else None,
         "academic_year": enrollment.academic_year.year if enrollment else None,
         "admission_number": student.admission_number,
         "gender": student.get_gender_display() if student.gender else None,
@@ -489,9 +715,15 @@ class MyProfileView(APIView):
 
 
 class AdminStudentProfileView(APIView):
-    """Student profile details, available only to administrators."""
+    """An administrator-facing student profile, which they can also edit."""
 
     def get(self, request, pk):
+        return self.answer(request, pk)
+
+    def patch(self, request, pk):
+        return self.answer(request, pk, changes=request.data)
+
+    def answer(self, request, pk, changes=None):
         if request.user.role != "ADMIN":
             return Response(
                 {"detail": "Only administrators can view student profiles."},
@@ -499,7 +731,37 @@ class AdminStudentProfileView(APIView):
             )
 
         student = get_object_or_404(User, pk=pk, role="STUDENT", is_active=True)
-        return Response(student_profile_data(request, student))
+        year = current_academic_year(timezone.localdate())
+        if changes is not None:
+            serializer = EditStudentSerializer(student, data=changes, partial=True)
+            serializer.is_valid(raise_exception=True)
+            # A new class is for this year, or for next year if they are already in it
+            newest = student.enrollments.order_by("-academic_year__year").first()
+            if newest and (year is None or newest.academic_year.year > year.year):
+                class_year = newest.academic_year
+            else:
+                class_year = year
+            if serializer.validated_data.get("school_class") and class_year is None:
+                return Response(
+                    {"school_class": ["Add an academic year first."]}, status=400
+                )
+            serializer.save(academic_year=class_year)
+
+        data = student_profile_data(request, student)
+        data.update(
+            {
+                "first_name": student.first_name,
+                "last_name": student.last_name,
+                "phone_number": student.phone_number,
+                "gender_code": student.gender,
+                # False for someone who hasn't been enrolled this year yet
+                "is_current_class": bool(year) and data["academic_year"] == year.year,
+                "is_past_class": bool(year and data["academic_year"])
+                and data["academic_year"] < year.year,
+                "exams": student_exam_results(student),
+            }
+        )
+        return Response(data)
 
 
 class StudentDirectoryView(APIView):
@@ -513,14 +775,7 @@ class StudentDirectoryView(APIView):
             )
 
         today = timezone.localdate()
-        academic_year = (
-            AcademicYear.objects.filter(
-                start_date__lte=today,
-                end_date__gte=today,
-            ).first()
-            or AcademicYear.objects.filter(is_active=True).first()
-            or AcademicYear.objects.first()
-        )
+        academic_year = current_academic_year(today)
         current_enrollments = Enrollment.objects.none()
         if academic_year:
             current_enrollments = (
@@ -574,6 +829,62 @@ class StudentDirectoryView(APIView):
             }
         )
 
+    def post(self, request):
+        """Adds a student, with their guardians and their class, in one go."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can add students."},
+                status=403,
+            )
+
+        serializer = NewStudentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        details = dict(serializer.validated_data)
+        guardians = details.pop("guardians")
+        school_class = details.pop("school_class", None)
+        year = details.pop("academic_year", None)
+
+        # Django only keeps a scrambled version of the password, so this answer
+        # is the only time anyone can read it.
+        password = make_password()
+        try:
+            with transaction.atomic():
+                student = User.objects.create_user(
+                    username=make_username(details["first_name"], details["last_name"]),
+                    password=password,
+                    role="STUDENT",
+                    **details,
+                )
+                Guardian.objects.bulk_create(
+                    Guardian(student=student, **guardian) for guardian in guardians
+                )
+                if school_class:
+                    Enrollment.objects.create(
+                        student=student, school_class=school_class, academic_year=year
+                    )
+        except IntegrityError:
+            # Someone else took the same admission number or username just now
+            return Response(
+                {"detail": "The student was not added. Please try again."}, status=400
+            )
+
+        return Response(
+            {
+                "id": student.pk,
+                "name": student.get_full_name(),
+                "username": student.username,
+                "password": password,
+                "photo": (
+                    request.build_absolute_uri(student.photo.url)
+                    if student.photo
+                    else None
+                ),
+                "class_name": school_class.name if school_class else None,
+                "academic_year": year.year if school_class else None,
+            },
+            status=201,
+        )
+
 
 def count_by_status(queryset):
     """Turns attendance rows into {"PRESENT": 28, "ABSENT": 2, ...}."""
@@ -610,13 +921,7 @@ class TeacherDashboardView(APIView):
         if not school_class:
             return Response({**base, "school_class": None})
 
-        # The academic year that today falls inside. If the dates aren't
-        # filled in properly, fall back to the active one, then the newest.
-        year = (
-            AcademicYear.objects.filter(start_date__lte=today, end_date__gte=today).first()
-            or AcademicYear.objects.filter(is_active=True).first()
-            or AcademicYear.objects.first()
-        )
+        year = current_academic_year(today)
 
         enrollments = (
             Enrollment.objects.filter(school_class=school_class, academic_year=year)
@@ -737,12 +1042,7 @@ class AdminDashboardView(APIView):
 
         today = timezone.localdate()
 
-        # Same year rule as the teacher dashboard
-        year = (
-            AcademicYear.objects.filter(start_date__lte=today, end_date__gte=today).first()
-            or AcademicYear.objects.filter(is_active=True).first()
-            or AcademicYear.objects.first()
-        )
+        year = current_academic_year(today)
 
         enrollments = (
             Enrollment.objects.filter(academic_year=year)
@@ -814,8 +1114,6 @@ class AdminDashboardView(APIView):
         # A class with no students can't record attendance, so it is left out
         classes_with_students = [c for c in class_rows if c["student_count"] > 0]
         classes_started = [c for c in classes_with_students if c["recorded"] > 0]
-        classes_missing = [c for c in classes_with_students if c["recorded"] == 0]
-        classes_without_teacher = [c for c in class_rows if c["teacher"] is None]
 
         # The school's last 7 days that have attendance, for the trend chart
         recent_dates = list(
@@ -865,16 +1163,6 @@ class AdminDashboardView(APIView):
             },
             "trend": trend,
             "classes": class_rows,
-            "attention": {
-                "missing_attendance": [
-                    {"id": c["id"], "name": c["name"], "teacher": c["teacher"]}
-                    for c in classes_missing
-                ],
-                "no_teacher": [
-                    {"id": c["id"], "name": c["name"], "student_count": c["student_count"]}
-                    for c in classes_without_teacher
-                ],
-            },
         })
 
 
@@ -1011,6 +1299,30 @@ class LessonViewSet(viewsets.ModelViewSet):
             LessonSerializer(lesson).data, status=201 if created else 200
         )
 
+    @action(detail=False, methods=["get", "post"], url_path="copy")
+    def copy(self, request):
+        """GET ?to=<term>: the terms it can be filled from.
+        POST {from, to}: fills it, and returns the new lessons."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can import a timetable."}, status=403
+            )
+        is_post = request.method == "POST"
+        ids = request.data if is_post else request.query_params
+        try:
+            target = Term.objects.get(pk=ids.get("to"))
+            source = Term.objects.get(pk=ids.get("from")) if is_post else None
+        except (Term.DoesNotExist, ValueError, TypeError):
+            return Response({"detail": "Choose a term."}, status=400)
+
+        if not is_post:
+            return Response(list_sources(target))
+        try:
+            lessons = copy_lessons(source, target)
+        except CopyError as error:
+            return Response({"detail": str(error)}, status=400)
+        return Response(LessonSerializer(lessons, many=True).data, status=201)
+
 
 class TeacherListView(APIView):
     """Teachers available to administrators."""
@@ -1055,9 +1367,15 @@ class TeacherListView(APIView):
 
 
 class TeacherDetailView(APIView):
-    """An administrator-facing teacher profile."""
+    """An administrator-facing teacher profile, which they can also edit."""
 
     def get(self, request, pk):
+        return self.answer(request, pk)
+
+    def patch(self, request, pk):
+        return self.answer(request, pk, changes=request.data)
+
+    def answer(self, request, pk, changes=None):
         if request.user.role != "ADMIN":
             return Response(
                 {"detail": "Only administrators can view teacher profiles."},
@@ -1073,20 +1391,32 @@ class TeacherDetailView(APIView):
         except User.DoesNotExist:
             return Response({"detail": "Teacher not found."}, status=404)
 
+        if changes is not None:
+            serializer = EditTeacherSerializer(teacher, data=changes, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
         class_teacher_classes = list(
             teacher.classes_taught.order_by("name").values_list("name", flat=True)
         )
         teaching_assignments = list(
             Lesson.objects.filter(teacher=teacher)
-            .values_list("school_class__name", "subject__name")
+            .values(
+                "subject_id",
+                class_id=F("school_class_id"),
+                class_name=F("school_class__name"),
+                subject_name=F("subject__name"),
+            )
             .distinct()
-            .order_by("school_class__name", "subject__name")
+            .order_by("class_name", "subject_name")
         )
 
         return Response(
             {
                 "id": teacher.pk,
                 "name": teacher.get_full_name() or teacher.username,
+                "first_name": teacher.first_name,
+                "last_name": teacher.last_name,
                 "username": teacher.username,
                 "email": teacher.email,
                 "phone_number": teacher.phone_number,
@@ -1100,10 +1430,7 @@ class TeacherDetailView(APIView):
                 ),
                 "class_teacher_classes": class_teacher_classes,
                 "is_class_teacher": bool(class_teacher_classes),
-                "teaching_assignments": [
-                    {"class_name": class_name, "subject_name": subject_name}
-                    for class_name, subject_name in teaching_assignments
-                ],
+                "teaching_assignments": teaching_assignments,
             }
         )
 
@@ -1122,14 +1449,7 @@ class MyTimetableView(APIView):
 
         today = timezone.localdate()
 
-        # The term that today falls inside. If the dates aren't filled in
-        # properly, fall back to the active term, then the newest one.
-        terms = Term.objects.select_related("academic_year")
-        term = (
-            terms.filter(start_date__lte=today, end_date__gte=today).first()
-            or terms.filter(is_active=True).first()
-            or terms.order_by("-academic_year__year", "-start_date").first()
-        )
+        term = current_term(today)
 
         result = {
             "role": user.role,

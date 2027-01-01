@@ -1,0 +1,344 @@
+/* Like a mail app: the list and the open one, side by side */
+
+.an-list {
+  display: flex;
+  flex: 0 0 340px;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+
+.an-reader {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.an-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 64px;
+  padding: 0 12px 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.an-reader .an-head {
+  padding: 0 22px;
+}
+
+.an-head h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 26px;
+}
+
+.an-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.an-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+/* List */
+
+.an-list .an-scroll {
+  padding: 12px;
+}
+
+.an-search {
+  width: 100%;
+  height: 40px;
+  margin-bottom: 10px;
+  padding: 0 12px;
+  background: var(--track);
+}
+
+.an-row {
+  display: block;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 11px 14px 12px;
+  border: 0;
+  border-radius: calc(10px * var(--corner));
+  corner-shape: squircle;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.an-row[aria-current] {
+  background: color-mix(in srgb, var(--blue) 14%, var(--card));
+}
+
+.app-main .an-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.an-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+/* The office has nothing to read here, so all of its titles are the same */
+.an-list.is-office .an-title {
+  font-weight: 600;
+}
+
+.an-row.is-new .an-title {
+  font-weight: 700;
+}
+
+.an-title > span,
+.an-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.an-title > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.an-title svg {
+  flex: none;
+  color: var(--soft);
+}
+
+.an-line {
+  display: block;
+  color: var(--soft);
+}
+
+.an-line.is-small {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.an-row.is-new .is-small {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.an-no-results {
+  margin: 10px 14px;
+  color: var(--soft);
+}
+
+.an-older {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.an-row-bones {
+  display: grid;
+  gap: 9px;
+  padding: 14px 14px 16px;
+}
+
+.an-row-bones .ui-bone {
+  height: 12px;
+}
+
+.an-row.is-fresh {
+  animation: an-come 350ms var(--ease-out);
+}
+
+@keyframes an-come {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+/* One announcement */
+
+.an-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 17px;
+}
+
+.an-reader .an-scroll {
+  padding: 38px 48px 48px;
+}
+
+.an-body-text {
+  max-width: 760px;
+}
+
+.an-reader h2 {
+  margin: 0;
+  outline: 0;
+}
+
+.an-body-text h2 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 36px;
+  overflow-wrap: anywhere;
+}
+
+.an-from {
+  margin: 6px 0 24px;
+  color: var(--soft);
+}
+
+.an-text {
+  margin: 0;
+  font-size: 17px;
+  line-height: 27px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.an-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  min-height: 52px;
+  margin-top: 22px;
+  padding: 8px 20px 8px 14px;
+  border: 0;
+  border-radius: calc(16px * var(--corner));
+  corner-shape: squircle;
+  background: var(--track);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.an-file:active {
+  transform: scale(0.98);
+}
+
+.an-file svg {
+  flex: none;
+  color: var(--blue);
+}
+
+.an-file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.an-seen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+
+.an-bar {
+  width: 140px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--fill);
+}
+
+.an-bar span {
+  display: block;
+  height: 100%;
+  background: var(--blue-fill);
+  transform-origin: left;
+  transition: transform 400ms var(--ease-out);
+}
+
+/* Nothing to show */
+
+.an-none {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 20px 64px;
+  text-align: center;
+}
+
+.an-none svg {
+  color: #a1a1a8;
+}
+
+.an-none h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 28px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .an-row:not([aria-current]):hover {
+    background: var(--card-hover);
+  }
+
+  .an-file:hover {
+    background: var(--fill);
+  }
+}
+
+/* The list or one announcement, and the page scrolls. The same width as in useNarrow.js */
+@media (max-width: 900px) {
+  .an-page {
+    flex-direction: column;
+  }
+
+  .an-list {
+    flex: none;
+    border-right: 0;
+  }
+
+  .an-reader .an-head {
+    padding: 0 12px;
+  }
+
+  .an-reader .an-scroll {
+    padding: 24px 20px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .an-row.is-fresh {
+    animation-name: ui-fade;
+  }
+
+  .an-bar span {
+    transition: none;
+  }
+}

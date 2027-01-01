@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
+import { ChevronsUpDown, Printer } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import CustomDropdown from "../../components/CustomDropdown";
-import Dialog from "../../components/Dialog";
+import Toast from "../../components/Toast";
+import CopyTimetableSheet from "./CopyTimetableSheet";
+import LessonSheet from "./LessonSheet";
 import PrintTimetableDialog from "./PrintTimetableDialog";
 import TimetableCalendar from "./TimetableCalendar";
-import { DAYS, placeLabel, timeLabel } from "./timetable";
+import { placeLabel } from "./timetable";
 import api from "../../api/axios";
+import { plural } from "../../utils/format";
+import { currentOf } from "../../utils/years";
 import "./Timetable.css";
-
-
 
 // Django's own admin site, where terms, classes and subjects are created for now.
 const ADMIN_URL = `http://${window.location.hostname}:8000/admin/`;
@@ -18,211 +21,6 @@ const prettyTermName = (name) => {
   const text = name.replace("_", " ").toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
-
-
-// The dialog that opens when you click a box
-function LessonEditor({
-  slot,
-  className,
-  termId,
-  classId,
-  subjects,
-  teachers,
-  busy,
-  nextPeriod,
-  nextPeriodOccupied,
-  busyForDouble,
-  onClose,
-  onSaved,
-  onCleared,
-}) {
-  const { day, period, lesson } = slot;
-
-  const [subjectId, setSubjectId] = useState(lesson ? String(lesson.subject) : "");
-  const [teacherId, setTeacherId] = useState(lesson ? String(lesson.teacher) : "");
-  const [room, setRoom] = useState(lesson ? lesson.room : "");
-  const [isDouble, setIsDouble] = useState(Boolean(lesson?.is_double));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const dayLabel = DAYS.find((d) => d.value === day).label;
-
-  const handleSave = async () => {
-    if (!subjectId || !teacherId) {
-      setError("Choose a subject and a teacher.");
-      return;
-    }
-    if (isDouble && nextPeriodOccupied) {
-      setError("The next period is already assigned to this class.");
-      return;
-    }
-    if (isDouble && busyForDouble[teacherId]) {
-      const teacherName = teachers.find(
-        (teacher) => String(teacher.id) === teacherId
-      )?.name;
-      setError(`${teacherName} is already teaching another class in the next period.`);
-      return;
-    }
-
-    setSaving(true);
-    setError("");
-
-    try {
-      const response = await api.post("/lessons/save-cell/", {
-        term: termId,
-        school_class: classId,
-        day,
-        period: period.id,
-        subject: Number(subjectId),
-        teacher: Number(teacherId),
-        room,
-        is_double: isDouble,
-      });
-      onSaved(response.data);
-    } catch (err) {
-      // Show the server's own message when it sent one
-      setError(
-        err.response?.data?.detail || "Couldn't save this lesson. Please try again."
-      );
-      setSaving(false);
-    }
-  };
-
-  const handleClear = async () => {
-    setSaving(true);
-    setError("");
-
-    try {
-      await api.delete(`/lessons/${lesson.id}/`);
-      onCleared(lesson.id);
-    } catch {
-      setError("Couldn't clear this lesson. Please try again.");
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog
-      title={`${dayLabel}, ${period.name}`}
-      subtitle={`${className}, ${timeLabel(period.start_time)} to ${timeLabel(period.end_time)}`}
-      canClose={!saving}
-      onClose={onClose}
-      footer={
-        <>
-          {lesson && (
-            <button
-              type="button"
-              className="ui-button is-danger is-start"
-              onClick={handleClear}
-              disabled={saving}
-            >
-              Clear lesson
-            </button>
-          )}
-          <button
-            type="button"
-            className="ui-button"
-            onClick={onClose}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="ui-button is-primary"
-            onClick={handleSave}
-            disabled={saving}
-            aria-busy={saving}
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
-        </>
-      }
-    >
-      <div className="dialog-fields">
-        <div className="ui-label">
-          <label htmlFor="tt-subject">Subject</label>
-          <CustomDropdown
-            id="tt-subject"
-            label="Subject"
-            value={subjectId}
-            onChange={setSubjectId}
-            placeholder="Choose a subject"
-            autoFocus
-            options={subjects.map((subject) => ({
-              value: String(subject.id),
-              label: subject.name,
-            }))}
-          />
-        </div>
-
-        {nextPeriod && (
-          <>
-            <label className="ui-check">
-              <input
-                type="checkbox"
-                checked={isDouble}
-                onChange={(event) => setIsDouble(event.target.checked)}
-                disabled={saving || (nextPeriodOccupied && !isDouble)}
-              />
-              Double lesson, until {timeLabel(nextPeriod.end_time)}
-            </label>
-            {nextPeriodOccupied && (
-              <p className="tt-hint">
-                {nextPeriod.name} already has a lesson for this class.
-              </p>
-            )}
-          </>
-        )}
-
-        <div className="ui-label">
-          <label htmlFor="tt-teacher">Teacher</label>
-          <CustomDropdown
-            id="tt-teacher"
-            label="Teacher"
-            value={teacherId}
-            onChange={setTeacherId}
-            placeholder="Choose a teacher"
-            options={teachers.map((teacher) => {
-              const busyIn = busy[teacher.id];
-              const busyInNext = isDouble && busyForDouble[teacher.id];
-
-              return {
-                value: String(teacher.id),
-                disabled: Boolean(busyIn || busyInNext),
-                label: `${teacher.name}${
-                  busyIn
-                    ? ` (teaching ${busyIn})`
-                    : busyInNext
-                      ? ` (teaching ${busyInNext} next period)`
-                      : ""
-                }`,
-              };
-            })}
-          />
-        </div>
-
-        <label className="ui-label">
-          Room (optional)
-          <input
-            type="text"
-            className="ui-field"
-            maxLength={50}
-            placeholder="Room 3"
-            value={room}
-            onChange={(e) => setRoom(e.target.value)}
-          />
-        </label>
-
-        {error && (
-          <p className="ui-error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-    </Dialog>
-  );
-}
 
 function Timetable() {
   const { user } = useOutletContext();
@@ -237,6 +35,10 @@ function Timetable() {
   const [lessonsError, setLessonsError] = useState("");
   const [editing, setEditing] = useState(null); // the box being edited
   const [printing, setPrinting] = useState(false);
+  const [sources, setSources] = useState([]); // terms an empty one can be filled from
+  const [copying, setCopying] = useState(false);
+  const [toast, setToast] = useState("");
+  const [justCopied, setJustCopied] = useState(false); // the new lessons fade in
 
   // 1. Load everything the page needs once: terms, classes, periods...
   useEffect(() => {
@@ -263,12 +65,7 @@ function Timetable() {
           teachers: teachers.data,
         });
 
-        // Start on the term that today falls inside, if there is one
-        const today = new Date().toLocaleDateString("en-CA");
-        const current =
-          terms.data.find((t) => t.start_date <= today && today <= t.end_date) ||
-          terms.data.find((t) => t.is_active) ||
-          terms.data[0];
+        const current = currentOf(terms.data);
 
         setTermId(current ? current.id : null);
         setClassId(classes.data.length ? classes.data[0].id : null);
@@ -293,10 +90,18 @@ function Timetable() {
       setLessonsLoading(true);
       setLessonsError("");
       setLessons([]);
+      setSources([]);
+      setJustCopied(false);
 
       try {
         const response = await api.get(`/lessons/?term=${termId}`);
-        if (!cancelled) setLessons(response.data);
+        if (cancelled) return;
+        setLessons(response.data);
+        if (!response.data.length) {
+          // The page works without this, only the copy button stays away
+          const found = await api.get(`/lessons/copy/?to=${termId}`).catch(() => null);
+          if (!cancelled && found) setSources(found.data);
+        }
       } catch (err) {
         if (!cancelled) setLessonsError("Couldn't load the lessons for this term.");
         console.error(err);
@@ -345,11 +150,12 @@ function Timetable() {
   });
 
   const currentTerm = terms.find((t) => t.id === termId);
-  const termLabel = currentTerm
-    ? `${prettyTermName(currentTerm.name)}${
-        yearById[currentTerm.academic_year] ? ` ${yearById[currentTerm.academic_year]}` : ""
-      }`
-    : "";
+  // "Term 1 2027"
+  const termName = (id) => {
+    const term = terms.find((t) => t.id === id);
+    if (!term) return "";
+    return [prettyTermName(term.name), yearById[term.academic_year]].filter(Boolean).join(" ");
+  };
 
   const classById = {};
   classes.forEach((c) => {
@@ -409,27 +215,38 @@ function Timetable() {
           <h1 className="ui-title">Timetable</h1>
         </div>
         {canShowGrid && (
-          <div className="ui-actions">
-            <div className="tt-picker">
+          <div className="ui-actions tt-actions">
+            {!lessonsLoading && !lessons.length && sources.length > 0 && (
+              <button
+                type="button"
+                className="ui-button is-primary"
+                aria-label="Import from another term"
+                onClick={() => setCopying(true)}
+              >
+                Import
+              </button>
+            )}
+            <div className="tt-group">
               <CustomDropdown
+                fits
+                Icon={ChevronsUpDown}
                 label="Term"
                 value={termId ?? ""}
                 onChange={(value) => setTermId(Number(value))}
                 options={terms.map((term) => ({
                   value: String(term.id),
-                  label: `${prettyTermName(term.name)}${
-                    yearById[term.academic_year]
-                      ? ` ${yearById[term.academic_year]}`
-                      : ""
-                  }`,
+                  label: termName(term.id),
                 }))}
               />
-            </div>
-            <div className="tt-picker">
               <CustomDropdown
+                fits
+                Icon={ChevronsUpDown}
                 label="Class"
                 value={classId ?? ""}
-                onChange={(value) => setClassId(Number(value))}
+                onChange={(value) => {
+                  setClassId(Number(value));
+                  setJustCopied(false);
+                }}
                 options={classes.map((schoolClass) => ({
                   value: String(schoolClass.id),
                   label: schoolClass.name,
@@ -438,9 +255,10 @@ function Timetable() {
             </div>
             <button
               type="button"
-              className="ui-button"
+              className="ui-button is-white"
               onClick={() => setPrinting(true)}
             >
+              <Printer size={17} strokeWidth={2} aria-hidden="true" />
               Print
             </button>
           </div>
@@ -464,7 +282,11 @@ function Timetable() {
       )}
 
       {canShowGrid && (
-        <section className={`ui-card tt-card ${lessonsLoading ? "is-loading" : ""}`}>
+        <section
+          className={`ui-card tt-card ${lessonsLoading ? "is-loading" : ""} ${
+            justCopied ? "is-copied" : ""
+          }`}
+        >
           <TimetableCalendar
             periods={periods}
             lessons={classLessons}
@@ -477,7 +299,7 @@ function Timetable() {
       )}
 
       {editing && (
-        <LessonEditor
+        <LessonSheet
           key={`${editing.day}-${editing.period.id}`}
           slot={editing}
           className={classById[classId]?.name}
@@ -487,8 +309,8 @@ function Timetable() {
           teachers={teachers}
           busy={busyAt(editing.day, editing.period.id)}
           nextPeriod={editingNextPeriod}
-          nextPeriodOccupied={Boolean(editingNextPeriodLesson)}
-          busyForDouble={
+          isNextTaken={Boolean(editingNextPeriodLesson)}
+          busyNext={
             editingNextPeriod
               ? busyAt(editing.day, editingNextPeriod.id)
               : {}
@@ -506,10 +328,28 @@ function Timetable() {
           classes={classes}
           teachers={teachers}
           currentClassId={classId}
-          termLabel={termLabel}
+          termLabel={termName(termId)}
           onClose={() => setPrinting(false)}
         />
       )}
+      {copying && (
+        <CopyTimetableSheet
+          term={currentTerm}
+          terms={terms}
+          sources={sources}
+          nameOf={termName}
+          onClose={() => setCopying(false)}
+          onCopied={(copied) => {
+            setLessons(copied);
+            setCopying(false);
+            setJustCopied(true);
+            setToast(`${plural(copied.length, "lesson")} imported`);
+          }}
+        />
+      )}
+      <div role="status">
+        {toast && <Toast onDone={() => setToast("")}>{toast}</Toast>}
+      </div>
     </div>
   );
 }

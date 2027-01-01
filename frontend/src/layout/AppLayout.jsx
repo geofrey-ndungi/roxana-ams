@@ -1,10 +1,17 @@
 import { useState, useEffect, useLayoutEffect } from "react";
+import { flushSync } from "react-dom";
 import { Outlet } from "react-router-dom";
 import api from "../api/axios";
+import Toast from "../components/Toast";
+import ArrivalNote from "../features/announcements/ArrivalNote";
+import useUnread from "../features/announcements/useUnread";
+import PasswordSheet from "../features/settings/PasswordSheet";
 import AppFooter from "./AppFooter";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import WorkspaceBar from "./WorkspaceBar";
+import { hasSession } from "../utils/session";
+import { savedTheme, showTheme } from "../utils/theme";
 import { studentNav, teacherNav, adminNav } from "./navConfig";
 
 // Which sidebar links each role gets
@@ -17,18 +24,26 @@ const navByRole = {
 function AppLayout({ onLogout }) {
   const [user, setUser] = useState(null);
   const [loaded, setLoaded] = useState(false);
-  const [theme, setTheme] = useState(() =>
-    localStorage.getItem("roxana-appearance") === "dark" ? "dark" : "light",
-  );
+  const [theme, setTheme] = useState(savedTheme);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [toast, setToast] = useState("");
 
-  // tokens.css reads the theme from <html>. The login page is always light.
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("roxana-appearance", theme);
-    return () => {
-      delete document.documentElement.dataset.theme;
-    };
-  }, [theme]);
+  const { unread, arrival, refreshUnread, dismissArrival } = useUnread(user?.role);
+
+  useLayoutEffect(() => showTheme(theme), [theme]);
+
+  // Fades the whole page from one theme to the other, where the browser can.
+  const changeTheme = (value) => {
+    if (!document.startViewTransition) {
+      setTheme(value);
+      return;
+    }
+    const fade = document.startViewTransition(() =>
+      flushSync(() => setTheme(value)),
+    );
+    // A second press cuts the first fade short, which is fine.
+    fade.ready.catch(() => {});
+  };
 
   useEffect(() => {
     const loadUser = async () => {
@@ -38,7 +53,8 @@ function AppLayout({ onLogout }) {
       } catch (err) {
         console.error(err);
       } finally {
-        setLoaded(true);
+        // Signed out: the login page is about to open, so no page opens first
+        if (hasSession()) setLoaded(true);
       }
     };
 
@@ -46,6 +62,37 @@ function AppLayout({ onLogout }) {
   }, []);
 
   if (!loaded) return null;
+
+  const openPassword = () => setChangingPassword(true);
+  const context = {
+    user,
+    theme,
+    onThemeChange: changeTheme,
+    onChangePassword: openPassword,
+    onLogout,
+    // The newest announcement that came in while the app was open, or null
+    arrival,
+    refreshUnread,
+  };
+
+  // Opens from the settings page and from the popup over your name
+  const passwordSheet = (
+    <>
+      {changingPassword && (
+        <PasswordSheet
+          username={user?.username}
+          onClose={() => setChangingPassword(false)}
+          onChanged={() => {
+            setChangingPassword(false);
+            setToast("Password changed. Other devices are signed out");
+          }}
+        />
+      )}
+      <div role="status">
+        {toast && <Toast onDone={() => setToast("")}>{toast}</Toast>}
+      </div>
+    </>
+  );
 
   const role = user?.role;
   const nav = navByRole[role];
@@ -64,15 +111,22 @@ function AppLayout({ onLogout }) {
           mainItems={nav.main}
           schoolItems={nav.school}
           sectionTitle={nav.sectionTitle}
-          theme={theme}
-          onThemeChange={setTheme}
+          unread={unread}
+          onChangePassword={openPassword}
           onLogout={onLogout}
         />
         <main className="app-main">
           <WorkspaceBar user={user} />
-          <Outlet context={{ user }} />
+          <Outlet context={context} />
           <AppFooter />
         </main>
+        {passwordSheet}
+        {/* Always here, so a screen reader hears it when one arrives */}
+        <div role="status">
+          {arrival?.isShown && (
+            <ArrivalNote key={arrival.id} announcement={arrival} onDone={dismissArrival} />
+          )}
+        </div>
       </div>
     );
   }
@@ -82,8 +136,9 @@ function AppLayout({ onLogout }) {
     <>
       <Header isLoggedIn={true} onLogout={onLogout} />
       <WorkspaceBar user={user} showAccount />
-      <Outlet context={{ user }} />
+      <Outlet context={context} />
       <AppFooter />
+      {passwordSheet}
     </>
   );
 }

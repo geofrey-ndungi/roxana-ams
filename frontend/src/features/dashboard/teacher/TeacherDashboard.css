@@ -1,211 +1,271 @@
-.cd-side {
-  flex: 1 1 300px;
-  align-content: start;
-}
+/* What only the class teacher's dashboard has. The rest is in ../Overview.css */
 
-.cd-main,
-.cd-students {
-  flex: 2 1 480px;
-}
-
-.cd-lower {
-  align-items: flex-start;
-  margin-top: 20px;
-}
-
-.cd-today {
+.cd-actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
-.cd-today .attendance-ring {
-  flex: 1;
-}
-
-.cd-main .day-chart {
-  margin-top: 8px;
+.cd-students b,
+.cd-block b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Students */
 
-.cd-name {
-  font-weight: 500;
-}
-
-.cd-edit {
+.cd-students-head {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 8px 0;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 16px 28px 12px;
 }
 
-.cd-edit select {
-  width: 124px;
+.cd-students-head .ui-search {
+  margin-left: auto;
 }
 
-.cd-edit input {
-  width: 180px;
+.cd-students-head .ui-search input,
+.cd-students-head .ui-segments button {
+  font-size: 14px;
+}
+
+.cd-students {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.cd-students li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 6px 12px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cd-students .avatar {
+  --size: 32px;
+  font-size: 12px;
+}
+
+.cd-students b {
+  flex: 1;
+  min-width: 0;
+}
+
+.cd-students li > b + span {
+  color: var(--soft);
+}
+
+.cd-students li > .is-late,
+.cd-students li > .is-excused,
+.cd-students li > .is-absent {
+  font-weight: 600;
+}
+
+.cd-students li > .is-late,
+.cd-block li > .is-late {
+  color: var(--waiting);
+}
+
+.cd-students li > .is-excused {
+  color: var(--blue);
+}
+
+.cd-students li > .is-absent,
+.cd-block li > .is-absent {
+  color: var(--danger);
+}
+
+/* The reason goes on a line of its own, under the name */
+.cd-students input {
+  flex: 1 0 calc(100% - 44px);
+  margin-left: 44px;
+  font-size: 14px;
 }
 
 .cd-more {
-  height: 48px;
+  height: 46px;
+  margin: 0 28px;
 }
 
-/* Follow up */
-
-.cd-follow > li {
-  gap: 4px;
+.cd-empty {
+  margin: 0;
+  padding: 6px 28px 20px;
 }
 
-.cd-follow button {
+/* Follow up, and the lessons */
+
+.cd-block + .cd-block {
+  border-top: 1px solid var(--line);
+}
+
+.cd-block > p {
+  margin: 0;
+  padding: 0 20px 18px;
+}
+
+.cd-block ul {
+  margin: 0;
+  padding: 0 20px 8px;
+  list-style: none;
+}
+
+.cd-block li {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+}
+
+.cd-block li + li {
+  border-top: 1px solid var(--line);
+}
+
+.cd-block li > b,
+.cd-block li > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.cd-block li > span {
+  flex: none;
+  padding-left: 12px;
+  color: var(--soft);
+}
+
+.cd-block time {
+  flex: none;
+  width: 56px;
+  font-weight: 600;
+}
+
+.cd-block li p > * {
+  display: block;
+}
+
+.cd-block li p {
+  padding: 6px 0;
+}
+
+.cd-block small {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.cd-block [aria-current] > time,
+.cd-block [aria-current] > span {
+  color: var(--blue);
+}
+
+.cd-tick {
   display: grid;
   flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
   margin-left: -11px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
   cursor: pointer;
 }
 
-.cd-follow button span {
+.cd-tick span {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
   border: 2px solid var(--chart-soft);
   border-radius: 50%;
-  transition: border-color 140ms ease;
+  color: #fff;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
 
-.cd-follow button span::before {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--accent-ink);
-  content: "";
+.cd-tick svg {
   opacity: 0;
-  transform: scale(0.5);
+  transform: scale(0.6);
   transition:
     opacity 140ms ease,
     transform 160ms var(--ease-out);
 }
 
-.cd-follow .is-done button span {
-  border-color: var(--accent-ink);
+.cd-tick[aria-pressed="true"] span {
+  border-color: var(--blue-fill);
+  background: var(--blue-fill);
 }
 
-.cd-follow .is-done button span::before {
+.cd-tick[aria-pressed="true"] svg {
   opacity: 1;
   transform: none;
-}
-
-.cd-follow p {
-  padding: 9px 0;
-  font-weight: 500;
-  transition: opacity 140ms ease;
-}
-
-.cd-follow .is-done p {
-  opacity: 0.7;
-}
-
-.cd-follow small,
-.cd-lessons small {
-  display: block;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 18px;
-}
-
-/* Lessons */
-
-.cd-lessons {
-  list-style: none;
-}
-
-.cd-lessons li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 58px;
-  border-bottom: 1px solid var(--line);
-}
-
-.cd-lessons li:last-child {
-  border-bottom: 0;
-}
-
-.cd-lessons .ui-dot {
-  width: 12px;
-  height: 12px;
-}
-
-.cd-lessons p {
-  flex: 1;
-  min-width: 0;
-  color: var(--soft);
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.cd-lessons b {
-  display: block;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
-}
-
-.cd-lessons time {
-  font-size: 14px;
-  line-height: 19px;
-  text-align: right;
-}
-
-.cd-lessons small {
-  font-size: 14px;
-  line-height: 19px;
-}
-
-.cd-now {
-  color: var(--accent-ink);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .cd-lessons-loading {
   display: grid;
   gap: 14px;
-  padding: 14px 0 16px;
+  padding: 6px 20px 20px;
 }
 
 .cd-lessons-loading .ui-bone {
   height: 30px;
 }
 
-@media (max-width: 720px) {
-  .cd-side,
-  .cd-main,
-  .cd-students {
-    flex: 1 1 100%;
+@media (hover: hover) and (pointer: fine) {
+  .cd-students li:hover {
+    background: var(--card-hover);
+  }
+}
+
+@media (max-width: 900px) {
+  .cd-students-head {
+    padding: 18px 16px 12px;
   }
 
-  .cd-lower {
-    margin-top: 16px;
-  }
-
-  .cd-students .ui-search {
+  .cd-students-head .ui-search {
     width: 100%;
+  }
+
+  .cd-students {
+    grid-template-columns: 1fr;
+  }
+
+  .cd-students li {
+    padding: 6px 16px;
+  }
+
+  .cd-more {
+    margin: 0 16px;
+  }
+
+  .cd-empty {
+    padding: 6px 16px 18px;
+  }
+
+  .cd-block ul,
+  .cd-block > p {
+    padding-right: 16px;
+    padding-left: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cd-follow button span::before {
+  .cd-tick svg {
     transform: none;
     transition: opacity 140ms ease;
   }

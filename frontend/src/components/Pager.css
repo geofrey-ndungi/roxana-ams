@@ -13,7 +13,7 @@
   margin-right: 8px;
 }
 
-.pager label {
+.pager-rows {
   display: flex;
   align-items: center;
   gap: 10px;

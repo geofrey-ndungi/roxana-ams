@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../../../api/axios";
-import { subjectColor, timeLabel, toMinutes } from "../../timetable/timetable";
+import { timeLabel, toMinutes } from "../../timetable/timetable";
 
 // The minutes since midnight now, kept up to date while the page is open.
 function useMinutesNow() {
@@ -63,8 +64,8 @@ function LessonsToday() {
   let content;
   if (failed) {
     content = (
-      <p className="ui-empty" role="alert">
-        Couldn't load your lessons
+      <p className="ui-soft" role="alert">
+        Your lessons didn’t load
       </p>
     );
   } else if (!timetable) {
@@ -76,40 +77,40 @@ function LessonsToday() {
       </div>
     );
   } else if (!timetable.term || timetable.lessons.length === 0) {
-    content = <p className="ui-empty">Your timetable isn't ready yet</p>;
+    content = <p className="ui-soft">Your timetable isn’t ready yet</p>;
   } else {
     const lessons = lessonsOn(timetable);
     content = lessons.length ? (
-      <ul className="cd-lessons">
+      <ul>
         {lessons.map((lesson) => {
           const isNow = now >= toMinutes(lesson.start) && now < toMinutes(lesson.end);
           return (
             <li key={lesson.id} aria-current={isNow ? "time" : undefined}>
-              <span
-                className="ui-dot"
-                style={{ "--dot": subjectColor(lesson.subject) }}
-              />
+              <time>{timeLabel(lesson.start)}</time>
               <p>
                 <b>{lesson.subject_name}</b>
-                {lesson.class_name}
+                <small>{lesson.class_name}</small>
               </p>
-              {isNow && <span className="cd-now">Now</span>}
-              <time>
-                {timeLabel(lesson.start)}
-                <small>{timeLabel(lesson.end)}</small>
-              </time>
+              <span>
+                {isNow && "Now, "}to {timeLabel(lesson.end)}
+              </span>
             </li>
           );
         })}
       </ul>
     ) : (
-      <p className="ui-empty">No lessons today</p>
+      <p className="ui-soft">No lessons today</p>
     );
   }
 
   return (
-    <section className="ui-card has-rows">
-      <h2 className="ui-heading">Lessons</h2>
+    <section className="cd-block">
+      <header>
+        <h2>Lessons</h2>
+        <Link className="ui-link" to="/timetable">
+          Timetable
+        </Link>
+      </header>
       {content}
     </section>
   );

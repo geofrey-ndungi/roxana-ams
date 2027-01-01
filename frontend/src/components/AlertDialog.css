@@ -1,0 +1,74 @@
+/* Looks like an alert on an iPhone: two plain buttons split by thin lines */
+.dialog.alert {
+  width: min(310px, calc(100vw - 32px));
+  border-radius: calc(22px * var(--corner));
+  background: var(--menu);
+  font-variant-numeric: tabular-nums; /* so the text doesn't shake as it counts */
+  text-align: center;
+  backdrop-filter: blur(30px) saturate(180%);
+}
+
+.alert-text {
+  padding: 24px 24px 22px;
+}
+
+.alert-text h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.alert-text p {
+  margin-top: 3px;
+}
+
+.alert-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line-strong);
+}
+
+.alert-buttons button {
+  min-width: 0;
+  height: 52px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-size: 17px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.alert-buttons button + button {
+  border-left: 1px solid var(--line-strong);
+  font-weight: 600;
+}
+
+.alert-buttons button:disabled {
+  color: var(--soft);
+  cursor: default;
+}
+
+.alert-buttons .is-danger:not(:disabled) {
+  color: var(--danger);
+}
+
+.alert .alert-buttons button:focus-visible {
+  border-radius: 14px;
+  outline-offset: -5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .alert-buttons button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+}
+
+.alert-buttons button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}

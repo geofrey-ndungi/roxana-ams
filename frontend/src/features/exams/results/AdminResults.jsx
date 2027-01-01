@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../../../api/axios";
+import AlertDialog from "../../../components/AlertDialog";
 import PageSkeleton from "../../../components/PageSkeleton";
 import { plural } from "../../../utils/format";
 import { examName } from "../examAnalytics";
 import AdminClassResults from "./AdminClassResults";
 import AdminExamClasses from "./AdminExamClasses";
 import AdminExamList from "./AdminExamList";
-import ConfirmDialog from "./ConfirmDialog";
 import ExamFormDialog from "./ExamFormDialog";
 import ExamNotFound from "./ExamNotFound";
 import ReleaseDialog from "./ReleaseDialog";
@@ -22,6 +22,7 @@ import {
   getExamGroupKey,
   groupExaminations,
   isExamComplete,
+  shortTitle,
 } from "./examHelpers";
 
 // The address decides the screen: all examinations, one examination's classes,
@@ -87,10 +88,8 @@ function AdminResults() {
     releasedAt: classExam?.released_at,
     onError: setError,
   });
-  const { roster, rosterLoading, resetRoster } = useClassRoster(
-    classExam,
-    setError
-  );
+  const { roster, rosterReady } = useClassRoster(classExam, setError);
+  const resultReady = resultExamId === routeClassExamId;
 
   // Sends addresses that don't match an examination back to one that exists.
   useEffect(() => {
@@ -113,7 +112,6 @@ function AdminResults() {
     navigate(
       `${EXAM_RESULTS_PATH}/${selectedGroup.exams[0].id}/classes/${exam.id}`
     );
-    resetRoster(exam);
     setStudentSearch("");
     setError("");
   };
@@ -222,9 +220,9 @@ function AdminResults() {
 
   const askDeleteGroup = (group) =>
     setConfirmation({
-      title: "Delete this examination?",
-      message: `This permanently deletes the examination for ${group.exams.length} ${group.exams.length === 1 ? "class" : "classes"}, including all subject assignments, marks, and results.`,
-      confirmLabel: "Delete examination",
+      title: `Delete ${shortTitle(group)}, ${group.term}?`,
+      message: `The marks of ${plural(group.exams.length, "class", "classes")} will be deleted.`,
+      confirmLabel: "Delete",
       action: () => deleteGroup(group),
     });
 
@@ -294,15 +292,15 @@ function AdminResults() {
   } else if (screen === "class" && classExam) {
     content = (
       <AdminClassResults
+        key={classExam.id}
         exam={classExam}
-        result={resultExamId === routeClassExamId ? result : null}
+        marks={resultReady ? result.marks : []}
         roster={roster}
-        rosterLoading={rosterLoading}
+        loading={!error && !(resultReady && rosterReady)}
         busy={busy}
         studentSearch={studentSearch}
         onStudentSearchChange={setStudentSearch}
-        onBackToList={openList}
-        onBackToExam={() => openGroup(selectedGroup)}
+        onBack={() => openGroup(selectedGroup)}
         onRelease={() => openReleaseDialog("release-class")}
       />
     );
@@ -342,13 +340,16 @@ function AdminResults() {
       )}
 
       {confirmation && (
-        <ConfirmDialog
+        <AlertDialog
           title={confirmation.title}
-          message={confirmation.message}
-          confirmLabel={confirmation.confirmLabel}
-          busy={busy}
-          onConfirm={handleConfirm}
-          onCancel={() => setConfirmation(null)}
+          text={`${confirmation.message} You can’t undo this.`}
+          left={{ label: "Cancel", onClick: () => setConfirmation(null) }}
+          right={{
+            label: confirmation.confirmLabel,
+            onClick: handleConfirm,
+            isDanger: true,
+          }}
+          onClose={() => setConfirmation(null)}
         />
       )}
 

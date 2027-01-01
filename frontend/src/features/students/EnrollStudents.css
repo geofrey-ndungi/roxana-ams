@@ -1,0 +1,56 @@
+.en-header {
+  margin-top: 12px;
+}
+
+.en-views button {
+  height: 40px;
+  font-size: 15px;
+}
+
+.en-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.en-place > .ui-label {
+  flex: 0 1 240px;
+}
+
+.en-toolbar {
+  margin: 6px 0 12px;
+}
+
+.en-count {
+  display: inline-flex;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--soft);
+}
+
+.en-table {
+  min-width: 560px;
+}
+
+/* A click anywhere on the row ticks it */
+.en-table tbody tr {
+  position: relative;
+}
+
+.en-table tbody .ui-check::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.en-table .ui-check {
+  gap: 14px;
+}
+
+@media (max-width: 560px) {
+  .en-place > .ui-label,
+  .en-place > .ui-button {
+    flex: 1 1 100%;
+  }
+}

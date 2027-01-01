@@ -1,3 +1,4 @@
+import CustomDropdown from "../../../components/CustomDropdown";
 import SearchField from "../../../components/SearchField";
 import { formatMark } from "./examHelpers";
 
@@ -30,19 +31,20 @@ function TeacherMarksTable({
             onChange={onStudentSearchChange}
           />
           {subjects.length > 0 && (
-            <select
-              className="ui-field is-small"
-              aria-label="Subject"
+            <CustomDropdown
+              isSmall
+              fits
+              label="Subject"
               value={activeSubjectId}
-              onChange={(event) => onSubjectChange(event.target.value)}
-            >
-              {subjects.length > 1 && <option value="">All subjects</option>}
-              {subjects.map((subject) => (
-                <option key={subject.id} value={String(subject.subject)}>
-                  {subject.subject_name}
-                </option>
-              ))}
-            </select>
+              onChange={onSubjectChange}
+              options={[
+                ...(subjects.length > 1 ? [{ value: "", label: "All subjects" }] : []),
+                ...subjects.map((subject) => ({
+                  value: String(subject.subject),
+                  label: subject.subject_name,
+                })),
+              ]}
+            />
           )}
         </div>
       </div>

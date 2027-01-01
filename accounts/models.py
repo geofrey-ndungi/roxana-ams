@@ -1,6 +1,9 @@
+import uuid
+
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
+from django.utils import timezone
 
 
 
@@ -36,6 +39,18 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.username} ({self.role})"
+
+    def save(self, *args, **kwargs):
+        # Django keeps the new password here until it is saved
+        has_new_password = self._password is not None and self.pk is not None
+        super().save(*args, **kwargs)
+        if has_new_password:
+            self.device_sessions.all().delete()  # signs out every device
+
+    @property
+    def avatar_url(self):
+        """The admin site shows this photo beside your name."""
+        return self.photo.url if self.photo else None
     
     
 
@@ -56,3 +71,21 @@ class Guardian(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.relationship}) - {self.student.username}"
+
+
+class Session(models.Model):
+    """One device that is signed in to the app. Deleting it signs the device out."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="device_sessions",
+    )
+    device = models.CharField(max_length=40)
+    browser = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen = models.DateTimeField(default=timezone.now, db_index=True)
+
+    def __str__(self):
+        return f"{self.user.username}, {self.device}, {self.browser}"

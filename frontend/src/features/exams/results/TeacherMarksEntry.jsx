@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../../api/axios";
+import CustomDropdown from "../../../components/CustomDropdown";
 import Avatar from "../../../components/Avatar";
 import { errorMessage } from "./examHelpers";
 
@@ -98,22 +99,18 @@ function TeacherMarksEntry({
             </span>
           )}
         </h2>
-        <select
-          className="ui-field is-small"
-          aria-label="Subject"
+        <CustomDropdown
+          isSmall
+          fits
+          label="Subject"
+          placeholder="Choose a subject"
           value={subjectId}
-          onChange={(event) => onSubjectChange(event.target.value)}
-        >
-          <option value="" disabled>
-            Choose a subject
-          </option>
-          {exam.subjects.map((subject) => (
-            <option key={subject.id} value={String(subject.id)}>
-              {subject.subject_name}
-              {subject.submitted ? ", submitted" : ""}
-            </option>
-          ))}
-        </select>
+          onChange={onSubjectChange}
+          options={exam.subjects.map((subject) => ({
+            value: String(subject.id),
+            label: `${subject.subject_name}${subject.submitted ? ", submitted" : ""}`,
+          }))}
+        />
       </div>
 
       {assignment?.submitted && (
