@@ -1,4 +1,4 @@
-from rest_framework import viewsets
+from rest_framework import serializers, viewsets
 from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leaver, Attendance, Period, Lesson
 from .serializers import (AcademicYearSerializer,
                           TermSerializer, 
@@ -362,8 +362,19 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             queryset = queryset.none()  # any other role sees nothing
 
         # Optional filters: /api/enrollments/?school_class=1&academic_year=2
+        # ?date=2026-10-16 gives the students of the school year on that day
         school_class = self.request.query_params.get("school_class")
         academic_year = self.request.query_params.get("academic_year")
+        raw_date = self.request.query_params.get("date")
+
+        if raw_date:
+            try:
+                day = datetime.date.fromisoformat(raw_date)
+            except ValueError as error:
+                raise serializers.ValidationError(
+                    {"detail": "The date must look like 2026-10-16."}
+                ) from error
+            queryset = queryset.filter(academic_year=current_academic_year(day))
 
         if school_class:
             queryset = queryset.filter(school_class_id=school_class)
@@ -627,10 +638,18 @@ class AttendanceViewSet(viewsets.ModelViewSet):
             [record.get("enrollment") for record in records]
         )
 
+        year = current_academic_year(day)
         for record in records:
             enrollment = enrollments.get(record.get("enrollment"))
             if enrollment is None:
                 return Response({"detail": "One of the students was not found."}, status=400)
+
+            # Someone enrolled for next year already isn't in the class yet
+            if year is None or enrollment.academic_year_id != year.id:
+                return Response(
+                    {"detail": "One of the students is not in the class that year."},
+                    status=400,
+                )
 
             # A teacher can only save attendance for their own class
             if user.role == "TEACHER" and enrollment.school_class.class_teacher_id != user.id:

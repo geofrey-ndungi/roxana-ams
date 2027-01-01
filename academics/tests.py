@@ -2079,3 +2079,66 @@ class AnnouncementTests(TestCase):
         self.assertEqual(len(two["items"]), 2)
         rest = self.as_user(self.boss).get("/api/announcements/?skip=50").data
         self.assertEqual((len(rest["items"]), rest["more"]), (10, False))
+
+
+class AttendanceYearTests(TestCase):
+    """A class can have students for two years at once: this one and the next."""
+
+    def setUp(self):
+        self.teacher = User.objects.create_user(
+            username="year-teacher", password="test-password", role="TEACHER"
+        )
+        self.school_class = SchoolClass.objects.create(
+            name="Grade 5", class_teacher=self.teacher
+        )
+        self.enrollments = {}
+        for year in (2025, 2026):
+            student = User.objects.create_user(
+                username=f"student-{year}", password="test-password", role="STUDENT"
+            )
+            self.enrollments[year] = Enrollment.objects.create(
+                student=student,
+                school_class=self.school_class,
+                academic_year=AcademicYear.objects.create(
+                    year=year, start_date=date(year, 1, 5), end_date=date(year, 10, 30)
+                ),
+            )
+        self.client = APIClient()
+        self.client.force_authenticate(self.teacher)
+
+    def test_a_day_lists_only_the_students_of_its_school_year(self):
+        for day, year in (
+            ("2025-10-16", 2025),
+            ("2026-01-04", 2025),
+            ("2026-01-05", 2026),
+        ):
+            with self.subTest(day=day):
+                response = self.client.get(
+                    "/api/enrollments/",
+                    {"school_class": self.school_class.id, "date": day},
+                )
+                self.assertEqual(
+                    [item["id"] for item in response.data], [self.enrollments[year].id]
+                )
+
+    def test_a_wrong_date_is_refused(self):
+        response = self.client.get("/api/enrollments/", {"date": "16 October"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_attendance_is_only_saved_for_students_of_that_year(self):
+        def save(year):
+            return self.client.post(
+                "/api/attendance/bulk/",
+                {
+                    "date": "2026-01-04",
+                    "records": [
+                        {"enrollment": self.enrollments[year].id, "status": "PRESENT"}
+                    ],
+                },
+                format="json",
+            )
+
+        self.assertEqual(save(2026).status_code, 400)
+        self.assertFalse(Attendance.objects.exists())
+        self.assertEqual(save(2025).status_code, 200)
+        self.assertEqual(Attendance.objects.count(), 1)
