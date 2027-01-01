@@ -23,6 +23,7 @@ import AddStudent from "./features/students/AddStudent";
 import EnrollBoard from "./features/students/EnrollBoard";
 import EnrollStudents from "./features/students/EnrollStudents";
 import Teachers from "./features/teachers/Teachers";
+import NewTeacher from "./features/teachers/NewTeacher";
 import TeacherProfile from "./features/teachers/TeacherProfile";
 import AcademicYears from "./features/years/AcademicYears";
 import Announcements from "./features/announcements/Announcements";
@@ -88,6 +89,7 @@ function App() {
           <Route path="/students/enroll/list" element={<EnrollStudents />} />
           <Route path="/students/:studentId" element={<StudentProfile />} />
           <Route path="/teachers" element={<Teachers />} />
+          <Route path="/teachers/new" element={<NewTeacher />} />
           <Route path="/teachers/:teacherId" element={<TeacherProfile />} />
           <Route path="/classes" element={<Classes />} />
           <Route path="classes/:id" element={<ClassProfile />} />

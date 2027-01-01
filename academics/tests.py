@@ -905,7 +905,7 @@ class TeacherDirectoryTests(TestCase):
             {
                 "first_name": "Morgana",
                 "last_name": "Teacher",
-                "phone_number": "",
+                "phone_number": "0712 345 678",
                 "email": "new@example.com",
                 "role": "ADMIN",
                 "username": "changed",
@@ -917,9 +917,21 @@ class TeacherDirectoryTests(TestCase):
         self.assertEqual(response.data["name"], "Morgana Teacher")
         self.teacher.refresh_from_db()
         self.assertEqual(self.teacher.email, "new@example.com")
-        self.assertEqual(self.teacher.phone_number, "")
+        self.assertEqual(self.teacher.phone_number, "0712 345 678")
         self.assertEqual(self.teacher.role, "TEACHER")
         self.assertEqual(self.teacher.username, "teacher-directory-teacher")
+
+    def test_what_a_teacher_must_have_cannot_be_emptied(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch(
+            f"/api/teachers/{self.teacher.id}/",
+            {"gender": "", "phone_number": "", "email": "", "date_of_birth": "2999-01-01"},
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            set(response.data), {"gender", "phone_number", "email", "date_of_birth"}
+        )
 
     def test_wrong_teacher_details_are_refused(self):
         self.client.force_authenticate(self.admin)
@@ -2813,3 +2825,126 @@ class SubjectTeacherTests(TestCase):
         self.assertEqual(profile["class_teacher_of"], [])
         self.assertEqual(len(profile["teaches"]), 2)
         self.assertEqual(self.get(self.new, "profile/me")["teaches"], [])
+
+
+class NewTeacherTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("head", password="pw", role="ADMIN")
+        self.ian = User.objects.create_user("ian", password="pw", role="TEACHER", first_name="Ian")
+        self.ruth = User.objects.create_user("ruth", password="pw", role="TEACHER")
+        today = timezone.localdate()
+        year = AcademicYear.objects.create(
+            year=today.year, start_date=today - timedelta(50), end_date=today + timedelta(200)
+        )
+        self.term = Term.objects.create(
+            academic_year=year,
+            name="TERM_1",
+            start_date=today - timedelta(10),
+            end_date=today + timedelta(60),
+        )
+        self.period = Period.objects.create(name="One", start_time=time(8), end_time=time(9))
+        self.five = SchoolClass.objects.create(name="Grade 5", class_teacher=self.ian)
+        self.six = SchoolClass.objects.create(name="Grade 6")
+        self.maths = Subject.objects.create(name="Mathematics", code="MATH")
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def add(self, classes=(), **changes):
+        # Sent as a form, like the page does
+        teaches = [{"subject": self.maths.pk, "school_class": one.pk} for one in classes]
+        details = {
+            "first_name": "Patience",
+            "last_name": "Wangari",
+            "gender": "FEMALE",
+            "phone_number": "0712 345 678",
+            "email": "p@example.com",
+            "teaches": json.dumps(teaches),
+            **changes,
+        }
+        return self.client.post("/api/teachers/", details, format="multipart")
+
+    def lesson(self, school_class, teacher):
+        return Lesson.objects.create(
+            term=self.term,
+            school_class=school_class,
+            teacher=teacher,
+            subject=self.maths,
+            day=1,
+            period=self.period,
+        )
+
+    def test_a_new_teacher_can_log_in_and_needs_no_class(self):
+        response = self.add(date_of_birth="")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["username"], "patience.wangari")
+        self.assertEqual(response.data["class_teacher_of"], [])
+        teacher = User.objects.get(pk=response.data["id"])
+        self.assertEqual((teacher.role, teacher.email), ("TEACHER", "p@example.com"))
+        login = {key: response.data[key] for key in ("username", "password")}
+        self.assertEqual(APIClient().post("/api/token/", login).status_code, 200)
+
+    def test_gets_classes_without_a_teacher(self):
+        # Grade 6 doesn't take the subject yet
+        response = self.add([self.six], class_teacher_of=self.six.pk)
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["class_teacher_of"], ["Grade 6"])
+        teacher = User.objects.get(pk=response.data["id"])
+        self.assertEqual(teacher.subjects_taught.get().school_class, self.six)
+
+    def test_takes_over_from_someone_who_left(self):
+        lesson = self.lesson(self.five, self.ian)
+        self.ian.is_active = False
+        self.ian.save()
+        response = self.add([self.five], class_teacher_of=self.five.pk)
+        self.assertEqual(response.status_code, 201, response.data)
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.teacher_id, response.data["id"])
+
+    def test_nobody_is_replaced(self):
+        self.lesson(self.five, self.ian)
+        for details, reason in (
+            ({"classes": [self.six, self.five]}, "Ian teaches Mathematics in Grade 5"),
+            ({"class_teacher_of": self.five.pk}, "Ian is the class teacher of Grade 5"),
+        ):
+            with self.subTest(reason=reason):
+                response = self.add(**details)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.data["detail"], reason)
+        self.assertEqual(User.objects.filter(role="TEACHER").count(), 2)
+        self.assertEqual(SubjectClass.objects.count(), 1)
+
+    def test_two_lessons_at_the_same_time_add_nothing(self):
+        self.lesson(self.five, self.ian)
+        self.lesson(self.six, self.ruth)
+        User.objects.filter(role="TEACHER").update(is_active=False)
+        response = self.add([self.five, self.six])
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Monday, One", response.data["detail"])
+        self.assertEqual(User.objects.filter(role="TEACHER").count(), 2)
+
+    def test_wrong_details_are_refused_and_nothing_is_saved(self):
+        tomorrow = (timezone.localdate() + timedelta(days=1)).isoformat()
+        for field, value in {
+            "first_name": "  ",
+            "gender": "OTHER",
+            "email": "not an email",
+            "phone_number": "call me",
+            "date_of_birth": tomorrow,
+            "photo": SimpleUploadedFile("photo.jpg", b"not a photo"),
+            "class_teacher_of": 9999,
+            "teaches": json.dumps([{"subject": self.maths.pk, "school_class": 9999}]),
+        }.items():
+            with self.subTest(field=field):
+                response = self.add(**{field: value})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.data)
+        for teaches in ("not json", "5", "[5]", '{"subject": 1}', '[{"subject": "x"}]'):
+            with self.subTest(teaches=teaches):
+                self.assertEqual(self.add(teaches=teaches).status_code, 400)
+        self.assertEqual(User.objects.filter(role="TEACHER").count(), 2)
+
+    def test_role_cannot_be_sent_in_and_only_admins_can_add(self):
+        teacher = User.objects.get(pk=self.add(role="ADMIN", is_superuser="true").data["id"])
+        self.assertEqual((teacher.role, teacher.is_superuser), ("TEACHER", False))
+        self.client.force_authenticate(teacher)
+        self.assertEqual(self.add().status_code, 403)

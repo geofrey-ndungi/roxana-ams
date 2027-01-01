@@ -10,6 +10,7 @@ from .serializers import (AcademicYearSerializer,
                           EditStudentSerializer,
                           EditTeacherSerializer)
 from .examination_views import student_exam_results
+from .new_teacher import NewTeacherSerializer, add_teacher
 from .permissions import IsAdminOrReadOnly, IsClassTeacherOrAdmin
 from .school_year import (
     SchoolYearSerializer,
@@ -18,7 +19,7 @@ from .school_year import (
     delete_year,
     describe_year,
 )
-from .subject_teachers import classes_of, marks_to_enter
+from .subject_teachers import SubjectError, classes_of, marks_to_enter
 from .timetable_copy import CopyError, copy_lessons, list_sources
 from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
@@ -1412,6 +1413,43 @@ class TeacherListView(APIView):
                 }
                 for teacher in teachers
             ]
+        )
+
+    def post(self, request):
+        """Adds a teacher, with their class and their subjects, in one go."""
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Only administrators can add teachers."}, status=403
+            )
+
+        serializer = NewTeacherSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            teacher, password = add_teacher(serializer.validated_data)
+        except SubjectError as error:
+            return Response({"detail": str(error)}, status=400)
+        except IntegrityError:
+            # Someone else took the same username just now
+            return Response(
+                {"detail": "The teacher was not added. Please try again."}, status=400
+            )
+
+        return Response(
+            {
+                "id": teacher.pk,
+                "name": teacher.get_full_name(),
+                "username": teacher.username,
+                "password": password,
+                "photo": (
+                    request.build_absolute_uri(teacher.photo.url)
+                    if teacher.photo
+                    else None
+                ),
+                "class_teacher_of": list(
+                    teacher.classes_taught.values_list("name", flat=True)
+                ),
+            },
+            status=201,
         )
 
 

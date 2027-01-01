@@ -1,4 +1,4 @@
-"""Makes the username and the first password of a new student."""
+"""Makes the username and the first password of a new student or teacher."""
 import re
 import secrets
 import unicodedata
@@ -15,10 +15,11 @@ def _plain(text):
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
-def make_username(first_name, last_name):
-    """amani.kamau, or amani.kamau2 when that one is taken."""
+def make_username(first_name, last_name, otherwise="student"):
+    """amani.kamau, or amani.kamau2 when that one is taken. "otherwise" is for a
+    name without any letters that can be in a username."""
     parts = [_plain(first_name), _plain(last_name)]
-    base = ".".join(part for part in parts if part)[:140] or "student"
+    base = ".".join(part for part in parts if part)[:140] or otherwise
     username = base
     number = 2
     while User.objects.filter(username__iexact=username).exists():

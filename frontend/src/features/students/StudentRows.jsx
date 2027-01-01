@@ -4,12 +4,12 @@ import Segments from "../../components/Segments";
 import { GENDERS, MONTHS, RELATIONSHIPS } from "./studentForm";
 import "./StudentRows.css";
 
-// The rows that "New student" and "Edit student" have in common.
+// The rows that "New student", "Edit student" and "New teacher" have in common.
 
 // One line of a card: the name on the left, what you fill in on the right.
 // "error" is a message, or true when the field is only missing.
 // "note" is something to know about what was chosen.
-function Row({ label, htmlFor, error, errorId, note, children }) {
+export function Row({ label, htmlFor, error, errorId, note, children }) {
   return (
     <div className={`ns-row ${error ? "is-bad" : ""}`}>
       <div className="ns-line">
@@ -30,7 +30,7 @@ function Row({ label, htmlFor, error, errorId, note, children }) {
   );
 }
 
-function TextRow({ label, error, required = false, onChange, ...input }) {
+export function TextRow({ label, error, required = false, onChange, ...input }) {
   const id = useId();
   return (
     <Row label={label} htmlFor={id} error={error} errorId={`${id}-error`}>
@@ -45,6 +45,44 @@ function TextRow({ label, error, required = false, onChange, ...input }) {
         onChange={(event) => onChange(event.target.value)}
         {...input}
       />
+    </Row>
+  );
+}
+
+export function BirthRow({ birth, error, onChange }) {
+  const changeBirth = (changes) => onChange({ ...birth, ...changes });
+  return (
+    <Row label="Date of birth" error={error}>
+      <div className="ns-birth" role="group" aria-label="Date of birth">
+        <input
+          aria-label="Day of birth"
+          placeholder="Day"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={2}
+          aria-invalid={error ? true : undefined}
+          value={birth.day}
+          onChange={(event) => changeBirth({ day: event.target.value })}
+        />
+        <CustomDropdown
+          label="Month of birth"
+          placeholder="Month"
+          options={MONTHS}
+          value={birth.month}
+          invalid={Boolean(error)}
+          onChange={(month) => changeBirth({ month })}
+        />
+        <input
+          aria-label="Year of birth"
+          placeholder="Year"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={4}
+          aria-invalid={error ? true : undefined}
+          value={birth.year}
+          onChange={(event) => changeBirth({ year: event.target.value })}
+        />
+      </div>
     </Row>
   );
 }
@@ -92,9 +130,6 @@ export function StudentRows({
 }) {
   const classFieldId = useId();
   const yearFieldId = useId();
-  const birthError = errorOf("birth");
-  const changeBirth = (changes) =>
-    onChange({ birth: { ...student.birth, ...changes } });
 
   return (
     <>
@@ -157,38 +192,11 @@ export function StudentRows({
         error={errorOf("admission_number")}
         onChange={(value) => onChange({ admission_number: value })}
       />
-      <Row label="Date of birth" error={birthError}>
-        <div className="ns-birth" role="group" aria-label="Date of birth">
-          <input
-            aria-label="Day of birth"
-            placeholder="Day"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={2}
-            aria-invalid={birthError ? true : undefined}
-            value={student.birth.day}
-            onChange={(event) => changeBirth({ day: event.target.value })}
-          />
-          <CustomDropdown
-            label="Month of birth"
-            placeholder="Month"
-            options={MONTHS}
-            value={student.birth.month}
-            invalid={Boolean(birthError)}
-            onChange={(month) => changeBirth({ month })}
-          />
-          <input
-            aria-label="Year of birth"
-            placeholder="Year"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            aria-invalid={birthError ? true : undefined}
-            value={student.birth.year}
-            onChange={(event) => changeBirth({ year: event.target.value })}
-          />
-        </div>
-      </Row>
+      <BirthRow
+        birth={student.birth}
+        error={errorOf("birth")}
+        onChange={(birth) => onChange({ birth })}
+      />
       <TextRow
         label="Residence"
         maxLength={255}

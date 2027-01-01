@@ -93,6 +93,21 @@ def check_phone(value):
     return value
 
 
+MAX_PHOTO_MB = 5
+
+
+def check_photo(value):
+    if value and value.size > MAX_PHOTO_MB * 1024 * 1024:
+        raise serializers.ValidationError(f"Choose a photo smaller than {MAX_PHOTO_MB} MB.")
+    return value
+
+
+def check_birth(value):
+    if value and value >= timezone.localdate():
+        raise serializers.ValidationError("The date of birth must be in the past.")
+    return value
+
+
 class GuardianSerializer(serializers.ModelSerializer):
     class Meta:
         model = Guardian
@@ -107,19 +122,29 @@ class EditTeacherSerializer(serializers.ModelSerializer):
 
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
+    gender = serializers.ChoiceField(choices=User.Gender.choices)
+    phone_number = serializers.CharField(max_length=20)
+    email = serializers.EmailField(max_length=254)
 
     class Meta:
         model = User
-        fields = ["first_name", "last_name", "phone_number", "email"]
+        fields = [
+            "first_name", "last_name", "gender", "date_of_birth", "phone_number",
+            "email", "residence", "photo",
+        ]
+
+    def validate_date_of_birth(self, value):
+        return check_birth(value)
 
     def validate_phone_number(self, value):
         return check_phone(value)
 
+    def validate_photo(self, value):
+        return check_photo(value)
+
 
 class NewStudentSerializer(serializers.ModelSerializer):
     """Checks the "Add student" form. The view does the saving."""
-
-    MAX_PHOTO_MB = 5
 
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
@@ -154,19 +179,13 @@ class NewStudentSerializer(serializers.ModelSerializer):
         return value
 
     def validate_date_of_birth(self, value):
-        if value and value >= timezone.localdate():
-            raise serializers.ValidationError("The date of birth must be in the past.")
-        return value
+        return check_birth(value)
 
     def validate_phone_number(self, value):
         return check_phone(value)
 
     def validate_photo(self, value):
-        if value and value.size > self.MAX_PHOTO_MB * 1024 * 1024:
-            raise serializers.ValidationError(
-                f"Choose a photo smaller than {self.MAX_PHOTO_MB} MB."
-            )
-        return value
+        return check_photo(value)
 
     def validate_guardians(self, value):
         guardians = GuardianSerializer(data=value, many=True)

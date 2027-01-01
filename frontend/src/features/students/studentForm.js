@@ -47,6 +47,7 @@ const TEXT_FIELDS = [
   "residence",
   "phone_number",
 ];
+
 export const REQUIRED = ["first_name", "last_name", "gender", "classId", "admission_number"];
 
 const GUARDIAN_FIELDS = Object.keys(EMPTY_GUARDIAN);
@@ -104,7 +105,7 @@ const FIELD_NAMES = {
   school_class: "classId",
   academic_year: "classId",
 };
-const FORM_FIELDS = [...TEXT_FIELDS, "photo", ...Object.keys(FIELD_NAMES)];
+const FORM_FIELDS = [...TEXT_FIELDS, "email", "photo", ...Object.keys(FIELD_NAMES)];
 
 const firstMessages = (errors) =>
   Object.fromEntries(
