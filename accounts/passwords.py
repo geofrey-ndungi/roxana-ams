@@ -1,12 +1,15 @@
-"""Changing your own password."""
+"""Changing your own password, and the office giving someone a new one."""
+from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from rest_framework import serializers
+from django.shortcuts import get_object_or_404
+from rest_framework import permissions, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .logins import make_password
 from .models import User
 from .sessions import start_session
 from .tries import TooManyTries, count_try
@@ -21,6 +24,10 @@ PROBLEMS = {
     "password_entirely_numeric": "Use some letters too, not only numbers",
     "password_too_similar": "That is too close to your name or username",
 }
+
+
+def _tries_key(user):
+    return f"password-tries:{user.pk}"
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -52,7 +59,7 @@ class ChangePasswordView(APIView):
         current = serializer.validated_data["current"]
         new = serializer.validated_data["new"]
 
-        key = f"password-tries:{request.user.pk}"
+        key = _tries_key(request.user)
         if count_try(key) > MAX_TRIES:
             raise TooManyTries()
 
@@ -73,3 +80,38 @@ class ChangePasswordView(APIView):
             # Saving it signed out every device, so this one is signed in again
             tokens = start_session(user, request)
         return Response(tokens)
+
+
+class IsAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role == "ADMIN"
+
+
+class ResetPasswordView(APIView):
+    """POST: a new password for a teacher or a student who forgot theirs.
+
+    It is made here and only in this answer: nobody can read it later. Another
+    administrator can't be reset this way, so one stolen login can't take the rest.
+    """
+
+    permission_classes = [IsAdmin]
+
+    def post(self, request, pk):
+        password = make_password()
+        with transaction.atomic():
+            user = get_object_or_404(
+                User.objects.select_for_update(),
+                pk=pk,
+                role__in=[User.Role.TEACHER, User.Role.STUDENT],
+                is_staff=False,
+                is_superuser=False,
+                is_active=True,
+            )
+            user.set_password(password)
+            user.save(update_fields=["password"])  # signs out every device
+            # Who did it, for "Recent changes" in the Django admin
+            LogEntry.objects.log_actions(
+                request.user.pk, [user], CHANGE, "Reset the password."
+            )
+        cache.delete(_tries_key(user))
+        return Response({"username": user.username, "password": password})

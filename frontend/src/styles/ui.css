@@ -200,6 +200,14 @@
   min-width: 0;
 }
 
+.ui-identity > .ui-identity-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 100%;
+}
+
 /* Card */
 
 .ui-card {
@@ -328,6 +336,11 @@
   height: 36px;
   padding: 0 16px;
   font-size: 14px;
+}
+
+.ui-button.is-white.is-small {
+  gap: 6px;
+  padding: 0 16px 0 12px;
 }
 
 .ui-button:disabled {

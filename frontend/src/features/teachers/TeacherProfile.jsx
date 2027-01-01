@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, SquarePen } from "lucide-react";
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import ContactRow from "../../components/ContactRow";
 import LoadProblem from "../../components/LoadProblem";
 import PageSkeleton from "../../components/PageSkeleton";
+import ResetPassword from "../../components/ResetPassword";
 import { retryPause } from "../../utils/retry";
 import { subjectColor } from "../timetable/timetable";
 import EditTeacherDialog from "./EditTeacherDialog";
@@ -111,9 +112,17 @@ function TeacherProfile() {
             {ownClasses.length ? `Class teacher, ${ownClasses.join(", ")}` : "Teacher"}
           </p>
         </div>
-        <button type="button" className="ui-button" onClick={() => setEditing(true)}>
-          Edit
-        </button>
+        <div className="ui-identity-actions">
+          <ResetPassword userId={teacher.id} name={teacher.name} />
+          <button
+            type="button"
+            className="ui-button is-white is-small"
+            onClick={() => setEditing(true)}
+          >
+            <SquarePen size={17} strokeWidth={1.8} aria-hidden="true" />
+            Edit teacher
+          </button>
+        </div>
       </header>
 
       <div className="ui-row tp-columns">

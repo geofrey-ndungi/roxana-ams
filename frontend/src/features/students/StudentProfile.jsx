@@ -6,6 +6,7 @@ import Avatar from "../../components/Avatar";
 import ContactRow from "../../components/ContactRow";
 import LoadProblem from "../../components/LoadProblem";
 import PageSkeleton from "../../components/PageSkeleton";
+import ResetPassword from "../../components/ResetPassword";
 import { formatDate, plural } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
 import { shortTitle } from "../exams/results/examHelpers";
@@ -210,14 +211,17 @@ function StudentProfile() {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          className="ui-button is-white"
-          onClick={() => setEditing(true)}
-        >
-          <SquarePen size={20} strokeWidth={1.8} aria-hidden="true" />
-          Edit student
-        </button>
+        <div className="ui-identity-actions">
+          <ResetPassword userId={student.id} name={student.full_name} />
+          <button
+            type="button"
+            className="ui-button is-white is-small"
+            onClick={() => setEditing(true)}
+          >
+            <SquarePen size={17} strokeWidth={1.8} aria-hidden="true" />
+            Edit student
+          </button>
+        </div>
       </header>
 
       <div className="ui-row">
