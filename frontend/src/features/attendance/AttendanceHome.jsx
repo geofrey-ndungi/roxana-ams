@@ -1,4 +1,4 @@
-import { useOutletContext } from "react-router-dom";
+import { Navigate, useOutletContext } from "react-router-dom";
 import Attendance from "./Attendance";
 import AdminAttendance from "./admin/AdminAttendance";
 
@@ -7,6 +7,7 @@ function AttendanceHome() {
   const { user } = useOutletContext();
 
   if (user?.role === "ADMIN") return <AdminAttendance />;
+  if (!user?.class_teacher_of?.length) return <Navigate to="/" replace />;
   return <Attendance />;
 }
 

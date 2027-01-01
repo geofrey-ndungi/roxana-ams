@@ -18,6 +18,7 @@ from .school_year import (
     delete_year,
     describe_year,
 )
+from .subject_teachers import classes_of, marks_to_enter
 from .timetable_copy import CopyError, copy_lessons, list_sources
 from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
@@ -744,6 +745,14 @@ class MyProfileView(APIView):
         # The one the whole school is in, for the top bar
         year = current_academic_year(timezone.localdate())
         data["school_year"] = year.year if year else None
+        if request.user.role == "TEACHER":
+            data["email"] = request.user.email
+            data["phone_number"] = request.user.phone_number
+            # Empty for someone who only teaches subjects, or has just joined
+            data["class_teacher_of"] = list(
+                request.user.classes_taught.values_list("name", flat=True)
+            )
+            data["teaches"] = classes_of(request.user)
         return Response(data)
 
 
@@ -952,7 +961,14 @@ class TeacherDashboardView(APIView):
         # The class this teacher is in charge of
         school_class = user.classes_taught.first()
         if not school_class:
-            return Response({**base, "school_class": None})
+            return Response(
+                {
+                    **base,
+                    "school_class": None,
+                    "teaches": classes_of(user),
+                    "marks_to_enter": marks_to_enter(user),
+                }
+            )
 
         year = current_academic_year(today)
 

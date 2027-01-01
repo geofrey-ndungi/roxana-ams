@@ -5,6 +5,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import (
+    Enrollment,
     ExaminationMark,
     ExaminationSubject,
     Lesson,
@@ -12,7 +13,7 @@ from .models import (
     SubjectClass,
     Term,
 )
-from .school_year import current_term
+from .school_year import current_academic_year, current_term
 
 
 class SubjectError(Exception):
@@ -198,3 +199,64 @@ def _refuse_clash(moving, teacher):
                     f"{name_of(teacher)} teaches {taken[slot]} on "
                     f"{lesson.get_day_display()}, {period.name}"
                 )
+
+
+def classes_of(teacher):
+    """Each class a teacher takes, with one row for each subject, also before
+    its lessons are in the timetable."""
+    today = timezone.localdate()
+    term = term_shown()
+    rows = {
+        (link.school_class_id, link.subject_id): [link.school_class, link.subject, 0]
+        for link in teacher.subjects_taught.select_related("school_class", "subject")
+    }
+    # Someone who gives only some of the lessons has no link of their own
+    for lesson in teacher.lessons_taught.filter(term=term).select_related(
+        "school_class", "subject"
+    ):
+        row = rows.setdefault(
+            (lesson.school_class_id, lesson.subject_id),
+            [lesson.school_class, lesson.subject, 0],
+        )
+        row[2] += 2 if lesson.is_double else 1
+
+    students = Counter(
+        Enrollment.objects.filter(
+            academic_year=current_academic_year(today),
+            school_class__in={class_id for class_id, _ in rows},
+        ).values_list("school_class_id", flat=True)
+    )
+    return [
+        {
+            "class_id": school_class.pk,
+            "class_name": school_class.name,
+            "subject_id": subject.pk,
+            "subject_name": subject.name,
+            "students": students[school_class.pk],
+            "lessons": lessons,
+        }
+        for school_class, subject, lessons in sorted(
+            rows.values(), key=lambda row: (row[0].name, row[1].name)
+        )
+    ]
+
+
+def marks_to_enter(teacher):
+    """The teacher's subjects in exams that are still waiting for their marks."""
+    waiting = ExaminationSubject.objects.filter(
+        teacher=teacher, submitted_at=None, examination__released_at=None
+    ).select_related("subject", "examination__school_class", "examination__term__academic_year")
+    return [
+        {
+            "id": item.pk,
+            "exam": item.examination_id,
+            "title": item.examination.title,
+            "term_label": (
+                f"{item.examination.term.get_name_display()} "
+                f"{item.examination.term.academic_year.year}"
+            ),
+            "class_name": item.examination.school_class.name,
+            "subject_name": item.subject.name,
+        }
+        for item in waiting.order_by("examination__school_class__name", "subject__name")
+    ]

@@ -7,6 +7,7 @@ import { AttendanceToday, LastDays, News, OverviewSkeleton } from "../Overview";
 import { STATUSES, countStatuses, rateOf } from "../attendance";
 import FollowUp from "./FollowUp";
 import LessonsToday from "./LessonsToday";
+import SubjectTeacherDashboard from "./SubjectTeacherDashboard";
 import StudentList from "./StudentList";
 import "./TeacherDashboard.css";
 
@@ -230,23 +231,7 @@ function TeacherDashboard() {
   if (!data) return <OverviewSkeleton />;
 
   if (!data.school_class) {
-    return (
-      <div className="ui-panes ov-page is-loaded">
-        <div className="ov-main">
-          <div className="ui-message ov-message">
-            <h2>No class yet</h2>
-            <p>The school administrator hasn’t made you a class teacher.</p>
-            <button type="button" className="ui-button is-small" onClick={reload}>
-              Check again
-            </button>
-          </div>
-        </div>
-        <aside className="ov-side" aria-label="Today">
-          {data.news && <News items={data.news} />}
-          <LessonsToday />
-        </aside>
-      </div>
-    );
+    return <SubjectTeacherDashboard data={data} onReload={reload} />;
   }
 
   return (

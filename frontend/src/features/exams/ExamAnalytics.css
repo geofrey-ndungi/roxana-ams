@@ -112,6 +112,11 @@
   border-left: 1px solid var(--line);
 }
 
+/* Alone with one learning area, in line with what is below it */
+.ex-row > .ex-top:first-child {
+  padding: 0 8px;
+}
+
 /* The average in each learning area */
 
 .ex-chart .xc-scroll {
@@ -338,6 +343,10 @@
 @media (max-width: 1100px) {
   .ex-row {
     display: block;
+  }
+
+  .ex-row > .ex-top:first-child {
+    padding: 0;
   }
 
   .ex-row > .ex-top:not(:first-child) {

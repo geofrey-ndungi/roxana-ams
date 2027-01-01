@@ -20,6 +20,38 @@ const formatDate = (isoDate) =>
     timeZone: "UTC",
   });
 
+// "Class teacher, Grade 7", "Administrator", or the class of a student
+const roleLine = (profile) => {
+  if (profile.role === "ADMIN") return "Administrator";
+  if (profile.role === "TEACHER") {
+    const classes = profile.class_teacher_of;
+    return classes.length ? `Class teacher, ${classes.join(", ")}` : "Teacher";
+  }
+  return profile.school_class
+    ? [profile.school_class, profile.academic_year].filter(Boolean).join(", ")
+    : "Not in a class yet";
+};
+
+function Teaches({ rows }) {
+  return (
+    <section className="ui-card has-rows sp-half">
+      <h2 className="ui-heading">Teaches</h2>
+      {rows.length === 0 ? (
+        <p className="ui-empty">No classes yet.</p>
+      ) : (
+        <dl className="ui-facts">
+          {rows.map((row) => (
+            <div key={`${row.class_id}-${row.subject_id}`}>
+              <dt>{row.class_name}</dt>
+              <dd>{row.subject_name}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
 function MyProfile() {
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState("");
@@ -62,13 +94,21 @@ function MyProfile() {
   const attended = counts.PRESENT + counts.LATE;
   const guardians = profile.guardians || [];
 
+  const isStudent = profile.role === "STUDENT";
+
   const details = [
-    ["Admission number", profile.admission_number],
+    isStudent && ["Admission number", profile.admission_number],
     ["Username", profile.username],
+    ...(profile.role === "TEACHER"
+      ? [
+          ["Email", profile.email],
+          ["Phone", profile.phone_number],
+        ]
+      : []),
     ["Gender", profile.gender],
     ["Date of birth", formatDate(profile.date_of_birth)],
     ["Residence", profile.residence],
-  ];
+  ].filter(Boolean);
 
   return (
     <div className="ui-page is-narrow ui-enter">
@@ -76,11 +116,7 @@ function MyProfile() {
         <Avatar name={profile.full_name} photo={profile.photo} size="huge" />
         <div>
           <h1 className="ui-title">{profile.full_name}</h1>
-          <p className="ui-sub">
-            {profile.school_class
-              ? [profile.school_class, profile.academic_year].filter(Boolean).join(", ")
-              : "Not in a class yet"}
-          </p>
+          <p className="ui-sub">{roleLine(profile)}</p>
         </div>
       </header>
 
@@ -98,68 +134,74 @@ function MyProfile() {
             </dl>
           </section>
 
-          <section className="ui-card sp-half sp-attendance">
-            <h2 className="ui-heading">
-              Attendance
-              {totalRecorded > 0 && <span>{plural(totalRecorded, "day")}</span>}
-            </h2>
-            {totalRecorded === 0 ? (
-              <p className="ui-empty">No attendance recorded yet.</p>
-            ) : (
-              <AttendanceRing
-                counts={counts}
-                total={totalRecorded}
-                value={`${Math.round((attended / totalRecorded) * 100)}%`}
-                caption="in school"
-              />
-            )}
-          </section>
+          {profile.role === "TEACHER" && <Teaches rows={profile.teaches} />}
+
+          {isStudent && (
+            <section className="ui-card sp-half sp-attendance">
+              <h2 className="ui-heading">
+                Attendance
+                {totalRecorded > 0 && <span>{plural(totalRecorded, "day")}</span>}
+              </h2>
+              {totalRecorded === 0 ? (
+                <p className="ui-empty">No attendance recorded yet.</p>
+              ) : (
+                <AttendanceRing
+                  counts={counts}
+                  total={totalRecorded}
+                  value={`${Math.round((attended / totalRecorded) * 100)}%`}
+                  caption="in school"
+                />
+              )}
+            </section>
+          )}
         </div>
 
-        <section className="ui-card has-rows">
-          <h2 className="ui-heading">Guardians</h2>
-          {guardians.length === 0 ? (
-            <p className="ui-empty">No guardians added yet.</p>
-          ) : (
-            <ul className="ui-list">
-              {guardians.map((guardian, index) => (
-                <li key={index}>
-                  <Avatar name={guardian.name} />
-                  <div className="ui-list-line sp-guardian">
-                    <p>
-                      <b>{guardian.name}</b>
-                      <span className="ui-soft">
-                        {[guardian.relationship, guardian.phone_number, guardian.email]
-                          .filter(Boolean)
-                          .join(", ")}
+        {isStudent && (
+          <section className="ui-card has-rows">
+            <h2 className="ui-heading">Guardians</h2>
+            {guardians.length === 0 ? (
+              <p className="ui-empty">No guardians added yet.</p>
+            ) : (
+              <ul className="ui-list">
+                {guardians.map((guardian, index) => (
+                  <li key={index}>
+                    <Avatar name={guardian.name} />
+                    <div className="ui-list-line sp-guardian">
+                      <p>
+                        <b>{guardian.name}</b>
+                        <span className="ui-soft">
+                          {[guardian.relationship, guardian.phone_number, guardian.email]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </span>
+                      </p>
+                      <span className="sp-contact">
+                        {guardian.phone_number && (
+                          <a
+                            className="ui-icon-button"
+                            href={`tel:${guardian.phone_number}`}
+                            aria-label={`Call ${guardian.name}`}
+                          >
+                            <Phone size={18} aria-hidden="true" />
+                          </a>
+                        )}
+                        {guardian.email && (
+                          <a
+                            className="ui-icon-button"
+                            href={`mailto:${guardian.email}`}
+                            aria-label={`Email ${guardian.name}`}
+                          >
+                            <Mail size={18} aria-hidden="true" />
+                          </a>
+                        )}
                       </span>
-                    </p>
-                    <span className="sp-contact">
-                      {guardian.phone_number && (
-                        <a
-                          className="ui-icon-button"
-                          href={`tel:${guardian.phone_number}`}
-                          aria-label={`Call ${guardian.name}`}
-                        >
-                          <Phone size={18} aria-hidden="true" />
-                        </a>
-                      )}
-                      {guardian.email && (
-                        <a
-                          className="ui-icon-button"
-                          href={`mailto:${guardian.email}`}
-                          aria-label={`Email ${guardian.name}`}
-                        >
-                          <Mail size={18} aria-hidden="true" />
-                        </a>
-                      )}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

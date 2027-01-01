@@ -44,7 +44,7 @@ export const studentNav = {
   ],
 };
 
-export const teacherNav = {
+export const classTeacherNav = {
   main: [
     { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
     { label: "Attendance", icon: ClipboardCheck, to: "/attendance", section: "Daily operations" },
@@ -63,6 +63,19 @@ export const teacherNav = {
   ],
   sectionTitle: "",
   school: [],
+};
+
+// Someone who only teaches subjects has no register to mark and no report cards
+const CLASS_TEACHER_ONLY = ["/attendance", "/examinations/report-cards"];
+const isForEveryone = ({ to }) => !CLASS_TEACHER_ONLY.includes(to);
+
+export const teacherNav = {
+  ...classTeacherNav,
+  main: classTeacherNav.main
+    .filter(isForEveryone)
+    .map((item) =>
+      item.children ? { ...item, children: item.children.filter(isForEveryone) } : item,
+    ),
 };
 
 export const adminNav = {

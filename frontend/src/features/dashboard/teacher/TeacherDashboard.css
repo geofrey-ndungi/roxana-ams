@@ -1,4 +1,4 @@
-/* What only the class teacher's dashboard has. The rest is in ../Overview.css */
+/* What only the teachers' dashboards have. The rest is in ../Overview.css */
 
 .cd-actions {
   display: flex;
@@ -13,6 +13,68 @@
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Someone who teaches subjects only */
+
+.cd-marks,
+.ov-head + .ov-classes {
+  border-top: 1px solid var(--line);
+}
+
+.cd-marks {
+  padding: 20px 28px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cd-marks ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cd-marks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 54px;
+}
+
+.cd-marks li + li {
+  border-top: 1px solid var(--line);
+}
+
+.cd-marks p {
+  min-width: 0;
+  margin: 0;
+}
+
+.cd-marks p > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.cd-marks b {
+  font-weight: 600;
+}
+
+.cd-marks small {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.cd-marks a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.cd-classes tbody th {
+  font-weight: 600;
 }
 
 /* Students */
@@ -233,6 +295,10 @@
 }
 
 @media (max-width: 900px) {
+  .cd-marks {
+    padding: 20px 16px 4px;
+  }
+
   .cd-students-head {
     padding: 18px 16px 12px;
   }

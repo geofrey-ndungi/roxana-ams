@@ -33,6 +33,7 @@ from .models import (
     Period,
     SchoolClass,
     Subject,
+    SubjectClass,
     Term,
 )
 
@@ -2675,3 +2676,98 @@ class SubjectsTests(TestCase):
             self.save(f"Subject {number}", [self.five, self.six])
         with self.assertNumQueries(7):
             self.client.get("/api/subjects/")
+
+
+class SubjectTeacherTests(TestCase):
+    """Someone who teaches without being a class teacher, and someone who just joined."""
+
+    def setUp(self):
+        self.head, self.paul, self.new = (
+            User.objects.create_user(name.lower(), password="pw", role="TEACHER", first_name=name)
+            for name in ["Head", "Paul", "New"]
+        )
+        today = timezone.localdate()
+        self.year = AcademicYear.objects.create(
+            year=today.year, start_date=today - timedelta(50), end_date=today + timedelta(200)
+        )
+        self.term = Term.objects.create(
+            academic_year=self.year,
+            name="TERM_1",
+            start_date=today - timedelta(10),
+            end_date=today + timedelta(60),
+        )
+        self.five, self.six = (
+            SchoolClass.objects.create(name=f"Grade {n}", class_teacher=self.head) for n in [5, 6]
+        )
+        student = User.objects.create_user("kid", password="pw", role="STUDENT")
+        Enrollment.objects.create(
+            student=student, school_class=self.five, academic_year=self.year
+        )
+        self.maths = Subject.objects.create(name="Mathematics", code="MATH")
+        self.art = Subject.objects.create(name="Art", code="ART")
+        period = Period.objects.create(name="One", start_time=time(8), end_time=time(8, 35))
+        for day, double in [(1, False), (2, True)]:
+            Lesson.objects.create(
+                term=self.term,
+                school_class=self.five,
+                teacher=self.paul,
+                subject=self.maths,
+                day=day,
+                period=period,
+                is_double=double,
+            )
+        # Given to Paul on the Subjects page, without lessons yet
+        SubjectClass.objects.create(school_class=self.six, subject=self.art, teacher=self.paul)
+        self.client = APIClient()
+
+    def get(self, user, path):
+        self.client.force_authenticate(user)
+        response = self.client.get(f"/api/{path}/")
+        self.assertEqual(response.status_code, 200)
+        return response.data
+
+    def exam(self, teacher, **fields):
+        exam = Examination.objects.create(
+            title=f"Exam {Examination.objects.count() + 1}",
+            term=self.term,
+            school_class=self.five,
+            created_by=self.head,
+            **fields,
+        )
+        return ExaminationSubject.objects.create(
+            examination=exam, subject=self.maths, teacher=teacher
+        )
+
+    def test_dashboard_lists_the_classes_they_teach(self):
+        data = self.get(self.paul, "teacher/dashboard")
+        self.assertIsNone(data["school_class"])
+        self.assertEqual(
+            [
+                (row["class_name"], row["subject_name"], row["students"], row["lessons"])
+                for row in data["teaches"]
+            ],
+            [("Grade 5", "Mathematics", 1, 3), ("Grade 6", "Art", 0, 0)],
+        )
+
+    def test_dashboard_lists_only_their_own_marks_still_to_enter(self):
+        waiting = self.exam(self.paul)
+        self.exam(self.head)
+        self.exam(self.paul, released_at=timezone.now())
+        sent = self.exam(self.paul)
+        sent.submitted_at = timezone.now()
+        sent.save()
+        marks = self.get(self.paul, "teacher/dashboard")["marks_to_enter"]
+        self.assertEqual([row["id"] for row in marks], [waiting.pk])
+
+    def test_a_new_teacher_has_nothing_yet(self):
+        data = self.get(self.new, "teacher/dashboard")
+        self.assertEqual((data["teaches"], data["marks_to_enter"]), ([], []))
+
+    def test_profile_tells_class_teachers_from_the_others(self):
+        self.assertEqual(
+            self.get(self.head, "profile/me")["class_teacher_of"], ["Grade 5", "Grade 6"]
+        )
+        profile = self.get(self.paul, "profile/me")
+        self.assertEqual(profile["class_teacher_of"], [])
+        self.assertEqual(len(profile["teaches"]), 2)
+        self.assertEqual(self.get(self.new, "profile/me")["teaches"], [])

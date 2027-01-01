@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import CustomDropdown from "../../../components/CustomDropdown";
 import PageSkeleton from "../../../components/PageSkeleton";
 import { examName } from "../examAnalytics";
@@ -10,6 +11,9 @@ import useExaminations from "./useExaminations";
 import useExamResult from "./useExamResult";
 
 function TeacherResults() {
+  // The dashboard opens the exam and the subject that wait for marks
+  const { examId } = useParams();
+  const { state } = useLocation();
   const {
     examinations,
     loading,
@@ -18,9 +22,9 @@ function TeacherResults() {
     error,
     setError,
     reload,
-  } = useExaminations();
+  } = useExaminations(examId);
   const { busy, notice, showNotice, runAction } = useExamAction(setError);
-  const [entrySubjectId, setEntrySubjectId] = useState("");
+  const [entrySubjectId, setEntrySubjectId] = useState(state?.subject ?? "");
   const [tableSubjectId, setTableSubjectId] = useState(null);
   const [studentSearch, setStudentSearch] = useState("");
 
