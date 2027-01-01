@@ -22,7 +22,7 @@ import {
 
 export const studentNav = {
   main: [
-    { label: "Dashboard", icon: LayoutGrid, soon: true },
+    { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
     { label: "My Profile", icon: User, to: "/profile", section: "School management" },
     { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
     { label: "Attendance", icon: ClipboardCheck, to: "/my-attendance", section: "Daily operations" },
@@ -76,7 +76,7 @@ export const adminNav = {
     { label: "Classes", icon: DoorOpen, to: "/classes", section: "School management" },
     { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
     { label: "Academic years", icon: CalendarRange, to: "/academic-years", section: "School management" },
-    { label: "Attendance", icon: ClipboardCheck, soon: true, section: "Daily operations" },
+    { label: "Attendance", icon: ClipboardCheck, to: "/attendance", section: "Daily operations" },
     { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
     {
       label: "Examinations",

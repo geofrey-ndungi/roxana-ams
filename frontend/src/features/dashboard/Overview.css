@@ -99,8 +99,15 @@
   gap: 3px;
   height: 10px;
   margin: 16px 0 14px;
-  overflow: hidden;
-  border-radius: 5px;
+  clip-path: inset(0 round 5px);
+  transition: clip-path 480ms var(--ease-out);
+}
+
+/* Fills from the left when the page opens */
+@starting-style {
+  .ov-parts {
+    clip-path: inset(0 100% 0 0 round 5px);
+  }
 }
 
 .ov-parts span {
@@ -175,32 +182,6 @@
 .ov-days li {
   flex: 1;
   min-width: 0;
-}
-
-.ov-bar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  height: 124px;
-  margin-bottom: 7px;
-  border-bottom: 1px solid var(--line-strong);
-}
-
-.ov-bar b {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 22px;
-}
-
-.ov-bar > span {
-  width: min(44px, 60%);
-  border-radius: 5px 5px 0 0;
-  background: var(--accent-ink);
-}
-
-.ov-bar > .is-open {
-  background: color-mix(in srgb, var(--accent-ink) 45%, var(--card));
 }
 
 /* Classes */
@@ -297,11 +278,21 @@
   flex: none;
 }
 
+/* As long as the track, and pushed out of it to the left */
 .ov-track span {
   display: block;
   height: 100%;
   border-radius: 3px;
   background: var(--blue-fill);
+  transform: translateX(calc(var(--rate) * 1% - 100%));
+  transition: transform 420ms var(--ease-out);
+  transition-delay: calc(var(--index) * 30ms);
+}
+
+@starting-style {
+  .ov-track span {
+    transform: translateX(-100%);
+  }
 }
 
 /* Beside them */
@@ -530,5 +521,12 @@
 
   .ov-totals > a {
     margin: 0 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-parts,
+  .ov-track span {
+    transition: none;
   }
 }

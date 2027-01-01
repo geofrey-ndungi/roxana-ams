@@ -1,4 +1,4 @@
-from rest_framework import viewsets
+from rest_framework import serializers, viewsets
 from .models import AcademicYear, Term,  SchoolClass, Subject, Enrollment, Leaver, Attendance, Period, Lesson
 from .serializers import (AcademicYearSerializer,
                           TermSerializer, 
@@ -362,8 +362,19 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             queryset = queryset.none()  # any other role sees nothing
 
         # Optional filters: /api/enrollments/?school_class=1&academic_year=2
+        # ?date=2026-10-16 gives the students of the school year on that day
         school_class = self.request.query_params.get("school_class")
         academic_year = self.request.query_params.get("academic_year")
+        raw_date = self.request.query_params.get("date")
+
+        if raw_date:
+            try:
+                day = datetime.date.fromisoformat(raw_date)
+            except ValueError as error:
+                raise serializers.ValidationError(
+                    {"detail": "The date must look like 2026-10-16."}
+                ) from error
+            queryset = queryset.filter(academic_year=current_academic_year(day))
 
         if school_class:
             queryset = queryset.filter(school_class_id=school_class)
@@ -627,10 +638,18 @@ class AttendanceViewSet(viewsets.ModelViewSet):
             [record.get("enrollment") for record in records]
         )
 
+        year = current_academic_year(day)
         for record in records:
             enrollment = enrollments.get(record.get("enrollment"))
             if enrollment is None:
                 return Response({"detail": "One of the students was not found."}, status=400)
+
+            # Someone enrolled for next year already isn't in the class yet
+            if year is None or enrollment.academic_year_id != year.id:
+                return Response(
+                    {"detail": "One of the students is not in the class that year."},
+                    status=400,
+                )
 
             # A teacher can only save attendance for their own class
             if user.role == "TEACHER" and enrollment.school_class.class_teacher_id != user.id:
@@ -641,19 +660,25 @@ class AttendanceViewSet(viewsets.ModelViewSet):
 
         # All or nothing: if anything fails, none of it is saved
         with transaction.atomic():
+            saved = {
+                attendance.enrollment_id: attendance
+                for attendance in Attendance.objects.select_for_update().filter(
+                    date=day, enrollment__in=enrollments
+                )
+            }
             for record in records:
+                status = record["status"]
+                reason = (record.get("reason") or "")[:255] if status == "EXCUSED" else ""
+                # The office can add a reason for any student who is away. Saving
+                # the class again, with nothing new about the student, keeps it.
+                previous = saved.get(record["enrollment"])
+                is_same = previous is not None and previous.status == status
+                if is_same and (status != "EXCUSED" or "reason" not in record):
+                    reason = previous.reason
                 Attendance.objects.update_or_create(
                     enrollment_id=record["enrollment"],
                     date=day,
-                    defaults={
-                        "status": record["status"],
-                        "reason": (
-                            (record.get("reason") or "")[:255]
-                            if record["status"] == "EXCUSED"
-                            else ""
-                        ),
-                        "recorded_by": user,
-                    },
+                    defaults={"status": status, "reason": reason, "recorded_by": user},
                 )
 
         return Response({"saved": len(records)}) 
@@ -711,7 +736,11 @@ class MyProfileView(APIView):
     """Everything the profile page needs for the logged-in user."""
 
     def get(self, request):
-        return Response(student_profile_data(request, request.user))
+        data = student_profile_data(request, request.user)
+        # The one the whole school is in, for the top bar
+        year = current_academic_year(timezone.localdate())
+        data["school_year"] = year.year if year else None
+        return Response(data)
 
 
 class AdminStudentProfileView(APIView):

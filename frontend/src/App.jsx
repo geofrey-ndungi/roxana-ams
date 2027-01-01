@@ -3,7 +3,7 @@ import Login from "./features/auth/Login";
 import Subjects from "./features/subjects/Subjects";
 import { Route, Routes, useNavigate } from "react-router-dom";
 import ProtectedRoute from "./layout/ProtectedRoute";
-import Attendance from "./features/attendance/Attendance";
+import AttendanceHome from "./features/attendance/AttendanceHome";
 import StudentProfile from "./features/students/StudentProfile";
 import MyProfile from "./features/students/MyProfile";
 import Settings from "./features/settings/Settings";
@@ -94,7 +94,7 @@ function App() {
           <Route path="/academic-years" element={<AcademicYears />} />
           <Route path="/announcements/:announcementId?" element={<Announcements />} />
           <Route path="/subjects" element={<Subjects />} />
-          <Route path="/attendance" element={<Attendance />} />
+          <Route path="/attendance/:classId?" element={<AttendanceHome />} />
           <Route path="/profile" element={<MyProfile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/my-attendance" element={<MyAttendance />} />

@@ -56,6 +56,7 @@ const place = (trigger, popup, align) => {
 // A button that opens a calendar. "children" is what the button says, and
 // days before "min" or after "max" can't be chosen. align: "start" or "end", the side of the
 // button that the calendar lines up with. value can be "" when there is none yet.
+// weekdaysOnly: Saturdays and Sundays can't be chosen, and the arrow keys skip them
 function DatePicker({
   value,
   min,
@@ -64,6 +65,7 @@ function DatePicker({
   onChange,
   label,
   align = "end",
+  weekdaysOnly = false,
   className = "",
   children,
 }) {
@@ -113,7 +115,9 @@ function DatePicker({
     moveFocus.current = false;
   }, [open, active]);
 
-  const show = (iso) => {
+  const show = (wanted) => {
+    let iso = wanted;
+    while (weekdaysOnly && weekdayOf(iso) > 4) iso = addDays(iso, iso < active ? -1 : 1);
     if (min && iso < min) setActive(min);
     else setActive(max && iso > max ? max : iso);
   };
@@ -143,7 +147,7 @@ function DatePicker({
       ArrowUp: () => addDays(active, -7),
       ArrowDown: () => addDays(active, 7),
       Home: () => addDays(active, -weekdayOf(active)),
-      End: () => addDays(active, 6 - weekdayOf(active)),
+      End: () => addDays(active, (weekdaysOnly ? 4 : 6) - weekdayOf(active)),
       PageUp: () => addMonths(active, -1),
       PageDown: () => addMonths(active, 1),
     }[event.key];
@@ -233,7 +237,11 @@ function DatePicker({
                   index === 0 ? { gridColumnStart: weekdayOf(iso) + 1 } : undefined
                 }
                 tabIndex={iso === active ? 0 : -1}
-                disabled={(Boolean(min) && iso < min) || (Boolean(max) && iso > max)}
+                disabled={
+                  (Boolean(min) && iso < min) ||
+                  (Boolean(max) && iso > max) ||
+                  (weekdaysOnly && weekdayOf(iso) > 4)
+                }
                 aria-label={format(iso, {
                   weekday: "long",
                   day: "numeric",

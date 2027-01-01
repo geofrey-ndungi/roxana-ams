@@ -16,14 +16,14 @@ const CLASS_STATUS = {
   NO_STUDENTS: "No students",
 };
 
-function PresentToday({ schoolClass }) {
+function PresentToday({ schoolClass, index }) {
   const { status, rate, recorded, student_count: students } = schoolClass;
   if (status === "NO_STUDENTS") return <span className="ui-soft">No students</span>;
   if (status === "NOT_MARKED") return <span className="ov-waiting">Not marked</span>;
   return (
     <span className="ov-present">
       <span className="ov-track" aria-hidden="true">
-        <span style={{ width: `${rate}%` }} />
+        <span style={{ "--rate": rate, "--index": index }} />
       </span>
       <b>{percent(rate)}</b>
       {status === "PARTLY_RECORDED" && (
@@ -47,7 +47,7 @@ function ClassTable({ classes }) {
         </tr>
       </thead>
       <tbody>
-        {classes.map((schoolClass) => (
+        {classes.map((schoolClass, index) => (
           <tr key={schoolClass.id}>
             <th scope="row">
               <Link to={`/classes/${schoolClass.id}`}>{schoolClass.name}</Link>
@@ -65,7 +65,7 @@ function ClassTable({ classes }) {
             </td>
             <td>{schoolClass.student_count}</td>
             <td>
-              <PresentToday schoolClass={schoolClass} />
+              <PresentToday schoolClass={schoolClass} index={index} />
             </td>
           </tr>
         ))}

@@ -1,0 +1,831 @@
+/* The admin's Attendance page: the whole school on one day, or one class */
+
+.aa-page {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.aa-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.aa-page h1,
+.aa-page h2,
+.aa-page p {
+  margin: 0;
+}
+
+.aa-page h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+}
+
+.aa-page h1:focus {
+  outline: 0;
+}
+
+.aa-page h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  line-height: 22px;
+}
+
+.aa-page .ui-segments button,
+.aa-page .ui-search input,
+.aa-page .custom-dropdown-trigger {
+  font-size: 14px;
+}
+
+.aa-page .is-present {
+  color: var(--success);
+}
+
+.aa-page .is-late,
+.aa-page .is-waiting {
+  color: var(--waiting);
+}
+
+.aa-page .is-excused {
+  color: var(--blue);
+}
+
+.aa-page .is-absent {
+  color: var(--danger);
+}
+
+/* A class opens from the right, like a page in front of the list */
+.aa-view.is-forward {
+  animation: aa-from-right 260ms var(--ease-out);
+}
+
+.aa-view.is-back {
+  animation: aa-from-left 260ms var(--ease-out);
+}
+
+/* A later day comes from the right as well */
+.aa-swap {
+  animation: ui-fade 180ms ease;
+}
+
+.aa-swap.is-later {
+  animation: aa-from-right 220ms var(--ease-out);
+}
+
+.aa-swap.is-earlier {
+  animation: aa-from-left 220ms var(--ease-out);
+}
+
+@keyframes aa-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@keyframes aa-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+/* Head */
+
+.aa-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.aa-head:has(.aa-back) {
+  padding-top: 6px;
+  padding-bottom: 14px;
+}
+
+.aa-head > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.aa-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  margin-left: -5px;
+  font-weight: 400;
+}
+
+.aa-day {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  border-radius: 100px;
+  background: var(--fill);
+}
+
+.aa-day > .ui-icon-button {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+
+/* Still 44px tall for a finger */
+.aa-day > .ui-icon-button::after {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+
+.aa-day .date-picker-trigger {
+  min-width: 128px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.aa-save {
+  gap: 5px;
+  min-width: 88px;
+}
+
+.aa-save.is-saved:disabled {
+  background: var(--fill);
+  color: var(--soft);
+  opacity: 1;
+}
+
+.aa-save svg {
+  animation: aa-tick 260ms var(--ease-out);
+}
+
+@keyframes aa-tick {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* What scrolls, and waits a little faded for the next day */
+
+.aa-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.aa-scroll,
+.aa-counts {
+  transition: opacity 140ms ease;
+}
+
+.aa-page .is-loading {
+  opacity: 0.5;
+}
+
+/* The day, and the days around it */
+
+.aa-top {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.aa-top > section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px 28px 18px;
+}
+
+.aa-top > section:first-child {
+  flex: 0 0 36%;
+}
+
+.aa-top > .aa-trend {
+  border-left: 1px solid var(--line);
+}
+
+.aa-rate {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 42px;
+}
+
+.aa-top dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: auto 0 0;
+  padding-top: 20px;
+}
+
+.aa-top dl > div {
+  display: flex;
+  flex-direction: column-reverse; /* the number comes first */
+}
+
+.aa-top dt {
+  color: var(--ink);
+}
+
+.aa-top dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.aa-trend > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+.aa-trend .ui-segments button {
+  height: 28px;
+  font-size: 13px;
+}
+
+.aa-trend > ul {
+  display: flex;
+  min-height: 153px;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  list-style: none;
+  text-align: center;
+}
+
+.aa-trend > ul:empty {
+  display: none;
+}
+
+.aa-trend > p {
+  padding-top: 16px;
+}
+
+.aa-trend li {
+  flex: 1;
+  min-width: 0;
+}
+
+.aa-trend li > button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.aa-trend li > [aria-pressed="true"],
+.aa-trend .is-now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Lists */
+
+.aa-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 14px 28px 10px;
+}
+
+.aa-page .aa-empty {
+  padding: 10px 28px 24px;
+}
+
+.aa-page .aa-empty.is-alone {
+  padding-top: 20px;
+}
+
+.aa-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.aa-table th,
+.aa-table td {
+  height: 46px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.aa-table thead th {
+  height: 30px;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.aa-table tr > :first-child {
+  padding-left: 28px;
+}
+
+.aa-table tr > :last-child {
+  padding-right: 28px;
+}
+
+.aa-classes th:first-child {
+  width: 19%;
+}
+
+.aa-classes th:nth-child(2) {
+  width: 28%;
+}
+
+.aa-classes th:last-child {
+  width: 60px;
+}
+
+.aa-classes tr > :nth-child(n + 3) {
+  text-align: right;
+}
+
+.aa-classes tbody tr {
+  position: relative;
+}
+
+.aa-classes tbody a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The link opens the row, wherever it is pressed */
+.aa-classes tbody a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.aa-page .aa-classes a:focus-visible {
+  outline: 0;
+}
+
+.aa-classes a:focus-visible::after {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+
+.aa-classes svg {
+  display: block;
+  margin-left: auto;
+  color: var(--chart-soft);
+  transition: transform 160ms var(--ease-out);
+}
+
+.aa-away tbody th > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.aa-page .avatar {
+  --size: 32px;
+  font-size: 12px;
+}
+
+.aa-away th:first-child {
+  width: 29%;
+}
+
+.aa-away th:nth-child(2),
+.aa-away th:nth-child(3) {
+  width: 13%;
+}
+
+.aa-away tbody td:nth-child(3) {
+  font-weight: 600;
+}
+
+.aa-away td > a {
+  color: var(--blue);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.aa-reason {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aa-reason .custom-dropdown {
+  width: min(200px, 100%);
+  margin-left: -10px;
+}
+
+.aa-reason .custom-dropdown-trigger {
+  padding: 0 10px;
+  background: transparent;
+  font-weight: 400;
+}
+
+.aa-reason .custom-dropdown-trigger > .is-placeholder {
+  color: var(--blue);
+}
+
+/* A tick for a moment, when it is saved */
+.aa-reason > svg {
+  flex: none;
+  color: var(--success);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 160ms ease,
+    transform 200ms var(--ease-out);
+}
+
+.aa-reason > .is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+/* One class */
+
+.aa-counts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  min-height: 45px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.aa-counts b {
+  font-weight: 600;
+}
+
+.aa-counts .ui-link {
+  min-height: 44px;
+  margin-left: auto;
+}
+
+.aa-roll {
+  margin: 0;
+  padding: 4px 28px 20px;
+  columns: 2 480px;
+  column-gap: 56px;
+  list-style: none;
+}
+
+.aa-roll li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  break-inside: avoid;
+}
+
+.aa-roll li > div {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+
+.aa-roll li > div > span {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.aa-roll .ui-segments {
+  flex: none;
+  width: 300px;
+}
+
+.aa-roll .ui-segments::before {
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 160ms ease;
+}
+
+/* "Mark the rest present" runs down the list, so you see who it marked */
+.aa-roll.is-filling .ui-segments::before {
+  transition-delay: calc(var(--index) * 14ms);
+}
+
+.aa-roll .ui-segments button {
+  height: 30px;
+  padding: 0;
+  color: var(--soft);
+  font-size: 13px;
+  transition: color 140ms ease;
+}
+
+.aa-roll .ui-segments [aria-pressed="true"] {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.aa-roll .ui-segments [aria-pressed="true"]:nth-child(2) {
+  color: var(--waiting);
+}
+
+.aa-roll .ui-segments [aria-pressed="true"]:nth-child(3) {
+  color: var(--blue);
+}
+
+.aa-roll .ui-segments [aria-pressed="true"]:nth-child(4) {
+  color: var(--danger);
+}
+
+/* In the dark the raised part is a light grey, so its words are white */
+:root[data-theme="dark"] .aa-roll .ui-segments [aria-pressed="true"] {
+  filter: brightness(1.25);
+}
+
+/* Loading, or nothing to show */
+
+.aa-bones {
+  padding: 24px 28px;
+}
+
+.aa-message {
+  margin: auto;
+}
+
+.aa-page .aa-message h2 {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aa-table tbody tr:hover {
+    background: var(--card-hover);
+  }
+
+  .aa-classes tbody tr:hover svg {
+    transform: translateX(3px);
+  }
+
+  .aa-away td > a:hover {
+    text-decoration: underline;
+  }
+
+  .aa-day > .ui-icon-button:hover:not(:disabled),
+  .aa-reason .custom-dropdown-trigger:hover:not(:disabled) {
+    background: var(--fill-hover);
+  }
+
+  .aa-day .date-picker-trigger:hover {
+    color: var(--blue);
+  }
+}
+
+/* The whole page scrolls */
+@media (max-width: 900px) {
+  .aa-scroll {
+    overflow: visible;
+  }
+
+  .aa-head {
+    padding: 16px;
+  }
+
+  .aa-top {
+    display: block;
+  }
+
+  .aa-top > section {
+    padding: 18px 16px;
+  }
+
+  .aa-top > .aa-trend {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .aa-trend > ul {
+    font-size: 11px;
+  }
+
+  .aa-tools {
+    padding: 14px 16px 10px;
+  }
+
+  .aa-tools > * {
+    width: 100%;
+  }
+
+  .aa-page .aa-empty,
+  .aa-bones,
+  .aa-counts {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .aa-counts {
+    gap: 2px 16px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .aa-table tr > :first-child {
+    padding-left: 16px;
+  }
+
+  .aa-table tr > :last-child {
+    padding-right: 16px;
+  }
+
+  /* The list starts with Save at hand, wherever it is scrolled to */
+  .aa-save {
+    position: fixed;
+    z-index: 20;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    height: 48px;
+    font-size: 15px;
+    box-shadow: var(--shadow);
+    transition:
+      opacity 180ms ease,
+      transform 240ms var(--ease-out),
+      visibility 240ms;
+  }
+
+  .aa-save:disabled:not([aria-busy="true"]) {
+    opacity: 0;
+    transform: translateY(24px);
+    visibility: hidden;
+  }
+
+  .aa-roll {
+    padding: 4px 16px 84px;
+    columns: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  /* The weekday above its number, for every bar */
+  .aa-date > span {
+    display: block;
+  }
+
+  .aa-classes {
+    table-layout: auto;
+  }
+
+  .aa-classes tr > th:nth-child(2),
+  .aa-classes tr > td:nth-child(2) {
+    display: none;
+  }
+
+  .aa-classes tr > * {
+    width: auto;
+    padding: 0 5px;
+  }
+
+  .aa-classes thead th {
+    font-size: 11px;
+  }
+
+  .aa-classes tbody th {
+    white-space: nowrap;
+  }
+
+  .aa-classes th:last-child {
+    width: 38px;
+  }
+
+  .aa-away thead {
+    display: none;
+  }
+
+  .aa-away tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .aa-away tbody tr > *,
+  .aa-away tbody th:first-child {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .aa-away tbody td:nth-child(2) {
+    order: 1;
+    text-align: right;
+  }
+
+  .aa-away tbody th {
+    order: 0;
+  }
+
+  .aa-away tbody td:nth-child(3) {
+    order: 2;
+    padding-left: 44px;
+  }
+
+  .aa-away tbody td:nth-child(4) {
+    order: 3;
+  }
+
+  .aa-away tbody td:nth-child(5) {
+    grid-column: 1 / -1;
+    order: 4;
+    padding-left: 44px;
+  }
+
+  .aa-reason > svg {
+    display: none;
+  }
+
+  .aa-reason .custom-dropdown {
+    width: 132px;
+    margin: 0 -10px 0 0;
+  }
+
+  .aa-roll li {
+    align-items: flex-start;
+  }
+
+  .aa-roll .avatar {
+    margin-top: 10px;
+  }
+
+  .aa-roll li > div {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 0 12px;
+  }
+
+  .aa-roll li > div > span {
+    line-height: 32px;
+  }
+
+  .aa-roll .ui-segments {
+    width: 100%;
+  }
+
+  .aa-roll .ui-segments button {
+    height: 36px;
+  }
+}
+
+/* Keep the fades, drop what moves */
+@media (prefers-reduced-motion: reduce) {
+  .aa-view.is-forward,
+  .aa-view.is-back,
+  .aa-swap.is-later,
+  .aa-swap.is-earlier,
+  .aa-save svg {
+    animation-name: ui-fade;
+  }
+
+  .aa-classes svg,
+  .aa-roll .ui-segments::before,
+  .aa-reason > svg {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+
+  .aa-save:disabled:not([aria-busy="true"]) {
+    transform: none;
+  }
+}

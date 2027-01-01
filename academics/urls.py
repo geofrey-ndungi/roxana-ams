@@ -26,7 +26,9 @@ from .examination_views import (
     ExaminationSubjectMarksView,
     ExaminationSubjectSubmitView,
 )
+from .attendance_views import AdminAttendanceView, AdminClassAttendanceView
 from .announcement_views import AnnouncementViewSet
+from .student_dashboard import StudentDashboardView
 from .workspace_search import WorkspaceSearchView
 
 
@@ -89,6 +91,13 @@ urlpatterns = router.urls + [
     ),
     path("teacher/dashboard/", TeacherDashboardView.as_view(), name="teacher-dashboard"),
     path("admin/dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
+    path("student/dashboard/", StudentDashboardView.as_view(), name="student-dashboard"),
+    path("admin/attendance/", AdminAttendanceView.as_view(), name="admin-attendance"),
+    path(
+        "admin/attendance/classes/<int:pk>/",
+        AdminClassAttendanceView.as_view(),
+        name="admin-class-attendance",
+    ),
     path("teachers/", TeacherListView.as_view(), name="teacher-list"),
     path("teachers/<int:pk>/", TeacherDetailView.as_view(), name="teacher-detail"),
     path("timetable/me/", MyTimetableView.as_view(), name="my-timetable"),
