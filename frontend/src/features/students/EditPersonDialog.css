@@ -1,23 +1,23 @@
 /* The title and its two words stay on top, the cards scroll under it */
-.dialog.edit-student {
+.dialog.edit-person {
   --sheet-width: 560px;
 
   overflow: hidden;
 }
 
-.edit-student form {
+.edit-person form {
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 32px);
 }
 
-.es-error {
+.ep-error {
   flex: none;
   padding: 12px 24px 0;
   text-align: center;
 }
 
-.es-body {
+.ep-body {
   flex: 1;
   min-height: 0;
   padding: 20px 20px 24px;
@@ -27,25 +27,25 @@
   scrollbar-width: thin;
 }
 
-.es-photo {
+.ep-photo {
   display: flex;
   flex-direction: column;
   align-items: center;
   margin-bottom: 10px;
 }
 
-.es-photo .ui-link {
+.ep-photo .ui-link {
   min-height: 44px;
 }
 
-.es-group {
+.ep-group {
   padding: 0 20px;
   border-radius: calc(16px * var(--corner));
   corner-shape: squircle;
   background: var(--card);
 }
 
-.es-group-head {
+.ep-group-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -54,18 +54,18 @@
   padding: 0 20px;
 }
 
-.es-group-head h3 {
+.ep-group-head h3 {
   font-size: 17px;
   font-weight: 600;
   line-height: 24px;
 }
 
-.es-group-head .ui-link {
+.ep-group-head .ui-link {
   min-height: 44px;
   font-size: 15px;
 }
 
-.es-more {
+.ep-more {
   display: block;
   width: 100%;
   min-height: 50px;
@@ -83,58 +83,58 @@
 
 /* The names are quiet here, and what is filled in stands out */
 
-.edit-student .ns-line {
+.edit-person .ns-line {
   min-height: 50px;
 }
 
-.edit-student .ns-line > :first-child {
+.edit-person .ns-line > :first-child {
   width: 150px;
   color: var(--soft);
   font-weight: 400;
 }
 
-.edit-student .ns-line input,
-.edit-student .ns-line .custom-dropdown-trigger {
+.edit-person .ns-line input,
+.edit-person .ns-line .custom-dropdown-trigger {
   font-weight: 500;
 }
 
-.edit-student .ns-line input::placeholder,
-.edit-student .ns-line .custom-dropdown-trigger > .is-placeholder {
+.edit-person .ns-line input::placeholder,
+.edit-person .ns-line .custom-dropdown-trigger > .is-placeholder {
   font-weight: 400;
 }
 
-.edit-student .is-bad .ns-line > :first-child {
+.edit-person .is-bad .ns-line > :first-child {
   color: var(--danger);
 }
 
-.edit-student .ns-row > .ui-error {
+.edit-person .ns-row > .ui-error {
   margin-left: 166px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .es-more:hover {
+  .ep-more:hover {
     background: var(--card-hover);
   }
 }
 
 @media (max-width: 560px) {
-  .edit-student form {
+  .edit-person form {
     max-height: calc(100dvh - 12px);
   }
 
-  .es-body {
+  .ep-body {
     padding: 16px 12px 24px;
   }
 
-  .edit-student .ns-line {
+  .edit-person .ns-line {
     gap: 10px;
   }
 
-  .edit-student .ns-line > :first-child {
+  .edit-person .ns-line > :first-child {
     width: 110px;
   }
 
-  .edit-student .ns-row > .ui-error {
+  .edit-person .ns-row > .ui-error {
     margin-left: 120px;
   }
 }

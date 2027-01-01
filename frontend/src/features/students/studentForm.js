@@ -68,6 +68,16 @@ export const birthDate = ({ day, month, year }) => {
   return exists ? iso : null;
 };
 
+// "2014-03-05" becomes { day: "5", month: "3", year: "2014" }
+export const splitBirth = (iso) => {
+  const [year, month, day] = (iso || "").split("-");
+  return {
+    day: day ? String(Number(day)) : "",
+    month: month ? String(Number(month)) : "",
+    year: year || "",
+  };
+};
+
 const emptyFields = (values, fields) => fields.filter((field) => !values[field].trim());
 
 // The required fields that are still empty, with those of each guardian

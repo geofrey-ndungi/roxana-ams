@@ -921,6 +921,26 @@ class TeacherDirectoryTests(TestCase):
         self.assertEqual(self.teacher.role, "TEACHER")
         self.assertEqual(self.teacher.username, "teacher-directory-teacher")
 
+    def test_edit_form_fills_in_and_empties_the_optional_fields(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/teachers/{self.teacher.id}/"
+
+        # Sent as a form, like the page does
+        filled = {"gender": "FEMALE", "date_of_birth": "1994-03-14", "residence": "Kasarani"}
+        response = self.client.patch(url, filled, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["gender_code"], "FEMALE")
+        self.assertEqual(response.data["date_of_birth"], date(1994, 3, 14))
+        self.assertEqual(response.data["residence"], "Kasarani")
+
+        emptied = {"date_of_birth": "", "residence": "", "photo": ""}
+        response = self.client.patch(url, emptied, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["gender_code"], "FEMALE")
+        self.assertIsNone(response.data["date_of_birth"])
+        self.assertEqual(response.data["residence"], "")
+        self.assertIsNone(response.data["photo"])
+
     def test_what_a_teacher_must_have_cannot_be_emptied(self):
         self.client.force_authenticate(self.admin)
         response = self.client.patch(

@@ -1508,6 +1508,7 @@ class TeacherDetailView(APIView):
                 "email": teacher.email,
                 "phone_number": teacher.phone_number,
                 "gender": teacher.get_gender_display() if teacher.gender else None,
+                "gender_code": teacher.gender,
                 "residence": teacher.residence,
                 "date_of_birth": teacher.date_of_birth,
                 "photo": (
