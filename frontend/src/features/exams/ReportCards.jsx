@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import i18next from "i18next";
-import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import CustomDropdown from "../../components/CustomDropdown";
@@ -101,8 +100,6 @@ function Preview({ card, name, onClose }) {
 
 function ReportCards() {
   const { t } = useTranslation();
-  const { user } = useOutletContext();
-  const isStudent = user?.role === "STUDENT";
   const [examinations, setExaminations] = useState(null);
   const [examinationId, setExaminationId] = useState("");
   const [result, setResult] = useState(null);
@@ -166,8 +163,7 @@ function ReportCards() {
       (mark) => String(mark.student_id) === student?.value
     ) ?? [];
 
-  const name = isStudent ? user.full_name : student?.label;
-  const className = result?.examination.class_name ?? (isStudent ? user.school_class : "");
+  const name = student?.label;
 
   const openReportCard = async () => {
     setBusy(true);
@@ -231,7 +227,7 @@ function ReportCards() {
         <div>
           <h1 className="ui-title">{t("reportCards.title")}</h1>
           <p className="ui-sub">
-            {[name, className].filter(Boolean).join(", ")}
+            {[name, result?.examination.class_name].filter(Boolean).join(", ")}
           </p>
         </div>
         {examinations?.length > 0 && (
@@ -247,16 +243,14 @@ function ReportCards() {
                 setError("");
               }}
             />
-            {!isStudent && (
-              <CustomDropdown
-                className="xa-picker rc-student"
-                label={t("common.student")}
-                placeholder={t("reportCards.noStudents")}
-                value={student?.value ?? ""}
-                options={students}
-                onChange={setStudentChoice}
-              />
-            )}
+            <CustomDropdown
+              className="xa-picker rc-student"
+              label={t("common.student")}
+              placeholder={t("reportCards.noStudents")}
+              value={student?.value ?? ""}
+              options={students}
+              onChange={setStudentChoice}
+            />
             <button
               type="button"
               className="ui-button is-primary"

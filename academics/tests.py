@@ -2994,6 +2994,63 @@ class StudentDashboardTests(TestCase):
         )
         self.assertIsNone(self.get(2027, 1, 4)["attendance"])
 
+    def test_attendance_by_term(self):
+        url = "/api/student/attendance/"
+        self.assertEqual(self.client.get(url).data["terms"], [])
+        for number, day, status in [
+            (2026, date(2026, 7, 1), "ABSENT"),
+            (2026, date(2026, 8, 12), "ABSENT"),  # between two terms
+            (2026, date(2026, 10, 1), "PRESENT"),
+            (2026, date(2026, 10, 2), "LATE"),
+            (2026, date(2026, 10, 5), "ABSENT"),
+            (2026, date(2026, 10, 6), "EXCUSED"),
+            (2027, date(2027, 1, 5), "PRESENT"),
+        ]:
+            Attendance.objects.create(
+                enrollment=self.enrollments[number], date=day, status=status,
+                reason="Sick" if status == "EXCUSED" else "",
+            )
+        mate = Enrollment.objects.create(
+            student=self.mate, academic_year=self.enrollments[2026].academic_year,
+            school_class=self.grade5,
+        )
+        Attendance.objects.create(enrollment=mate, date=date(2026, 10, 7), status="ABSENT")
+
+        with patch("django.utils.timezone.localdate", return_value=date(2027, 1, 8)):
+            terms = self.client.get(url).data["terms"]
+        self.assertEqual(
+            [(t["name"], t["year"], t["school_class"], t["rate"], len(t["days"])) for t in terms],
+            [
+                ("Term 1", 2027, "Grade 6", 100.0, 1),
+                ("Term 3", 2026, "Grade 5", 50.0, 4),
+                ("Term 2", 2026, "Grade 5", 0.0, 1),
+            ],
+        )
+        self.assertEqual(
+            terms[1]["counts"], {"PRESENT": 1, "ABSENT": 1, "LATE": 1, "EXCUSED": 1}
+        )
+        self.assertEqual(
+            terms[1]["days"][-1],
+            {"date": date(2026, 10, 6), "status": "EXCUSED", "reason": "Sick"},
+        )
+
+    def test_report_cards_are_the_released_exams_they_sat(self):
+        url = "/api/student/report-cards/"
+        self.assertEqual(self.client.get(url).data, [])
+        term = (2026, "TERM_3")
+        self.exam("Old", (2026, "TERM_2"), {self.math: 20})
+        self.exam("New", term, {self.math: 35, self.cre: 25})
+        self.exam("Secret", term, {self.math: 45}, released=False)
+        cards = self.client.get(url).data
+        self.assertEqual([(c["title"], c["mean"]) for c in cards], [("New", 60.0), ("Old", 40.0)])
+        self.assertEqual(len({c["id"] for c in cards}), 2)
+
+    def test_only_students_have_these_pages(self):
+        self.client.force_authenticate(self.teacher)
+        for page in ("attendance", "report-cards"):
+            with self.subTest(page=page):
+                self.assertEqual(self.client.get(f"/api/student/{page}/").status_code, 403)
+
 
 class SubjectsTests(TestCase):
     """The Subjects page: classes and teachers of a subject, in step with the timetable."""

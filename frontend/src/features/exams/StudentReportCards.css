@@ -1,0 +1,75 @@
+/* On a phone the dropdown says it. The title stays for screen readers. */
+.sc-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.an-row.sc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px 10px;
+}
+
+.sc-row > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.sc-row strong {
+  display: block;
+  font-weight: 600;
+}
+
+.sc-row b {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sc-card {
+  animation: ui-fade 180ms ease;
+}
+
+.xp-page .sc-error {
+  flex: none;
+  margin: 12px 22px;
+}
+
+/* An empty sheet while the first card loads */
+.sc-sheet {
+  max-width: 700px;
+  height: 640px;
+  margin: 0 auto;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+}
+
+@media (max-width: 900px) {
+  .sc-head .custom-dropdown {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* The name of the exam needs the whole line */
+@media (max-width: 560px) {
+  .an-reader .sc-head {
+    flex-wrap: wrap;
+    gap: 10px;
+    height: auto;
+    padding: 12px;
+  }
+
+  .sc-head .custom-dropdown,
+  .sc-head .an-actions {
+    flex: 1 0 100%;
+  }
+
+  .sc-head .ui-button {
+    flex: 1;
+  }
+}

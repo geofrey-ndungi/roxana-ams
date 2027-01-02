@@ -31,6 +31,7 @@ from .announcement_views import AnnouncementViewSet
 from .school_analytics import SchoolAnalyticsView
 from .report_cards import ReportCardsView, ReportCommentView
 from .student_dashboard import StudentDashboardView
+from .student_records import StudentAttendanceView, StudentReportCardsView
 from .subject_views import SubjectViewSet
 from .teacher_analytics import TeacherAnalyticsView
 from .transcripts import TranscriptReleaseView, TranscriptView
@@ -127,6 +128,8 @@ urlpatterns = router.urls + [
     path("teacher/dashboard/", TeacherDashboardView.as_view(), name="teacher-dashboard"),
     path("admin/dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
     path("student/dashboard/", StudentDashboardView.as_view(), name="student-dashboard"),
+    path("student/attendance/", StudentAttendanceView.as_view(), name="student-attendance"),
+    path("student/report-cards/", StudentReportCardsView.as_view(), name="student-report-cards"),
     path("admin/attendance/", AdminAttendanceView.as_view(), name="admin-attendance"),
     path(
         "admin/attendance/classes/<int:pk>/",

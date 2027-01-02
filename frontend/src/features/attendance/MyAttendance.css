@@ -1,76 +1,229 @@
-.sa-months {
-  display: flex;
-  margin-right: -12px;
+/* A student's own attendance. The page, its head and its columns are those of
+   their results: StudentExamAnalytics.css. */
+
+.sa-page {
+  --present: #dff2e3;
+  --present-ink: #14522a;
+  --late: #fdd9ae;
+  --late-ink: #7a3600;
+  --absent: #f5b5bb;
+  --absent-ink: #7d0f20;
+  --excused: #d3e5f8;
+  --excused-ink: #0b4379;
 }
 
-.sa-calendar {
+:root[data-theme="dark"] .sa-page {
+  --present: #1f4a2d;
+  --present-ink: #b9f0c8;
+  --late: #6b4210;
+  --late-ink: #ffdcae;
+  --absent: #7a2630;
+  --absent-ink: #ffd3d6;
+  --excused: #1f4468;
+  --excused-ink: #cbe3ff;
+}
+
+.sa-term {
+  animation: ui-fade 180ms ease;
+}
+
+.sa-picker {
+  width: 168px;
+}
+
+.mr-summary.sa-facts {
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+}
+
+.sa-page b.is-ABSENT,
+.sa-page dd.is-ABSENT {
+  color: var(--danger);
+}
+
+.sa-page b.is-LATE,
+.sa-page dd.is-LATE {
+  color: var(--waiting);
+}
+
+.sa-page b.is-EXCUSED {
+  color: var(--blue);
+}
+
+/* Calendar */
+
+.sa-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.sa-page ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-head ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.sa-head li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.sa-head li span {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+
+.sa-months {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 22px 48px;
+  margin-top: 16px;
+}
+
+.sa-months h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.sa-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
 }
 
 .sa-weekday {
-  padding: 0 0 8px;
   color: var(--soft);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .sa-day {
+  border-radius: calc(8px * var(--corner));
+  corner-shape: squircle;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 34px;
+  cursor: default;
+}
+
+.sa-day[role] {
+  font-weight: 600;
+}
+
+.sa-page span.is-PRESENT {
+  background: var(--present);
+  color: var(--present-ink);
+}
+
+.sa-page span.is-LATE {
+  background: var(--late);
+  color: var(--late-ink);
+}
+
+.sa-page span.is-ABSENT {
+  background: var(--absent);
+  color: var(--absent-ink);
+}
+
+.sa-page span.is-EXCUSED {
+  background: var(--excused);
+  color: var(--excused-ink);
+}
+
+.sa-page span.is-NONE {
+  background: var(--track);
+  color: var(--soft);
+}
+
+.sa-page .sa-day.is-today {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+/* Below the calendar */
+
+.sa-noted {
+  padding-top: 8px;
+}
+
+.sa-noted li {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: space-between;
-  min-height: 84px;
-  padding: 8px 8px 12px 0;
+  gap: 16px;
+  min-height: 46px;
+}
+
+.sa-noted li + li {
   border-top: 1px solid var(--line);
 }
 
-.sa-day b {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 28px;
-}
-
-.sa-day.is-quiet b {
+.sa-noted small {
+  display: block;
+  margin-bottom: 6px;
   color: var(--soft);
-  font-weight: 400;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
 }
 
-.sa-day[aria-current] b {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin: -1px 0 0 -6px;
-  border-radius: 50%;
-  background: var(--red);
-  color: #ffffff;
+.sa-noted li > span:has(small) {
+  padding-top: 6px;
 }
 
-:root[data-theme="dark"] .sa-day[aria-current] b {
-  color: #1d1d1f;
+.sa-bars {
+  display: flex;
+  max-width: 420px;
+  margin-top: 8px;
 }
 
-@media (max-width: 860px) {
-  .sa-day {
-    align-items: center;
-    min-height: 60px;
-    padding: 6px 0 10px;
+.sa-bars button {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sa-bars button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .mr-summary.sa-facts {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
   }
 
-  .sa-weekday {
-    text-align: center;
+  .sa-facts > div:nth-child(5) {
+    grid-column: 1 / -1;
+    border-left: 0;
   }
+}
 
-  .sa-day[aria-current] b {
-    margin: -1px 0;
-  }
-
-  /* Only the dot fits. The word stays for screen readers. */
-  .sa-day .ui-status > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+@media (max-width: 560px) {
+  .sa-picker {
+    width: 100%;
   }
 }

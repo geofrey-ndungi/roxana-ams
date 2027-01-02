@@ -3,6 +3,7 @@ import { Printer } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import EmptyPage from "../../components/EmptyPage";
 import TimetableCalendar from "./TimetableCalendar";
 import PrintTimetableDialog from "./PrintTimetableDialog";
 import { placeLabel } from "./timetable";
@@ -60,30 +61,18 @@ function MyTimetable() {
 
   const { term, school_class: className, periods, lessons } = data;
 
-  // The line under the title
-  const subtitle = [isStudent && (className || t("account.noClass")), term?.label]
-    .filter(Boolean)
-    .join(", ");
-
   // Why there might be nothing to show
-  let emptyTitle = "";
   let emptyText = "";
-
-  if (!term) {
-    emptyTitle = t("timetable.noTerm");
-    emptyText = t("timetable.noTermText");
-  } else if (isStudent && !className) {
-    emptyTitle = t("timetable.noClass");
-    emptyText = t("timetable.noClassText");
-  } else if (periods.length === 0) {
-    emptyTitle = t("timetable.noPeriods");
-    emptyText = t("timetable.noPeriodsText");
-  } else if (lessons.length === 0) {
-    emptyTitle = t("timetable.noLessons", { term: term.label });
-    emptyText = t(
-      isTeacher ? "timetable.noLessonsTeacher" : "timetable.noLessonsStudent"
-    );
+  if (!term) emptyText = t("timetable.noTerm");
+  else if (isStudent && !className) emptyText = t("timetable.noClass");
+  else if (!periods.length) emptyText = t("timetable.noPeriods");
+  else if (!lessons.length) emptyText = t("timetable.noLessons", { term: term.label });
+  if (emptyText) {
+    return <EmptyPage title={t("timetable.title")} icon="calendar" text={emptyText} />;
   }
+
+  // The line under the title
+  const subtitle = [isStudent && className, term.label].filter(Boolean).join(", ");
 
   // A teacher sees which class each lesson is in, a student sees the teacher
   const metaFor = (lesson) =>
@@ -96,43 +85,34 @@ function MyTimetable() {
       <header className="ui-header">
         <div>
           <h1 className="ui-title">{t("timetable.title")}</h1>
-          {subtitle && <p className="ui-sub">{subtitle}</p>}
+          <p className="ui-sub">{subtitle}</p>
         </div>
-        {!emptyTitle && (
-          <div className="ui-actions">
-            <span className="ui-soft">
-              {t("timetable.lessonsAWeek", { count: lessons.length })}
-              {isTeacher && ` ${t("timetable.inClasses", { count: classCount })}`}
-            </span>
-            <button
-              type="button"
-              className="ui-button is-white"
-              onClick={() => setPrinting(true)}
-            >
-              <Printer size={20} strokeWidth={1.8} aria-hidden="true" />
-              {t("common.print")}
-            </button>
-          </div>
-        )}
+        <div className="ui-actions">
+          <span className="ui-soft">
+            {t("timetable.lessonsAWeek", { count: lessons.length })}
+            {isTeacher && ` ${t("timetable.inClasses", { count: classCount })}`}
+          </span>
+          <button
+            type="button"
+            className="ui-button is-white"
+            onClick={() => setPrinting(true)}
+          >
+            <Printer size={20} strokeWidth={1.8} aria-hidden="true" />
+            {t("common.print")}
+          </button>
+        </div>
       </header>
 
-      {emptyTitle ? (
-        <div className="ui-message">
-          <h2>{emptyTitle}</h2>
-          <p>{emptyText}</p>
-        </div>
-      ) : (
-        <section className="ui-card tt-card">
-          <TimetableCalendar periods={periods} lessons={lessons} metaFor={metaFor} />
-        </section>
-      )}
+      <section className="ui-card tt-card">
+        <TimetableCalendar periods={periods} lessons={lessons} metaFor={metaFor} />
+      </section>
 
       {printing && (
         <PrintTimetableDialog
           mode={isTeacher ? "teacher" : "student"}
           periods={periods}
           lessons={lessons}
-          termLabel={term ? term.label : ""}
+          termLabel={term.label}
           ownerName={isTeacher ? user.full_name : className}
           onClose={() => setPrinting(false)}
         />
