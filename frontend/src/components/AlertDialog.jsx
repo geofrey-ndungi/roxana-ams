@@ -5,8 +5,20 @@ import "./AlertDialog.css";
 // A short question with two answers. The one on the right is bold, and is what
 // Enter does, unless it deletes something. Without "right" it only tells something.
 // left and right: { label, onClick, isDanger }
+// isCareful: Enter does the left one, for what can't be undone
+// children: a choice between the text and the buttons, in an "alert-option"
 // onClose: what Escape and a click outside do, which has to be the safe answer
-function AlertDialog({ title, text, left, right, busy = false, onClose }) {
+function AlertDialog({
+  title,
+  text,
+  left,
+  right,
+  isCareful = false,
+  busy = false,
+  onClose,
+  children,
+}) {
+  const startsLeft = !right || right.isDanger || isCareful;
   const enterRef = useRef(null);
   const textId = useId();
 
@@ -40,9 +52,10 @@ function AlertDialog({ title, text, left, right, busy = false, onClose }) {
         <h2>{title}</h2>
         {text && <p id={textId}>{text}</p>}
       </div>
+      {children}
       <div className="alert-buttons" aria-busy={busy}>
-        {button(left, !right || right.isDanger ? enterRef : null)}
-        {right && button(right, right.isDanger ? null : enterRef)}
+        {button(left, startsLeft ? enterRef : null)}
+        {right && button(right, startsLeft ? null : enterRef)}
       </div>
     </Dialog>
   );

@@ -4,7 +4,6 @@ import api from "../../../api/axios";
 import AlertDialog from "../../../components/AlertDialog";
 import PageSkeleton from "../../../components/PageSkeleton";
 import { plural } from "../../../utils/format";
-import { examName } from "../examAnalytics";
 import AdminClassResults from "./AdminClassResults";
 import AdminExamClasses from "./AdminExamClasses";
 import AdminExamList from "./AdminExamList";
@@ -130,6 +129,7 @@ function AdminResults() {
     setDialog("form");
   };
   const openReleaseDialog = (name) => {
+    setError("");
     setIncludeRankings(false);
     setDialog(name);
   };
@@ -216,16 +216,13 @@ function AdminResults() {
       await reload();
     });
 
-  const releaseDialogProps = {
-    includeRankings,
-    onIncludeRankingsChange: setIncludeRankings,
-    error,
-    busy,
-    onClose: () => setDialog(null),
-  };
-  // These dialogs show the error themselves.
-  const isErrorInDialog =
-    dialog === "form" || dialog === "release-class" || confirmation;
+  let toRelease = [];
+  if (dialog === "release-exam" && selectedGroup) toRelease = selectedGroup.exams;
+  if (dialog === "release-class" && classExam) toRelease = [classExam];
+  toRelease = toRelease.filter((exam) => isExamComplete(exam) && !exam.released_at);
+
+  // The dialogs show the error themselves.
+  const isErrorInDialog = dialog || confirmation;
 
   let content;
   if (screen === "list") {
@@ -256,10 +253,7 @@ function AdminResults() {
         onOpenClass={openClass}
         onEdit={openEditDialog}
         onDelete={askDeleteGroup}
-        onRelease={() => {
-          setError("");
-          openReleaseDialog("release-exam");
-        }}
+        onRelease={() => openReleaseDialog("release-exam")}
       />
     );
   } else if (screen === "class" && classExam) {
@@ -326,31 +320,15 @@ function AdminResults() {
         />
       )}
 
-      {dialog === "release-exam" && selectedGroup && (
+      {toRelease.length > 0 && (
         <ReleaseDialog
-          {...releaseDialogProps}
-          name={examName(selectedGroup.title, selectedGroup.term)}
-          message={`Students in ${selectedGroup.exams
-            .filter((exam) => !exam.released_at)
-            .map((exam) => exam.class_name)
-            .join(", ")} will see their results.`}
-          onConfirm={() =>
-            releaseExams(
-              selectedGroup.exams.filter(
-                (exam) => isExamComplete(exam) && !exam.released_at
-              )
-            )
-          }
-        />
-      )}
-
-      {dialog === "release-class" && classExam && (
-        <ReleaseDialog
-          {...releaseDialogProps}
-          name={examName(classExam.title, classExam.term_label)}
-          message={`${plural(classExam.student_count, "student")} in ${classExam.class_name} will see their results.`}
-          canRelease={isExamComplete(classExam)}
-          onConfirm={() => releaseExams([classExam])}
+          exams={toRelease}
+          includeRankings={includeRankings}
+          onIncludeRankingsChange={setIncludeRankings}
+          error={error}
+          busy={busy}
+          onConfirm={() => releaseExams(toRelease)}
+          onClose={() => setDialog(null)}
         />
       )}
     </div>
