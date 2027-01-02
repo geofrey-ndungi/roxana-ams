@@ -311,6 +311,19 @@ class SessionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.json()
 
+    def test_last_login_is_saved_only_after_the_right_password(self):
+        student = User.objects.create_user(username="ana", password="Right-pass-1")
+        login = {"username": "ana", "password": "wrong"}
+
+        self.assertEqual(APIClient().post("/api/token/", login).status_code, 401)
+        student.refresh_from_db()
+        self.assertIsNone(student.last_login)
+
+        login["password"] = "Right-pass-1"
+        self.assertEqual(APIClient().post("/api/token/", login).status_code, 200)
+        student.refresh_from_db()
+        self.assertIsNotNone(student.last_login)
+
     def test_lists_your_own_devices_with_this_one_first(self):
         here = self.login()
         for browser in (ANDROID_CHROME, IPHONE_SAFARI, LINUX_FIREFOX, ""):
