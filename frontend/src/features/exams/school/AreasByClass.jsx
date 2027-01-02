@@ -92,7 +92,7 @@ function AreasByClass({ data, cells, hasPrevious, onOpen }) {
         role="region"
         aria-labelledby="sa-areas-title"
       >
-        <table className="ui-table sa-grid" style={{ "--classes": classes.length }}>
+        <table className="ui-table sa-marks" style={{ "--classes": classes.length }}>
           <thead>
             <tr>
               <th scope="col">Learning area</th>

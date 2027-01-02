@@ -146,27 +146,27 @@
   line-height: 26px;
 }
 
-:is(.sa-key, .sa-grid) .is-AE {
+:is(.sa-key, .sa-marks) .is-AE {
   background: color-mix(in srgb, var(--orange) 20%, var(--card));
   color: var(--waiting);
 }
 
-:is(.sa-key, .sa-grid) .is-BE {
+:is(.sa-key, .sa-marks) .is-BE {
   background: color-mix(in srgb, var(--red) 20%, var(--card));
   color: var(--danger);
 }
 
-.sa-grid {
+.sa-marks {
   min-width: calc(180px + (var(--classes) + 1) * 84px);
   table-layout: fixed;
 }
 
-.sa-grid :is(th, td) {
+.sa-marks :is(th, td) {
   padding: 0 4px;
   text-align: center;
 }
 
-.sa-grid :is(th, td):first-child {
+.sa-marks :is(th, td):first-child {
   position: sticky;
   z-index: 1;
   left: 0;
@@ -176,12 +176,12 @@
   text-align: left;
 }
 
-.sa-grid thead .ui-link {
+.sa-marks thead .ui-link {
   display: inline-block;
   line-height: 32px;
 }
 
-.sa-grid button {
+.sa-marks button {
   width: 100%;
   height: 36px;
   padding: 0;
@@ -195,16 +195,16 @@
   transition: box-shadow 140ms ease;
 }
 
-.sa-grid button:is(.is-AE, .is-BE) {
+.sa-marks button:is(.is-AE, .is-BE) {
   font-weight: 600;
 }
 
-.sa-grid button.is-none {
+.sa-marks button.is-none {
   color: var(--soft);
   font-size: 13px;
 }
 
-.sa-grid button:active {
+.sa-marks button:active {
   opacity: 0.7;
 }
 
@@ -212,7 +212,7 @@
   font-weight: 600;
 }
 
-.sa-grid tfoot :is(th, td) {
+.sa-marks tfoot :is(th, td) {
   height: 48px;
   border-top: 1px solid var(--line-strong);
   font-weight: 600;
@@ -504,7 +504,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .sa-grid button:hover {
+  .sa-marks button:hover {
     box-shadow: inset 0 0 0 1.5px var(--chart-soft);
   }
 
@@ -541,12 +541,12 @@
     padding-left: 16px;
   }
 
-  .sa-grid :is(th, td):first-child {
+  .sa-marks :is(th, td):first-child {
     width: 132px;
     padding-left: 16px;
   }
 
-  .sa-grid {
+  .sa-marks {
     min-width: calc(132px + (var(--classes) + 1) * 76px);
   }
 
@@ -632,7 +632,7 @@
 
   .sa-row > .sa-mean,
   .sa-classes :is(th, td):first-child,
-  .sa-grid :is(th, td):first-child {
+  .sa-marks :is(th, td):first-child {
     padding-left: 0;
   }
 
