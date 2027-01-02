@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
 import api from "../../../api/axios";
+import Busy from "../../../components/Busy";
 import Avatar from "../../../components/Avatar";
 import LoadProblem from "../../../components/LoadProblem";
 import Segments from "../../../components/Segments";
@@ -131,10 +132,6 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
     by = t("attendance.markedBy", { people: joinNames(people) });
   } else if (data && !data.students.some(({ status }) => status)) by = t("attendance.notMarkedYet");
 
-  let saveText = t("common.save");
-  if (saving) saveText = t("common.saving");
-  else if (isSaved) saveText = t("common.saved");
-
   let body;
   if (problem) body = <Problem onRetry={loadAgain} />;
   else if (!data) {
@@ -226,7 +223,9 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
             onClick={save}
           >
             {isSaved && <Check size={16} strokeWidth={2.4} aria-hidden="true" />}
-            {saveText}
+            <Busy on={saving} text={t("common.saving")}>
+              {t(isSaved ? "common.saved" : "common.save")}
+            </Busy>
           </button>
         </div>
       </header>

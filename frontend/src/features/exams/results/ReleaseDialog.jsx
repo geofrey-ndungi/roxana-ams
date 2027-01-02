@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import Busy from "../../../components/Busy";
 import AlertDialog from "../../../components/AlertDialog";
 import Switch from "../../../components/Switch";
 import { joinNames } from "../../announcements/announcement";
@@ -28,7 +29,11 @@ function ReleaseDialog({
       busy={busy}
       left={{ label: t("common.cancel"), onClick: onClose }}
       right={{
-        label: busy ? t("results.releasing") : t("results.releaseShort"),
+        label: (
+          <Busy on={busy} text={t("results.releasing")}>
+            {t("results.releaseShort")}
+          </Busy>
+        ),
         onClick: onConfirm,
       }}
       onClose={onClose}

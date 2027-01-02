@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import Busy from "./Busy";
 import PageMessage from "./PageMessage";
 
 // Instead of the page of one student, teacher or class, when there is nothing to show.
@@ -25,7 +26,9 @@ function LoadProblem({ problem, name, listPath, icon, retrying, onRetry }) {
         aria-busy={retrying}
         onClick={onRetry}
       >
-        {retrying ? t("common.loading") : t("common.tryAgain")}
+        <Busy on={retrying} text={t("common.loading")}>
+          {t("common.tryAgain")}
+        </Busy>
       </button>
     </PageMessage>
   );

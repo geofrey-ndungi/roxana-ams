@@ -3,6 +3,7 @@ import { ChevronLeft, Paperclip, Pencil, Pin, SquarePen, Trash2 } from "lucide-r
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import SearchField from "../../components/SearchField";
 import Toast from "../../components/Toast";
@@ -618,8 +619,12 @@ function Announcements() {
           title={t("announcements.deleteTitle")}
           text={t(isAdmin ? "announcements.deleteForAll" : "announcements.deleteForClass")}
           left={{ label: t("common.cancel"), onClick: () => setDeleting(false) }}
-          right={{ 
-            label: t(busy ? "common.deleting" : "common.delete"),
+          right={{
+            label: (
+              <Busy on={busy} text={t("common.deleting")}>
+                {t("common.delete")}
+              </Busy>
+            ),
             onClick: remove,
             isDanger: true,
           }}

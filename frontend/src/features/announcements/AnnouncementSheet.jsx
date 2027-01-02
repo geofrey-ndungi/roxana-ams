@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { CalendarDays, Paperclip, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import DatePicker from "../../components/DatePicker";
 import Dialog from "../../components/Dialog";
@@ -167,7 +168,9 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
             </button>
             <h2>{heading}</h2>
             <button type="submit" className="ui-link" disabled={!canSave}>
-              {item ? (busy ? t("common.savingShort") : t("common.save")) : t("announcements.send")}
+              <Busy on={busy && Boolean(item)} text={t("common.savingShort")}>
+                {t(item ? "common.save" : "announcements.send")}
+              </Busy>
             </button>
           </header>
 
@@ -281,7 +284,11 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
           text={byClass && !ownClasses ? t("common.studentCount", studentsIn) : title.trim()}
           left={{ label: t("common.cancel"), onClick: () => setAsking("") }}
           right={{
-            label: busy ? t("announcements.sending") : t("announcements.send"),
+            label: (
+              <Busy on={busy} text={t("announcements.sending")}>
+                {t("announcements.send")}
+              </Busy>
+            ),
             onClick: save,
           }}
           busy={busy}

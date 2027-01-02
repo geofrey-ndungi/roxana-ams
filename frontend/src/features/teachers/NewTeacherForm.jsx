@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import CustomDropdown from "../../components/CustomDropdown";
 import PhotoField from "../students/PhotoField";
 import { Row } from "../students/StudentRows";
@@ -153,7 +154,9 @@ function NewTeacherForm({ classes, subjects, onCreated }) {
             disabled={busy || missing.count > 0}
             aria-busy={busy}
           >
-            {busy ? t("common.adding") : t("teachers.add")}
+            <Busy on={busy} text={t("common.adding")}>
+              {t("teachers.add")}
+            </Busy>
           </button>
         </div>
       </header>

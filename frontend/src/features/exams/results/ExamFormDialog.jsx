@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import Busy from "../../../components/Busy";
 import AlertDialog from "../../../components/AlertDialog";
 import CustomDropdown from "../../../components/CustomDropdown";
 import Dialog from "../../../components/Dialog";
@@ -95,8 +96,6 @@ function ExamFormDialog({
 
   const close = () => (isChanged ? setDiscarding(true) : onClose());
   const heading = group ? t("results.edit") : t("results.new");
-  let word = group ? t("common.save") : t("common.create");
-  if (busy) word = group ? t("common.savingShort") : t("common.creating");
 
   return (
     <>
@@ -120,7 +119,9 @@ function ExamFormDialog({
               className="ui-link"
               disabled={busy || (Boolean(group) && !isChanged)}
             >
-              {word}
+              <Busy on={busy} text={t(group ? "common.savingShort" : "common.creating")}>
+                {t(group ? "common.save" : "common.create")}
+              </Busy>
             </button>
           </header>
 

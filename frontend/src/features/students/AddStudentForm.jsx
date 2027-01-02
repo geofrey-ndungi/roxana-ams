@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import Busy from "../../components/Busy";
 import api from "../../api/axios";
 import PhotoField from "./PhotoField";
 import { GuardianRows, StudentRows } from "./StudentRows";
@@ -84,7 +85,9 @@ function AddStudentForm({ classes, years, classId, yearId, onCreated }) {
             disabled={busy}
             aria-busy={busy}
           >
-            {busy ? t("common.adding") : t("students.add")}
+            <Busy on={busy} text={t("common.adding")}>
+              {t("students.add")}
+            </Busy>
           </button>
         </div>
       </header>

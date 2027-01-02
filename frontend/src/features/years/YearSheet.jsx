@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import DatePicker from "../../components/DatePicker";
 import Dialog from "../../components/Dialog";
@@ -111,14 +112,25 @@ function YearSheet({ year, years, today, onDone, onClose }) {
       title: t("years.askDates"),
       text: t("years.leftOut", { count: leftOut }),
       left: cancel,
-      right: { label: busy ? t("common.savingShort") : t("common.save"), onClick: save },
+      right: {
+        label: (
+          <Busy on={busy} text={t("common.savingShort")}>
+            {t("common.save")}
+          </Busy>
+        ),
+        onClick: save,
+      },
     },
     delete: {
       title: t("common.askDelete", { name: year?.year }),
       text: t("common.cantUndo"),
       left: cancel,
       right: {
-        label: busy ? t("common.deleting") : t("common.delete"),
+        label: (
+          <Busy on={busy} text={t("common.deleting")}>
+            {t("common.delete")}
+          </Busy>
+        ),
         isDanger: true,
         onClick: () =>
           send(
@@ -162,7 +174,9 @@ function YearSheet({ year, years, today, onDone, onClose }) {
               className="ui-link"
               disabled={busy || isWrong || isSaved}
             >
-              {busy ? t("common.savingShort") : t("common.save")}
+              <Busy on={busy} text={t("common.savingShort")}>
+                {t("common.save")}
+              </Busy>
             </button>
           </header>
 

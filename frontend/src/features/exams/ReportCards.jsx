@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
 import PageSkeleton from "../../components/PageSkeleton";
@@ -256,8 +257,11 @@ function ReportCards() {
               className="ui-button is-primary"
               onClick={openReportCard}
               disabled={!isCurrent || !marks.length || busy}
+              aria-busy={busy}
             >
-              {t(canPreview ? "reportCards.preview" : "reportCards.download")}
+              <Busy on={busy} text={t("settings.preparing")}>
+                {t(canPreview ? "reportCards.preview" : "reportCards.download")}
+              </Busy>
             </button>
           </div>
         )}

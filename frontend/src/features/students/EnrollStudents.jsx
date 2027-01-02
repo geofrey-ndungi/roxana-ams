@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
@@ -383,7 +384,14 @@ function EnrollStudents() {
             year: year.year,
           })}
           left={{ label: t("common.cancel"), onClick: () => setConfirming(false) }}
-          right={{ label: busy ? t("enroll.enrolling") : t("enroll.enroll"), onClick: enroll }}
+          right={{
+            label: (
+              <Busy on={busy} text={t("enroll.enrolling")}>
+                {t("enroll.enroll")}
+              </Busy>
+            ),
+            onClick: enroll,
+          }}
           busy={busy}
           onClose={() => setConfirming(false)}
         />

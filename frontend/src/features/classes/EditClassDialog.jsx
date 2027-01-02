@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
 import "./EditClassDialog.css";
@@ -93,7 +94,9 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
             disabled={isSame || saving}
             aria-busy={saving}
           >
-            {saving ? t("common.saving") : t("common.save")}
+            <Busy on={saving} text={t("common.saving")}>
+              {t("common.save")}
+            </Busy>
           </button>
         </header>
         <div className="ec-body">

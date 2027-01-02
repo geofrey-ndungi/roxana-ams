@@ -9,6 +9,7 @@ import {
   Shield,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import Busy from "../../components/Busy";
 import api from "../../api/axios";
 import { version } from "../../../package.json";
 import {
@@ -78,7 +79,11 @@ function TranscriptRow() {
   let value = t("settings.askOffice");
   if (!student) value = "";
   else if (student.transcript)
-    value = { "": "PDF", busy: t("settings.preparing"), failed: t("common.tryAgain") }[state];
+    value = (
+      <Busy on={state === "busy"} text={t("settings.preparing")}>
+        {state === "failed" ? t("common.tryAgain") : "PDF"}
+      </Busy>
+    );
 
   return (
     <Row

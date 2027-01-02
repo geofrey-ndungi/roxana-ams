@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import Avatar from "../../components/Avatar";
 import Dialog from "../../components/Dialog";
@@ -73,7 +74,9 @@ function EditPersonDialog({ title, savedPhoto, before, form, onSave, onClose, ch
               disabled={isSame || saving}
               aria-busy={saving}
             >
-              {saving ? t("common.saving") : t("common.save")}
+              <Busy on={saving} text={t("common.saving")}>
+                {t("common.save")}
+              </Busy>
             </button>
           </header>
           {errors.form && (

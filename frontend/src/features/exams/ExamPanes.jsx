@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import Busy from "../../components/Busy";
 import "../announcements/Announcements.css";
 import "./ExamPanes.css";
 
@@ -37,7 +38,7 @@ export function SaveState({ autosave }) {
   const reason = problem?.response?.data?.detail;
   return (
     <span className="xp-state" role="status" key={state}>
-      {state === "saving" && t("common.saving")}
+      {state === "saving" && <Busy on text={t("common.saving")} />}
       {state === "saved" && t("common.saved")}
       {state === "failed" && (
         <>

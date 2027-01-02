@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import Switch from "../../components/Switch";
 import { formatDateLong } from "../../utils/format";
@@ -55,9 +56,9 @@ function TranscriptCard({ student, onChange }) {
             disabled={step === "downloading"}
             onClick={download}
           >
-            {step === "downloading"
-              ? t("settings.preparing")
-              : t("common.download")}
+            <Busy on={step === "downloading"} text={t("settings.preparing")}>
+              {t("common.download")}
+            </Busy>
           </button>
         )}
       </h2>

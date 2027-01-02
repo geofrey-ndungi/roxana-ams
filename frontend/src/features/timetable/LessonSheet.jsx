@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
 import Switch from "../../components/Switch";
@@ -135,7 +136,9 @@ function LessonSheet({
             </p>
           </div>
           <button type="submit" className="ui-link" disabled={!canSave}>
-            {working === "save" ? t("common.savingShort") : t("common.save")}
+            <Busy on={working === "save"} text={t("common.savingShort")}>
+              {t("common.save")}
+            </Busy>
           </button>
         </header>
 
@@ -217,7 +220,9 @@ function LessonSheet({
               disabled={Boolean(working)}
               onClick={clear}
             >
-              {working === "clear" ? t("timetable.clearing") : t("timetable.clear")}
+              <Busy on={working === "clear"} text={t("timetable.clearing")}>
+                {t("timetable.clear")}
+              </Busy>
             </button>
           )}
         </div>

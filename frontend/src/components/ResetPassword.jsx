@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../api/axios";
+import Busy from "./Busy";
 import AlertDialog from "./AlertDialog";
 import Dialog from "./Dialog";
 import "./ResetPassword.css";
@@ -111,12 +112,11 @@ function ResetPassword({ userId, name }) {
           }
           left={{ label: t("common.cancel"), onClick: close }}
           right={{
-            label:
-              step === "failed"
-                ? t("common.tryAgain")
-                : step === "busy"
-                  ? t("password.resetting")
-                  : t("password.resetShort"),
+            label: (
+              <Busy on={step === "busy"} text={t("password.resetting")}>
+                {t(step === "failed" ? "common.tryAgain" : "password.resetShort")}
+              </Busy>
+            ),
             onClick: reset,
           }}
           busy={step === "busy"}

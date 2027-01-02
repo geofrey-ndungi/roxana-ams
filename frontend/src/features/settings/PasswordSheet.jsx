@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import Dialog from "../../components/Dialog";
 import { hasSession, startSession } from "../../utils/session";
 import "./Settings.css";
@@ -111,7 +112,9 @@ function PasswordSheet({ username, onChanged, onClose }) {
             className="ui-link"
             disabled={busy || !current || isShort || isDifferent}
           >
-            {t(busy ? "password.changing" : "password.change")}
+            <Busy on={busy} text={t("password.changing")}>
+              {t("password.change")}
+            </Busy>
           </button>
         </header>
         <div className="set-sheet">

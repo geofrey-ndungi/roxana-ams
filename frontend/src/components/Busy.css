@@ -1,0 +1,52 @@
+.busy {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.busy > :is(.busy-word, .busy-spinner) {
+  grid-area: 1 / 1;
+}
+
+.busy-word {
+  transition: opacity 120ms ease;
+}
+
+.busy[data-on] .busy-word {
+  opacity: 0;
+}
+
+/* It jumps from spoke to spoke, like the one on an iPhone */
+.busy-spinner {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2.3;
+  animation:
+    ui-fade 120ms ease,
+    busy-turn 800ms steps(8) infinite;
+}
+
+/* Nothing around it is fainter than the spinner itself */
+.ui-button:disabled[aria-busy="true"]:has(.busy-spinner) {
+  opacity: 1;
+}
+
+@keyframes busy-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes busy-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy-spinner {
+    animation: busy-pulse 1600ms ease-in-out infinite;
+  }
+}

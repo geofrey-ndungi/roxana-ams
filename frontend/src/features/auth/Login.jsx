@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import Busy from "../../components/Busy";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../../api/axios";
 import { startSession } from "../../utils/session";
@@ -136,7 +137,9 @@ function Login() {
               disabled={isSubmitting}
               aria-busy={isSubmitting}
             >
-              {t(isSubmitting ? "signIn.busy" : "signIn.button")}
+              <Busy on={isSubmitting} text={t("signIn.busy")}>
+                {t("signIn.button")}
+              </Busy>
             </button>
           </form>
 

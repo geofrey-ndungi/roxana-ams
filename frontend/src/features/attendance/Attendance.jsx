@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import Avatar from "../../components/Avatar";
 import DatePicker from "../../components/DatePicker";
 import Segments from "../../components/Segments";
@@ -323,7 +324,9 @@ function Attendance() {
               disabled={saving || loadingDay || Boolean(dayError)}
               aria-busy={saving}
             >
-              {saving ? t("common.saving") : savedCount > 0 ? t("common.update") : t("common.save")}
+              <Busy on={saving} text={t("common.saving")}>
+                {t(savedCount > 0 ? "common.update" : "common.save")}
+              </Busy>
             </button>
           </div>
         </>

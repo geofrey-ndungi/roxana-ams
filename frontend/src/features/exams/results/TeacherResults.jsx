@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
+import Busy from "../../../components/Busy";
 import AlertDialog from "../../../components/AlertDialog";
 import CustomDropdown from "../../../components/CustomDropdown";
 import Toast from "../../../components/Toast";
@@ -289,7 +290,9 @@ function TeacherResults() {
                 aria-busy={busy}
                 onClick={() => (left ? setAsking(true) : submit())}
               >
-                {t("results.submitMarks")}
+                <Busy on={busy && !asking} text={t("results.submitting")}>
+                  {t("results.submitMarks")}
+                </Busy>
               </button>
             )}
             {sheet?.submitted && !isReleased && (
@@ -300,7 +303,9 @@ function TeacherResults() {
                 aria-busy={busy}
                 onClick={reopen}
               >
-                {t("results.changeMarks")}
+                <Busy on={busy} text={t("password.changing")}>
+                  {t("results.changeMarks")}
+                </Busy>
               </button>
             )}
           </header>
@@ -343,7 +348,14 @@ function TeacherResults() {
           title={t("results.noMarkLeft", { count: left })}
           text={t("results.submitAnyway")}
           left={{ label: t("common.cancel"), onClick: () => setAsking(false) }}
-          right={{ label: busy ? t("results.submitting") : t("results.submit"), onClick: submit }}
+          right={{
+            label: (
+              <Busy on={busy} text={t("results.submitting")}>
+                {t("results.submit")}
+              </Busy>
+            ),
+            onClick: submit,
+          }}
           busy={busy}
           onClose={() => setAsking(false)}
         />

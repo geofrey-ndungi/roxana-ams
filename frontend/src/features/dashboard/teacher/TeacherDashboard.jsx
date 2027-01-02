@@ -3,6 +3,7 @@ import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
 import { downloadCsv, formatDayFull } from "../../../utils/format";
+import Busy from "../../../components/Busy";
 import useLeaveQuestion from "../../../components/useLeaveQuestion";
 import { isWeekend } from "../../attendance/schoolDay";
 import { AttendanceToday, LastDays, News, OverviewSkeleton } from "../Overview";
@@ -144,7 +145,9 @@ function ClassDashboard({ data, onStudentsChange }) {
                   aria-busy={saving}
                   onClick={save}
                 >
-                  {saving ? t("common.saving") : t("settings.done")}
+                  <Busy on={saving} text={t("common.saving")}>
+                    {t("settings.done")}
+                  </Busy>
                 </button>
               </>
             ) : (

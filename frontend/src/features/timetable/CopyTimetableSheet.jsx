@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import Dialog from "../../components/Dialog";
 import { fromServer } from "../../i18n/server";
 import "./CopyTimetableSheet.css";
@@ -52,7 +53,9 @@ function CopyTimetableSheet({ term, terms, sources, nameOf, onCopied, onClose })
           </button>
           <h2>{title}</h2>
           <button type="submit" className="ui-link" disabled={busy || !source.lessons}>
-            {busy ? t("timetable.importing") : t("timetable.import")}
+            <Busy on={busy} text={t("timetable.importing")}>
+              {t("timetable.import")}
+            </Busy>
           </button>
         </header>
 

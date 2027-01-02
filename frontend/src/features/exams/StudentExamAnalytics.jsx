@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import Busy from "../../components/Busy";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import {
@@ -324,7 +325,9 @@ function StudentExamAnalytics({
               disabled={!hasMarks || downloading}
               aria-busy={downloading}
             >
-              {t("reportCards.download")}
+              <Busy on={downloading} text={t("settings.preparing")}>
+                {t("reportCards.download")}
+              </Busy>
             </button>
           </div>
         )}

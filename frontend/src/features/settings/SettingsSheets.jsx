@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import Dialog from "../../components/Dialog";
 import Switch from "../../components/Switch";
 import { fromServer } from "../../i18n/server";
@@ -88,7 +89,9 @@ export function SessionsSheet({ devices, problem, onRetry, onChange, onClose }) 
                         signOut(id, `/me/sessions/${id}/`, (other) => other.id !== id)
                       }
                     >
-                      {t(busy === id ? "settings.signingOut" : "settings.signOutDevice")}
+                      <Busy on={busy === id} text={t("settings.signingOut")}>
+                        {t("settings.signOutDevice")}
+                      </Busy>
                     </button>
                   )}
                 </span>
@@ -104,7 +107,9 @@ export function SessionsSheet({ devices, problem, onRetry, onChange, onClose }) 
           disabled={busy !== null}
           onClick={() => signOut("all", "/me/sessions/", (device) => device.is_this)}
         >
-          {t(busy === "all" ? "settings.signingOut" : "settings.signOutOthers")}
+          <Busy on={busy === "all"} text={t("settings.signingOut")}>
+            {t("settings.signOutOthers")}
+          </Busy>
         </button>
       )}
       {note && (

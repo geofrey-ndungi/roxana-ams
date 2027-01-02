@@ -3,6 +3,7 @@ import { ChevronLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { Navigate, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import CustomDropdown from "../../components/CustomDropdown";
 import SearchField from "../../components/SearchField";
@@ -430,7 +431,11 @@ function SubjectsPage() {
           text={t("subjects.lessonsChange")}
           left={{ label: t("common.cancel"), onClick: () => setChanging(null) }}
           right={{
-            label: busy ? t("password.changing") : t("profile.change"),
+            label: (
+              <Busy on={busy} text={t("password.changing")}>
+                {t("profile.change")}
+              </Busy>
+            ),
             onClick: () => giveTo(changing.row, changing.teacher),
           }}
           busy={busy}
@@ -447,7 +452,11 @@ function SubjectsPage() {
           }
           left={{ label: t("common.cancel"), onClick: () => setDeleting(false) }}
           right={{
-            label: busy ? t("common.deleting") : t("common.delete"),
+            label: (
+              <Busy on={busy} text={t("common.deleting")}>
+                {t("common.delete")}
+              </Busy>
+            ),
             onClick: remove,
             isDanger: true,
           }}

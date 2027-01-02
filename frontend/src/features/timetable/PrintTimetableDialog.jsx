@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Download, SquareArrowOutUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import logo from "../../assets/logo.png"; // the same logo file the sidebar uses
+import Busy from "../../components/Busy";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
 import Segments from "../../components/Segments";
@@ -296,7 +297,9 @@ function PrintTimetableDialog({
           aria-busy={busy}
           onClick={handleCreate}
         >
-          {t(busy ? "printing.creating" : "printing.create")}
+          <Busy on={busy} text={t("printing.creating")}>
+            {t("printing.create")}
+          </Busy>
         </button>
       </header>
 

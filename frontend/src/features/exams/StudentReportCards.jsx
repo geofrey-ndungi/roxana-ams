@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import CustomDropdown from "../../components/CustomDropdown";
 import EmptyPage from "../../components/EmptyPage";
 import { PaneProblem, PanesSkeleton } from "./ExamPanes";
@@ -237,7 +238,9 @@ function StudentReportCards() {
               aria-busy={downloading}
               onClick={download}
             >
-              {t("common.download")}
+              <Busy on={downloading} text={t("settings.preparing")}>
+                {t("common.download")}
+              </Busy>
             </button>
           </div>
         </header>

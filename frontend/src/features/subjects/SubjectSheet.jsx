@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import Dialog from "../../components/Dialog";
 import { problemOf } from "./subject";
@@ -86,7 +87,9 @@ function SubjectSheet({ subject = null, subjects, classes, onClose, onSaved }) {
             </button>
             <h2>{heading}</h2>
             <button type="submit" className="ui-link" disabled={!canSave}>
-              {busy ? (subject ? t("common.savingShort") : t("common.addingShort")) : word}
+              <Busy on={busy} text={t(subject ? "common.savingShort" : "common.addingShort")}>
+                {word}
+              </Busy>
             </button>
           </header>
           <div className="an-body">

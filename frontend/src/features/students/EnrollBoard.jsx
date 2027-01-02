@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Navigate, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import Busy from "../../components/Busy";
 import AlertDialog from "../../components/AlertDialog";
 import Toast from "../../components/Toast";
 import Avatar from "../../components/Avatar";
@@ -335,7 +336,14 @@ function Board({ people, classes, years, year, onSaved }) {
         <AlertDialog
           {...question}
           left={{ label: t("common.cancel"), onClick: () => setQuestion(null) }}
-          right={{ label: busy ? t("common.savingShort") : t("common.save"), onClick: save }}
+          right={{
+            label: (
+              <Busy on={busy} text={t("common.savingShort")}>
+                {t("common.save")}
+              </Busy>
+            ),
+            onClick: save,
+          }}
           busy={busy}
           onClose={() => setQuestion(null)}
         />
