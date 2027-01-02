@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronsUpDown, Globe } from "lucide-react";
+import { Check, ChevronsUpDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CAN_CHOOSE, LANGUAGES } from "../i18n";
 import Flag from "./Flag";
@@ -32,7 +32,7 @@ function LanguageMenu({ onChange }) {
   if (!CAN_CHOOSE) {
     return (
       <span className="workspace-language is-fixed" aria-label={label}>
-        <Globe size={18} strokeWidth={1.7} aria-hidden="true" />
+        <Flag code={current} />
         <span>{name}</span>
       </span>
     );
@@ -69,7 +69,8 @@ function LanguageMenu({ onChange }) {
         aria-expanded={open}
         popoverTarget={MENU_ID}
       >
-        <Globe size={19} strokeWidth={1.7} aria-hidden="true" />
+        {/* The key makes the new flag fade in */}
+        <Flag key={current} code={current} />
         <span>{name}</span>
         <ChevronsUpDown size={14} strokeWidth={2} aria-hidden="true" />
       </button>

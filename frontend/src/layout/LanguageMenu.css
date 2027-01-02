@@ -7,14 +7,16 @@
   font-weight: 500;
 }
 
-.workspace-language svg:first-child {
-  color: var(--blue);
+.workspace-language .flag {
+  width: 24px;
+  height: 16px;
+  animation: ui-fade 180ms ease;
 }
 
 button.workspace-language {
   height: 40px;
-  margin-right: -14px; /* the word ends where the page does */
-  padding: 0 14px;
+  margin-right: -12px; /* the word ends where the page does */
+  padding: 0 12px;
   border: 0;
   border-radius: 20px;
   background: transparent;
@@ -89,13 +91,16 @@ button.workspace-language:active {
   visibility: hidden;
 }
 
-.language-menu .flag {
+.flag {
   flex: none;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.language-menu .flag {
   width: 27px;
   height: 18px;
   margin-right: 4px;
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
 /* The mouse and the arrow keys */
