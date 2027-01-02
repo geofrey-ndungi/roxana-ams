@@ -1,21 +1,25 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import SearchField from "./SearchField";
 import "./CustomDropdown.css";
 
 const MENU_HEIGHT = 320;
+const LONG_MENU_HEIGHT = 420; // for a list in groups
+const LONG_LIST = 8; // more options than this get the search field
 const GAP = 6; // between the button and its menu
 const EDGE = 8; // kept free at the edge of the window
 
 // Puts the menu under its button, or above when there is more room there.
-const placeMenu = (trigger, menu) => {
+const placeMenu = (trigger, menu, list, tallest) => {
   const box = trigger.getBoundingClientRect();
   const below = window.innerHeight - box.bottom - GAP - EDGE;
   const above = box.top - GAP - EDGE;
-  const height = Math.min(menu.scrollHeight, MENU_HEIGHT);
+  const natural = menu.offsetHeight - list.offsetHeight + list.scrollHeight;
+  const height = Math.min(natural, tallest);
   const opensUp = below < height && above > below;
 
   menu.style.minWidth = `${box.width}px`;
-  menu.style.maxHeight = `${Math.min(MENU_HEIGHT, opensUp ? above : below)}px`;
+  menu.style.maxHeight = `${Math.min(tallest, opensUp ? above : below)}px`;
   menu.style.transformOrigin = opensUp ? "bottom left" : "top left";
   const furthestLeft = window.innerWidth - menu.offsetWidth - EDGE;
   menu.style.left = `${Math.max(EDGE, Math.min(box.left, furthestLeft))}px`;
@@ -24,6 +28,44 @@ const placeMenu = (trigger, menu) => {
   }px`;
 };
 
+// Options that follow each other with the same group get one heading
+const toSections = (options) => {
+  const sections = [];
+  options.forEach((option, index) => {
+    if (!index || option.group !== options[index - 1].group) {
+      sections.push({ title: option.group, items: [] });
+    }
+    sections.at(-1).items.push({ option, index });
+  });
+  return sections;
+};
+
+const wordsOf = (text) => text.toLocaleLowerCase().split(/[\s,.-]+/).filter(Boolean);
+
+// Every word has to start a word of the option, so "5" doesn't find "2025".
+// "grade 5" stays together, or it would also find Grade 4 in Term 5.
+const findOptions = (options, query) => {
+  const texts = options.map(
+    ({ label, group = "" }) => ` ${wordsOf(`${label} ${group}`).join(" ")}`
+  );
+  const words = wordsOf(query);
+  const parts = [];
+  for (let index = 0; index < words.length; index += 1) {
+    const pair = ` ${words[index]} ${words[index + 1]}`;
+    const isPair =
+      /^\d+$/.test(words[index + 1]) && texts.some((text) => text.includes(pair));
+    parts.push(isPair ? pair : ` ${words[index]}`);
+    if (isPair) index += 1;
+  }
+  return options.filter((_, index) =>
+    parts.every((part) => texts[index].includes(part))
+  );
+};
+
+// options: { value, label, disabled }, and for a list in groups also
+//   group: the heading it is under
+//   name and note: what the list shows instead of the label, left and right
+// search: the name of the search field, which a long list gets
 // isSmall: the lower version, for card headings and rows
 // Icon: the arrow beside the choice
 // fits: as wide as its longest option, instead of filling the space
@@ -39,6 +81,7 @@ function CustomDropdown({
   isSmall = false,
   fits = false,
   invalid = false,
+  search = "",
   Icon = ChevronDown,
   className = "",
 }) {
@@ -47,20 +90,29 @@ function CustomDropdown({
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
+  const listRef = useRef(null);
   const showActive = useRef(false);
   const typeaheadRef = useRef("");
   const typeaheadTimerRef = useRef(null);
   const listboxId = useId();
-  const selectedIndex = options.findIndex(
+  const [query, setQuery] = useState("");
+  const hasGroups = options.some(({ group }) => group);
+  const hasSearch = Boolean(search) && options.length > LONG_LIST;
+  const tallest = hasGroups ? LONG_MENU_HEIGHT : MENU_HEIGHT;
+  // The ones in the menu. The indexes below are of this list.
+  const shown = hasSearch ? findOptions(options, query) : options;
+  const selectedIndex = shown.findIndex(
     (option) => String(option.value) === String(value ?? "")
   );
-  const enabledIndices = options.reduce(
+  const enabledIndices = shown.reduce(
     (indices, option, index) =>
       option.disabled ? indices : [...indices, index],
     []
   );
-  const isDisabled = disabled || enabledIndices.length === 0;
-  const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : null;
+  const isDisabled = disabled || options.every((option) => option.disabled);
+  const selectedOption = options.find(
+    (option) => String(option.value) === String(value ?? "")
+  );
 
   useEffect(() => {
     if (!open) return undefined;
@@ -77,10 +129,15 @@ function CustomDropdown({
     if (!open) return undefined;
     const menu = menuRef.current;
     const place = (event) => {
-      if (event?.target !== menu) placeMenu(triggerRef.current, menu);
+      if (menu.contains(event?.target)) return;
+      placeMenu(triggerRef.current, menu, listRef.current, tallest);
     };
     menu.showPopover();
     place();
+    // Not by touch, where the keyboard would cover the list
+    if (matchMedia("(pointer: fine)").matches) {
+      menu.querySelector("input")?.focus({ preventScroll: true });
+    }
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
     return () => {
@@ -88,21 +145,28 @@ function CustomDropdown({
       window.removeEventListener("resize", place);
       if (menu.isConnected) menu.hidePopover();
     };
-  }, [open]);
+  }, [open, tallest]);
+
+  // Fewer found, so a lower menu
+  useLayoutEffect(() => {
+    if (open) placeMenu(triggerRef.current, menuRef.current, listRef.current, tallest);
+  }, [open, query, tallest]);
 
   // Keeps the option in view on opening and with the keys. Not for the mouse,
   // or the list would run away under it.
   useLayoutEffect(() => {
     if (!open || !showActive.current) return;
     showActive.current = false;
-    const menu = menuRef.current;
-    const option = menu.children[activeIndex];
+    const list = listRef.current;
+    const option = list.querySelectorAll('[role="option"]')[activeIndex];
     if (!option) return;
-    const top = option.offsetTop - EDGE;
+    // The heading stays on top of the list
+    const heading = option.parentElement.querySelector(".custom-dropdown-heading");
+    const top = option.offsetTop - (heading?.offsetHeight ?? EDGE);
     const bottom = option.offsetTop + option.offsetHeight + EDGE;
-    if (top < menu.scrollTop) menu.scrollTop = top;
-    else if (bottom > menu.scrollTop + menu.clientHeight) {
-      menu.scrollTop = bottom - menu.clientHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) {
+      list.scrollTop = bottom - list.clientHeight;
     }
   }, [open, activeIndex]);
 
@@ -110,7 +174,7 @@ function CustomDropdown({
 
   const openMenu = (index = selectedIndex) => {
     const startingIndex =
-      index >= 0 && !options[index]?.disabled
+      index >= 0 && shown[index] && !shown[index].disabled
         ? index
         : enabledIndices[0] ?? -1;
     showActive.current = true;
@@ -118,7 +182,21 @@ function CustomDropdown({
     setOpen(true);
   };
 
+  const close = () => {
+    // The search field is about to go
+    if (menuRef.current.contains(document.activeElement)) triggerRef.current.focus();
+    setOpen(false);
+  };
+
+  const changeQuery = (text) => {
+    setQuery(text);
+    const found = findOptions(options, text);
+    setActiveIndex(found.findIndex((option) => !option.disabled));
+    if (listRef.current) listRef.current.scrollTop = 0;
+  };
+
   const moveActiveIndex = (direction) => {
+    if (!enabledIndices.length) return;
     const currentPosition = enabledIndices.indexOf(activeIndex);
     const nextPosition =
       currentPosition < 0
@@ -135,11 +213,13 @@ function CustomDropdown({
     onChange(String(option.value));
     typeaheadRef.current = "";
     clearTimeout(typeaheadTimerRef.current);
-    setOpen(false);
+    close();
   };
 
   const handleKeyDown = (event) => {
     if (isDisabled) return;
+    const isTyping = event.target.tagName === "INPUT";
+    if (isTyping && ["Home", "End", " "].includes(event.key)) return;
     showActive.current = true;
 
     if (event.key === "ArrowDown") {
@@ -158,19 +238,27 @@ function CustomDropdown({
       setOpen(true);
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (open) selectOption(options[activeIndex]);
-      else openMenu();
+      if (!open) openMenu();
+      else if (shown[activeIndex]) selectOption(shown[activeIndex]);
     } else if (event.key === "Escape" && open) {
       event.preventDefault();
-      setOpen(false);
+      close();
     } else if (event.key === "Tab") {
-      setOpen(false);
+      close();
+    } else if (isTyping) {
+      return;
     } else if (
       event.key.length === 1 &&
       !event.altKey &&
       !event.ctrlKey &&
       !event.metaKey
     ) {
+      if (hasSearch) {
+        event.preventDefault();
+        setOpen(true);
+        changeQuery((open ? query : "") + event.key);
+        return;
+      }
       const character = event.key.toLocaleLowerCase();
       const previous = typeaheadRef.current;
       const query =
@@ -216,7 +304,7 @@ function CustomDropdown({
         aria-activedescendant={open ? `${listboxId}-option-${activeIndex}` : undefined}
         disabled={isDisabled}
         autoFocus={autoFocus}
-        onClick={() => (open ? setOpen(false) : openMenu())}
+        onClick={() => (open ? close() : openMenu())}
         onKeyDown={handleKeyDown}
       >
         <span className={!selectedOption ? "is-placeholder" : ""}>
@@ -234,36 +322,80 @@ function CustomDropdown({
       <div
         ref={menuRef}
         popover="manual"
-        className={`custom-dropdown-menu ${open ? "is-open" : ""}`}
-        id={listboxId}
-        role="listbox"
-        aria-label={`${label} options`}
+        className={`custom-dropdown-menu ${open ? "is-open" : ""} ${
+          hasSearch ? "has-search" : ""
+        }`}
         aria-hidden={!open}
+        // So a search starts empty the next time, but not while it fades out
+        onTransitionEnd={(event) => {
+          if (!open && event.target === menuRef.current) setQuery("");
+        }}
       >
-        {options.map((option, index) => {
-          const selected = index === selectedIndex;
-          return (
-            <button
-              type="button"
-              role="option"
-              aria-selected={selected}
-              aria-disabled={option.disabled || undefined}
-              className={`custom-dropdown-option ${
-                index === activeIndex ? "is-active" : ""
-              } ${selected ? "is-selected" : ""}`}
-              id={`${listboxId}-option-${index}`}
-              key={option.value}
-              tabIndex={-1}
-              onMouseDown={(event) => event.preventDefault()}
-              onMouseEnter={() => setActiveIndex(index)}
-              onClick={() => selectOption(option)}
-              disabled={option.disabled}
+        {hasSearch && (
+          <div className="custom-dropdown-search" onKeyDown={handleKeyDown}>
+            <SearchField
+              label={search}
+              value={query}
+              onChange={changeQuery}
+              controls={listboxId}
+              activeId={shown.length ? `${listboxId}-option-${activeIndex}` : undefined}
+            />
+          </div>
+        )}
+        <div
+          ref={listRef}
+          className="custom-dropdown-list"
+          id={listboxId}
+          role="listbox"
+          aria-label={`${label} options`}
+        >
+          {toSections(shown).map(({ title, items }) => (
+            <div
+              key={title ?? ""}
+              className="custom-dropdown-group"
+              role={title ? "group" : "presentation"}
+              aria-label={title}
             >
-              <span>{option.label}</span>
-              {selected && <Check size={16} aria-hidden="true" />}
-            </button>
-          );
-        })}
+              {title && (
+                <div className="custom-dropdown-heading" aria-hidden="true">
+                  {title}
+                </div>
+              )}
+              {items.map(({ option, index }) => {
+                const selected = index === selectedIndex;
+                return (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    aria-disabled={option.disabled || undefined}
+                    className={`custom-dropdown-option ${
+                      index === activeIndex ? "is-active" : ""
+                    } ${selected ? "is-selected" : ""}`}
+                    id={`${listboxId}-option-${index}`}
+                    key={option.value}
+                    tabIndex={-1}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => selectOption(option)}
+                    disabled={option.disabled}
+                  >
+                    <span>{option.name ?? option.label}</span>
+                    {option.note && (
+                      <span className="custom-dropdown-note">{option.note}</span>
+                    )}
+                    {selected && <Check size={16} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {shown.length === 0 && (
+          <p className="custom-dropdown-none" role="status">
+            Nothing found
+          </p>
+        )}
       </div>
     </div>
   );

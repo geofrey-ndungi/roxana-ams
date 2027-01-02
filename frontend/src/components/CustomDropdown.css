@@ -79,14 +79,14 @@
 .custom-dropdown-menu {
   position: fixed;
   inset: auto;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   width: max-content;
   max-width: min(380px, calc(100vw - 16px));
   margin: 0;
-  padding: 6px;
+  padding: 0;
   border: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   border-radius: calc(13px * var(--corner));
   corner-shape: squircle;
   background: var(--menu);
@@ -108,6 +108,69 @@
   transform: none;
   visibility: visible;
   transition-duration: 170ms, 170ms, 0s, 0s;
+}
+
+/* The same width while the search finds more or fewer */
+.custom-dropdown-menu.has-search {
+  width: 340px;
+}
+
+.custom-dropdown-search {
+  flex: none;
+  padding: 8px 8px 2px;
+}
+
+/* It always has the focus while the menu is open, so the caret is enough */
+.custom-dropdown-search .ui-search,
+.custom-dropdown-search .ui-search:focus-within {
+  width: 100%;
+  outline: 0;
+  box-shadow: none;
+}
+
+.custom-dropdown-list {
+  position: relative;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.custom-dropdown-list:empty {
+  display: none;
+}
+
+.custom-dropdown-group + .custom-dropdown-group {
+  margin-top: 6px;
+}
+
+/* Stays in view while its options scroll under it */
+.custom-dropdown-heading {
+  position: sticky;
+  z-index: 1;
+  top: -6px;
+  margin: 0 -6px;
+  padding: 8px 16px 6px;
+  background: var(--menu-solid);
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.custom-dropdown-note {
+  flex: none;
+  margin-left: auto;
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.custom-dropdown-none {
+  margin: 0;
+  padding: 14px 16px 18px;
+  color: var(--soft);
+  font-size: 15px;
+  text-align: center;
 }
 
 .custom-dropdown-option {

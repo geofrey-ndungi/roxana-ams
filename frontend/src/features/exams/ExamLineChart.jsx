@@ -1,17 +1,36 @@
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { smoothPath } from "../../utils/smoothPath";
 import { isMissing, oneDecimal } from "./examAnalytics";
 import "./ExamChart.css";
 
-const HEIGHT = 184;
 const TOP = 28;
 const BOTTOM = 30;
 const STEP = 100;
 
 // items: [{ key, label, value, previous }]
-export default function ExamLineChart({ title, items, digits = 0, columnWidth = 84 }) {
+// selected: the key of the item to bring out
+// label: instead of the title, for a chart without a heading
+// names: what the two lines are
+export default function ExamLineChart({
+  title,
+  label,
+  items,
+  selected,
+  names = ["This exam", "Previous exam"],
+  height: HEIGHT = 184,
+  digits = 0,
+  columnWidth = 84,
+}) {
   const titleId = useId();
   const [active, setActive] = useState(null);
+  const scrollRef = useRef(null);
+
+  // With more exams than fit, the chosen one is in view
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    const item = box.querySelector(".is-now");
+    if (item) box.scrollLeft = item.offsetLeft + item.offsetWidth * 2 - box.clientWidth;
+  }, [selected]);
 
   const hasPrevious = items.some((item) => !isMissing(item.previous));
   const values = items
@@ -40,24 +59,30 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
   const picked = hasPrevious && active !== null ? items[active] : null;
 
   return (
-    <section className="ex-chart" aria-labelledby={titleId}>
-      <div className="ex-head">
-        <h2 id={titleId}>{title}</h2>
-        {hasPrevious && (
-          <div className="xc-key">
-            <span>
-              <i className="xc-key-now" />
-              This exam
-            </span>
-            <span>
-              <i className="xc-key-before" />
-              Previous exam
-            </span>
-          </div>
-        )}
-      </div>
+    <section
+      className="ex-chart"
+      aria-labelledby={title && titleId}
+      aria-label={title ? undefined : label}
+    >
+      {title && (
+        <div className="ex-head">
+          <h2 id={titleId}>{title}</h2>
+          {hasPrevious && (
+            <div className="xc-key">
+              <span>
+                <i className="xc-key-now" />
+                {names[0]}
+              </span>
+              <span>
+                <i className="xc-key-before" />
+                {names[1]}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
 
-      <div className="xc-scroll">
+      <div className="xc-scroll" ref={scrollRef}>
         <div className="xc-chart" style={{ minWidth: 32 + items.length * columnWidth }}>
           {ticks.map((tick) => (
             <span
@@ -106,6 +131,7 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
               return (
                 <li
                   key={item.key}
+                  className={item.key === selected ? "is-now" : undefined}
                   onPointerEnter={() => setActive(index)}
                 >
                   <div className="xc-plot" style={{ height: HEIGHT }}>
@@ -125,11 +151,11 @@ export default function ExamLineChart({ title, items, digits = 0, columnWidth = 
                     {picked === item && (
                       <div className="xc-tip" aria-hidden="true">
                         <span>
-                          This exam <b>{oneDecimal(item.value)}</b>
+                          {names[0]} <b>{oneDecimal(item.value)}</b>
                         </span>
                         {beforeY !== null && (
                           <span>
-                            Previous exam <b>{oneDecimal(item.previous)}</b>
+                            {names[1]} <b>{oneDecimal(item.previous)}</b>
                           </span>
                         )}
                       </div>

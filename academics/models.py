@@ -457,6 +457,28 @@ class ReportComment(models.Model):
         return f"{self.enrollment} - {self.examination}"
 
 
+class TranscriptRelease(models.Model):
+    """This student may download their transcript. The office allows it for someone
+    who moves to another school and has cleared with this one."""
+
+    student = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="transcript_release",
+        limit_choices_to={"role": "STUDENT"},
+    )
+    allowed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="transcripts_allowed",
+    )
+    allowed_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.student.username} may download their transcript"
+
+
 class PrivateStorage(FileSystemStorage):
     """Not in media/, which anyone can open. The API checks who is asking first."""
 

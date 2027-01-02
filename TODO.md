@@ -15,19 +15,24 @@
 - [ ] Changing the email address also needs the password
 - [ ] Change password: email a 6-digit code first. It works once, for about 10 minutes
 - [ ] Email people after their password was changed
-- [ ] Build the "Forgot password?" page (the link on the sign in page opens "Page not found" until then)
+- [ ] Build the "Forgot password?" page (until then the link on the sign in page opens the Help page, which says to ask the office)
 
 ## Before the school goes live
 - [ ] Use HTTPS
 - [ ] Turn off `DEBUG` in `config/settings.py` and fill in `ALLOWED_HOSTS`
 - [ ] If the server runs several processes, set up a shared cache. The limits on wrong password guesses need it. Behind a proxy, also pass on the real address of each visitor, or everyone counts as one
+- [ ] Delete the demo accounts, or change their passwords. The demo students share one that is written in the code
+- [ ] Let the school check and approve the Privacy policy and the Terms of service, with someone who knows the Data Protection Act. They say "Draft" until then (`isDraft` in `features/help`)
+- [ ] Let the school decide how long records are kept after someone leaves, and write it in the Privacy policy
+- [ ] Put the school's own email address and phone number in `features/help/contact.js`
+- [ ] Protect the profile photos. Now anyone who has the address of a photo can open it, also without signing in
 
 ## Later
 - [x] Active sessions: show the real devices
-- [ ] Settings: save the preferences, academic transcript PDF
-- [ ] Write the text for Help center, Privacy policy and Terms of service
+- [x] Settings: save the preferences, academic transcript PDF
+- [x] Write the text for Help center, Privacy policy and Terms of service
 - [x] "Page not found" screen
-- [ ] Build the Help page (the "Help" link on the sign in page opens "Page not found" until then)
+- [x] Build the Help page
 - [ ] New design for the enroll list
 - [x] Academic years page
 - [x] Add the 2027 terms on the Academic years page, before 2 January

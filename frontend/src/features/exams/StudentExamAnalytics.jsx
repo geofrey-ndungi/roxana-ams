@@ -3,7 +3,7 @@ import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import {
   absentSubjects,
-  examName,
+  examOptionsOf,
   isMissing,
   LEVEL_NAMES,
   levelGroup,
@@ -237,14 +237,7 @@ function StudentExamAnalytics({
   const [downloadError, setDownloadError] = useState("");
 
   const isCurrent = Boolean(result) && resultExamId === String(selectedId);
-  const options = useMemo(
-    () =>
-      examinations.map((exam) => ({
-        value: String(exam.id),
-        label: examName(exam.title, exam.term_label),
-      })),
-    [examinations]
-  );
+  const options = useMemo(() => examOptionsOf(examinations), [examinations]);
   const className =
     examinations.find((exam) => String(exam.id) === String(selectedId))
       ?.class_name ?? user.school_class;
@@ -313,6 +306,7 @@ function StudentExamAnalytics({
               className="mr-picker"
               label="Exam"
               value={selectedId}
+              search="Search exams"
               options={options}
               onChange={onExamChange}
             />

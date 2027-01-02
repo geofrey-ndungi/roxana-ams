@@ -1,0 +1,665 @@
+/* Exam analytics for the admin: the whole school in one exam. The page, its rows and
+   its headings are the ones of the class teacher's page, ExamAnalytics.css. */
+
+.sa-back {
+  min-height: 28px;
+  font-size: 14px;
+}
+
+/* School mean, beside how it went over time */
+
+.sa-row > .sa-mean {
+  display: flex;
+  flex: 0 0 36%;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 18px 28px 20px;
+}
+
+.sa-row > .sa-mean + * {
+  flex: 1;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+}
+
+.sa-mean p {
+  margin: 0;
+}
+
+.sa-big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  padding-top: 6px;
+  font-weight: 500;
+}
+
+.sa-big b {
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 52px;
+}
+
+.sa-big .xa-trend {
+  align-items: baseline;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sa-big .xa-trend svg {
+  align-self: center;
+}
+
+.sa-from {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.sa-levels {
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.sa-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.sa-bar span {
+  flex: 1 1 0;
+  min-width: 4px;
+  background: color-mix(in srgb, var(--level) 55%, var(--card));
+}
+
+.sa-bar .is-BE {
+  --level: var(--red);
+}
+
+.sa-bar .is-AE {
+  --level: var(--orange);
+}
+
+.sa-bar .is-ME {
+  --level: var(--cyan);
+}
+
+.sa-bar .is-EE {
+  --level: var(--green);
+}
+
+.sa-levels dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.sa-levels dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.sa-levels dt {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.sa-levels dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.is-now .xc-label {
+  font-weight: 700;
+}
+
+.ex-chart .is-now .xc-value {
+  font-size: 16px;
+}
+
+/* Learning areas by class */
+
+.sa-tools,
+.sa-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.sa-key {
+  gap: 8px;
+}
+
+.sa-key span {
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 26px;
+}
+
+:is(.sa-key, .sa-grid) .is-AE {
+  background: color-mix(in srgb, var(--orange) 20%, var(--card));
+  color: var(--waiting);
+}
+
+:is(.sa-key, .sa-grid) .is-BE {
+  background: color-mix(in srgb, var(--red) 20%, var(--card));
+  color: var(--danger);
+}
+
+.sa-grid {
+  min-width: calc(180px + (var(--classes) + 1) * 84px);
+  table-layout: fixed;
+}
+
+.sa-grid :is(th, td) {
+  padding: 0 4px;
+  text-align: center;
+}
+
+.sa-grid :is(th, td):first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  width: 180px;
+  padding-left: 28px;
+  background: var(--card);
+  text-align: left;
+}
+
+.sa-grid thead .ui-link {
+  display: inline-block;
+  line-height: 32px;
+}
+
+.sa-grid button {
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: box-shadow 140ms ease;
+}
+
+.sa-grid button:is(.is-AE, .is-BE) {
+  font-weight: 600;
+}
+
+.sa-grid button.is-none {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.sa-grid button:active {
+  opacity: 0.7;
+}
+
+.sa-number {
+  font-weight: 600;
+}
+
+.sa-grid tfoot :is(th, td) {
+  height: 48px;
+  border-top: 1px solid var(--line-strong);
+  font-weight: 600;
+}
+
+/* Lists: needs attention, and the ones at the bottom */
+
+.ex-row > .sa-attention {
+  flex: 0 0 320px;
+  border-left: 1px solid var(--line);
+}
+
+.sa-attention,
+.sa-extras section {
+  padding-bottom: 12px;
+}
+
+:is(.sa-attention, .sa-extras section) > h2 {
+  padding: 18px 20px 6px;
+}
+
+.sa-attention > p {
+  margin: 0;
+  padding: 0 20px;
+}
+
+.sa-attention h3 {
+  margin: 0;
+  padding: 10px 20px 2px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.sa-attention h2 + h3 {
+  padding-top: 0;
+}
+
+:is(.sa-attention, .sa-extras) ul {
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+
+.sa-more {
+  height: 36px;
+  margin-left: 20px;
+}
+
+.sa-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sa-item:active {
+  background: var(--card-hover);
+}
+
+.sa-item .avatar {
+  --size: 32px;
+  font-size: 12px;
+}
+
+.sa-item > span:not(.avatar) {
+  flex: 1;
+  min-width: 0;
+}
+
+.sa-item :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sa-item b {
+  font-weight: 500;
+}
+
+.sa-item small {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.sa-item strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sa-item em {
+  min-width: 44px;
+  font-style: normal;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* Classes */
+
+.sa-classes {
+  min-width: 900px;
+  table-layout: fixed;
+}
+
+.sa-classes :is(th, td) {
+  padding: 0 8px;
+  text-align: right;
+}
+
+.sa-classes :is(th, td):nth-child(-n + 2) {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sa-classes :is(th, td):first-child {
+  width: 13%;
+  padding-left: 28px;
+}
+
+.sa-classes :is(th, td):nth-child(2) {
+  width: 17%;
+}
+
+.sa-classes :is(th, td):nth-last-child(2) {
+  width: 36%;
+  padding-left: 40px;
+  text-align: left;
+}
+
+.sa-classes :is(th, td):last-child {
+  width: 20px;
+  padding-right: 24px;
+}
+
+.sa-classes th a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The questions at the bottom, as many beside each other as fit */
+
+.sa-extras {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+
+.sa-extras > section {
+  flex: 1 1 31%;
+  box-sizing: border-box;
+  min-width: 300px;
+  margin: 0 -1px -1px 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.sa-extras .ui-table {
+  table-layout: fixed;
+  width: calc(100% - 40px);
+  margin: 0 20px;
+}
+
+.sa-extras .ui-table :is(th, td) {
+  padding: 0;
+  text-align: right;
+}
+
+.sa-extras .ui-table :is(th, td):first-child {
+  width: 50%;
+  text-align: left;
+}
+
+.sa-extras .ui-table tbody > tr > * {
+  height: 40px;
+}
+
+.sa-extras .ui-table td {
+  font-weight: 500;
+}
+
+.sa-days {
+  margin: 0;
+  padding: 0 20px;
+}
+
+.sa-days > div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  min-height: 52px;
+}
+
+.sa-days > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.sa-days small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.sa-days dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.sa-days i {
+  height: 14px;
+  border-radius: 0 5px 5px 0;
+  background: var(--accent-ink);
+  transform-origin: left;
+  transition: transform 500ms var(--ease-out);
+}
+
+@starting-style {
+  .sa-days i {
+    transform: scaleX(0);
+  }
+}
+
+.sa-days b {
+  flex: none;
+  font-size: 15px;
+}
+
+/* One learning area */
+
+.sa-sheet {
+  --sheet-width: 520px;
+}
+
+.sa-sheet-body {
+  padding: 16px 20px 20px;
+  font-size: 15px;
+}
+
+.sa-sheet dl {
+  margin: 0 0 16px;
+}
+
+.sa-sheet .sheet-row {
+  min-height: 44px;
+}
+
+.sa-sheet dd {
+  flex: 1;
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+}
+
+.sa-sheet dd b {
+  font-size: 18px;
+}
+
+.sa-sheet-chart {
+  margin-top: 16px;
+  padding: 12px 16px 14px;
+}
+
+.sa-sheet-chart .xc-scroll {
+  padding: 0;
+}
+
+.sa-sheet .ui-button {
+  width: 100%;
+  margin-top: 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sa-grid button:hover {
+    box-shadow: inset 0 0 0 1.5px var(--chart-soft);
+  }
+
+  .sa-item:hover,
+  .sa-classes tbody tr:hover {
+    background: var(--card-hover);
+  }
+}
+
+@media (max-width: 1100px) {
+  .sa-row > .sa-mean + *,
+  .ex-row > .sa-attention {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .sa-attention.sa-attention > :is(h2, h3, p) {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .sa-attention ul {
+    padding: 0 16px;
+  }
+
+  .sa-more {
+    margin-left: 28px;
+  }
+}
+
+@media (max-width: 900px) {
+  .sa-row > .sa-mean {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .sa-grid :is(th, td):first-child {
+    width: 132px;
+    padding-left: 16px;
+  }
+
+  .sa-grid {
+    min-width: calc(132px + (var(--classes) + 1) * 76px);
+  }
+
+  .sa-attention.sa-attention > :is(h2, h3, p),
+  .sa-extras.sa-extras section > h2 {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  :is(.sa-attention, .sa-extras) ul {
+    padding: 0 4px;
+  }
+
+  .sa-more {
+    margin-left: 16px;
+  }
+
+  .sa-extras .ui-table {
+    width: calc(100% - 32px);
+    margin: 0 16px;
+  }
+
+  .sa-days {
+    padding: 0 16px;
+  }
+}
+
+/* A class is two lines on a phone: its numbers, and its levels under them */
+@media (max-width: 720px) {
+  .sa-classes,
+  .sa-classes tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .sa-classes thead,
+  .sa-classes :is(td:nth-child(2), td:nth-child(3), td:nth-last-child(3), td:last-child) {
+    display: none;
+  }
+
+  .sa-classes tr {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 0 14px;
+    padding: 8px 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ex-page .sa-classes tbody > tr > * {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    line-height: 32px;
+  }
+
+  .ex-page .sa-classes tbody > tr > :is(td:nth-child(2), td:nth-child(3), td:nth-last-child(3), td:last-child) {
+    display: none;
+  }
+
+  .ex-page .sa-classes tbody > tr > td:nth-last-child(2) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-days i {
+    transition: none;
+  }
+}
+
+@media print {
+  .ex-row > .sa-attention {
+    flex-basis: 260px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .sa-classes {
+    min-width: 0;
+  }
+
+  .sa-row > .sa-mean,
+  .sa-classes :is(th, td):first-child,
+  .sa-grid :is(th, td):first-child {
+    padding-left: 0;
+  }
+
+  /* The chart has the whole width, so the exam names fit on paper */
+  .ex-row:has(> .sa-mean) {
+    display: block;
+  }
+
+  .sa-row > .sa-mean + * {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .sa-row .xc-chart {
+    min-width: 0 !important;
+  }
+
+  .sa-row .xc-label {
+    font-size: 9px;
+    overflow-wrap: normal;
+  }
+
+  .sa-classes .is-arrow svg {
+    display: none;
+  }
+
+  .sa-extras > section {
+    break-inside: avoid;
+  }
+}

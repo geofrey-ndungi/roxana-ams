@@ -40,7 +40,7 @@ export const studentNav = {
   sectionTitle: "My School",
   school: [
     { label: "Library", icon: Library, soon: true },
-    { label: "Help", icon: CircleHelp, soon: true },
+    { label: "Help", icon: CircleHelp, to: "/help" },
   ],
 };
 

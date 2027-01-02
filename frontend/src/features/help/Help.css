@@ -1,0 +1,158 @@
+.help-page .help-search {
+  width: 100%;
+  height: 44px;
+  margin-bottom: 26px;
+  padding: 0 14px;
+  border-radius: var(--radius-field);
+}
+
+/* A question that opens. The browser does the opening, also for the keyboard and for
+   a search with Ctrl+F. */
+.help-item {
+  interpolate-size: allow-keywords;
+  /* Not under the bar on top */
+  scroll-margin-top: 80px;
+}
+
+.help-item summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.help-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.help-item .set-chevron {
+  transition: transform 220ms var(--ease-out);
+}
+
+.help-item[open] .set-chevron {
+  transform: rotate(90deg);
+}
+
+/* The line is under the answer when it is open */
+.help-item .set-cell,
+.help-item .set-row:last-child .set-cell {
+  border-bottom: 1px solid var(--line);
+}
+
+.help-item[open] .set-row .set-cell,
+.help-item:last-child .set-row .set-cell {
+  border-bottom-color: transparent;
+}
+
+.help-item::details-content {
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    height 220ms var(--ease-out),
+    opacity 220ms ease,
+    content-visibility 220ms allow-discrete;
+}
+
+.help-item[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
+.help-answer {
+  margin-left: 20px;
+  padding: 0 44px 18px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.help-item:last-child .help-answer {
+  border-bottom: 0;
+}
+
+.help-answer p + p,
+.help-answer .ui-link {
+  margin-top: 8px;
+}
+
+.help-answer .ui-link {
+  display: inline-block;
+}
+
+.help-none:empty {
+  display: none;
+}
+
+.help-none {
+  padding: 20px;
+  color: var(--soft);
+  text-align: center;
+}
+
+/* Privacy policy and Terms of service */
+
+.legal-page > .ui-title {
+  margin-bottom: 4px;
+}
+
+.legal-page > .ui-sub {
+  margin: 0 0 24px 20px;
+}
+
+.set-page > .ui-back {
+  margin-left: 12px;
+}
+
+.legal-text {
+  padding: 18px 20px;
+  font-size: 15px;
+  line-height: 23px;
+}
+
+.legal-text ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.legal-text > * + *,
+.legal-text li + li {
+  margin-top: 8px;
+}
+
+.legal-text strong {
+  font-weight: 600;
+}
+
+/* The pages that are open to everyone, for someone who isn't signed in */
+
+.public-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--page);
+}
+
+.public-page > main {
+  flex: 1;
+}
+
+@media (max-width: 720px) {
+  .help-answer {
+    margin-left: 16px;
+    padding-right: 20px;
+  }
+
+  .legal-page > .ui-sub {
+    margin-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-item::details-content {
+    transition: opacity 150ms ease;
+  }
+
+  .help-item .set-chevron {
+    transition: none;
+  }
+}
