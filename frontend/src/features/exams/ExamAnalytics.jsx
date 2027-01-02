@@ -6,7 +6,7 @@ import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import SearchField from "../../components/SearchField";
-import { examName, isMissing, mark, oneDecimal } from "./examAnalytics";
+import { examName, examOptionsOf, isMissing, mark, oneDecimal } from "./examAnalytics";
 import ExamLineChart from "./ExamLineChart";
 import ExamStudentReport from "./ExamStudentReport";
 import useMovingRows from "./useMovingRows";
@@ -669,10 +669,8 @@ function ExamAnalytics() {
               className="ex-picker"
               label="Exam"
               value={examinationId}
-              options={examinations.map((item) => ({
-                value: String(item.id),
-                label: labelOf(item),
-              }))}
+              search="Search exams"
+              options={examOptionsOf(examinations)}
               onChange={pickExam}
             />
             <button

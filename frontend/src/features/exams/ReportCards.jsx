@@ -4,7 +4,7 @@ import api from "../../api/axios";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
 import PageSkeleton from "../../components/PageSkeleton";
-import { absentSubjects, examName, mark as formatMark } from "./examAnalytics";
+import { absentSubjects, examOptionsOf, mark as formatMark } from "./examAnalytics";
 import "./ExamAnalytics.css";
 import "./ReportCards.css";
 
@@ -235,15 +235,8 @@ function ReportCards() {
               className="xa-picker"
               label="Exam"
               value={examinationId}
-              options={examinations.map((exam) => ({
-                value: String(exam.id),
-                label: [
-                  examName(exam.title, exam.term_label),
-                  !isStudent && exam.class_name,
-                ]
-                  .filter(Boolean)
-                  .join(", "),
-              }))}
+              search="Search exams"
+              options={examOptionsOf(examinations)}
               onChange={(value) => {
                 setExaminationId(value);
                 setError("");

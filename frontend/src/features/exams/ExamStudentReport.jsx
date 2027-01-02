@@ -10,6 +10,7 @@ import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import {
+  examOptionsOf,
   isMissing,
   levelGroup,
   mark,
@@ -226,13 +227,10 @@ function ExamStudentReport({
   const chosen = exams?.some((item) => item.id === exam.id)
     ? []
     : withNames([exam]);
-  const options = [
+  const options = examOptionsOf([
     ...chosen,
     ...[...(exams ?? [])].reverse().filter((item) => canOpen(item.id)),
-  ].map((item) => ({
-    value: String(item.id),
-    label: [...new Set([item.name, item.term_label])].join(", "),
-  }));
+  ]);
 
   const hasMean = !isMissing(student.mean);
 
@@ -260,6 +258,7 @@ function ExamStudentReport({
             className="xr-picker"
             label="Exam"
             value={String(exam.id)}
+            search="Search exams"
             options={options}
             onChange={onExamChange}
           />

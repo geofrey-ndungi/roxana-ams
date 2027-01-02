@@ -7,15 +7,59 @@ export const mark = (value) => String(Math.round(value * 10) / 10);
 
 // "Term 3 2026 Final" already names its term, "Mid-term" doesn't.
 export const examName = (title, termLabel) =>
-  !termLabel || title.includes(termLabel) ? title : `${title}, ${termLabel}`;
+  !termLabel || title.toLowerCase().includes(termLabel.toLowerCase()) ? title : `${title}, ${termLabel}`;
 
 // "Term 3 2026 Final" or "Final Term 3" in "Term 3 2026" -> "Final"
+// But the term in "Mid Term 3" is part of the name.
+const NOT_AFTER_MID = "(?<!\\b(?:mid|end|end of)[\\s-]+)";
 export const withoutTerm = (title, termLabel) =>
   title
-    .replace(termLabel, "")
-    .replace(new RegExp(`\\b${termLabel.replace(/\s*\d{4}$/, "")}\\b`), "")
+    .replace(new RegExp(`${NOT_AFTER_MID}\\b${termLabel}\\b`, "i"), "")
+    .replace(new RegExp(`${NOT_AFTER_MID}\\b${termLabel.replace(/\s*\d{4}$/, "")}\\b`, "i"), "")
     .replace(/\s+/g, " ")
     .replace(/^[\s,-]+|[\s,-]+$/g, "") || title;
+
+const termOrder = (termLabel) => {
+  const [term = 0, year = 0] = (termLabel.match(/\d+/g) ?? []).map(Number);
+  return year * 10 + term;
+};
+
+/** For the dropdown to choose an exam: under its term, the newest first, and the
+    classes of one exam together.
+    exams: { value, title, termLabel, className, name }. The class can be left out,
+    and also the name, which is what the exam is called inside its term */
+export const examOptions = (exams) => {
+  const titles = [...new Set(exams.map(({ title }) => title))];
+  return [...exams]
+    .sort(
+      (a, b) =>
+        termOrder(b.termLabel) - termOrder(a.termLabel) ||
+        titles.indexOf(a.title) - titles.indexOf(b.title) ||
+        (a.className ?? "").localeCompare(b.className ?? "", undefined, { numeric: true })
+    )
+    .map(({ value, title, termLabel, className, name }) => ({
+      value: String(value),
+      label: [name ? `${name}, ${termLabel}` : examName(title, termLabel), className].filter(Boolean).join(", "),
+      group: termLabel,
+      name: name ?? withoutTerm(title, termLabel),
+      note: className,
+    }));
+};
+
+/** The same for exams as the server sends them. The class is only there when there
+    is more than one. */
+export const examOptionsOf = (examinations) => {
+  const hasOneClass = new Set(examinations.map((exam) => exam.class_name)).size < 2;
+  return examOptions(
+    examinations.map((exam) => ({
+      value: exam.id,
+      title: exam.title,
+      name: exam.name,
+      termLabel: exam.term_label,
+      className: hasOneClass ? undefined : exam.class_name,
+    }))
+  );
+};
 
 export const LEVEL_NAMES = {
   EE: "Exceeding",
