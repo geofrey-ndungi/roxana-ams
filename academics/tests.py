@@ -1851,6 +1851,10 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual(students[two.id]["marks"], {self.math.id: 50.0})
         self.assertIsNone(students[two.id]["deviation"])
         self.assertEqual(data["subjects"][0]["previous_average_percentage"], 60.0)
+        self.assertEqual(
+            students[one.id]["previous"], {self.math.id: 60.0, self.science.id: 80.0}
+        )
+        self.assertEqual(data["levels"][0]["grade"][:2], "EE")
 
         # Another subject teacher sees only their own.
         data, students = students_seen_by(self.science_teacher, second)
@@ -1875,6 +1879,9 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual([exam["title"] for exam in exams], ["First", "Second"])
         self.assertEqual([exam["mean"] for exam in exams], [70.0, 80.0])
         self.assertEqual([exam["total"] for exam in exams], [140.0, 160.0])
+        # Beside the class: the other student only had 50 in mathematics
+        self.assertEqual(exams[1]["class_marks"], {self.math.id: 60.0, self.science.id: 90.0})
+        self.assertEqual(exams[1]["class_mean"], 65.0)
         self.assertEqual(
             set(exams[0]["grades"]), {self.math.id, self.science.id}
         )
@@ -1887,10 +1894,21 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual(exams[0]["marks"], {self.math.id: 50.0})
         self.assertEqual(set(exams[0]["subjects"]), {self.math.id, self.science.id})
 
+        # Only the admin also sees the exams that are not released yet.
+        Examination.objects.filter(pk=second.pk).update(released_at=None)
+        exams = year_seen_by(self.math_teacher, first, one.id).data["exams"]
+        self.assertEqual([exam["title"] for exam in exams], ["First"])
+        exams = year_seen_by(self.admin, first, one.id).data["exams"]
+        self.assertEqual(
+            [exam["title"] for exam in exams], ["First", "Not released", "Second"]
+        )
+        Examination.objects.filter(pk=second.pk).update(released_at=timezone.now())
+
         # The same limits apply to one student as to the class.
         exams = year_seen_by(self.science_teacher, second, one.id).data["exams"]
         self.assertEqual([exam["marks"] for exam in exams],
                          [{self.science.id: 80.0}, {self.science.id: 90.0}])
+        self.assertEqual(exams[1]["class_marks"], {self.science.id: 90.0})
         self.assertEqual(year_seen_by(self.math_teacher, second, 999999).status_code, 404)
         self.assertEqual(year_seen_by(self.math_teacher, second, "x").status_code, 400)
         self.assertEqual(year_seen_by(self.student_one, second, one.id).status_code, 403)

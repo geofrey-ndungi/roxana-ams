@@ -538,16 +538,6 @@
   }
 }
 
-/* A student's page */
-
-.xa-report {
-  scroll-margin-top: 240px;
-}
-
-.xa-report h1:focus-visible {
-  outline: 0;
-}
-
 @media (max-width: 720px) {
   .ex-title > div {
     flex-wrap: nowrap;
@@ -710,10 +700,6 @@
 
   .ex-picker svg {
     display: none;
-  }
-
-  .xr-compare li {
-    min-height: 38px;
   }
 
   .xa-page h2,

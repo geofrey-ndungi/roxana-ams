@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartColumn } from "lucide-react";
 import { flushSync } from "react-dom";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
@@ -15,7 +15,7 @@ import {
   oneDecimal,
 } from "./examAnalytics";
 import ExamLineChart from "./ExamLineChart";
-import ExamStudentReport from "./ExamStudentReport";
+import ExamStudentReport, { StudentSkeleton } from "./ExamStudentReport";
 import { LevelBar, LevelNames } from "./LevelBar";
 import useMovingRows from "./useMovingRows";
 import "./ExamAnalytics.css";
@@ -402,6 +402,8 @@ function Skeleton() {
 function ExamAnalytics({ backLink }) {
   const { user } = useOutletContext();
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const [examinations, setExaminations] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [analyticsExamId, setAnalyticsExamId] = useState("");
@@ -507,27 +509,44 @@ function ExamAnalytics({ backLink }) {
   const missing = exam?.released_at ? "Absent" : "–";
 
   if (openStudent && !error) {
+    // In the order of their positions, then the ones without marks
+    const inOrder = [
+      ...ranked,
+      ...analytics.students.filter((student) => isMissing(student.total)),
+    ];
+    const index = inOrder.indexOf(openStudent);
+    // The student and exam change in place, so one step back leaves the student.
+    const change = (changes) =>
+      setParams(
+        { exam: examinationId, student: studentId, ...changes },
+        { replace: true, state }
+      );
+    // The admin can also open a student from the page of the whole school
+    const isFromSchool = Boolean(backLink && state?.fromList);
     return (
-      <div className="ui-page xa-page">
-        <ExamStudentReport
-          key={openStudent.id}
-          student={openStudent}
-          analytics={analytics}
-          exam={exam}
-          shownExamId={analyticsExamId}
-          examinations={examinations}
-          position={{
-            rank: positions.get(openStudent.id),
-            outOf: ranked.length,
-          }}
-          missing={missing}
-          onExamChange={(id) =>
-            setParams({ exam: String(id), student: studentId })
-          }
-          onBack={() => setParams({ exam: examinationId })}
-        />
-      </div>
+      <ExamStudentReport
+        student={openStudent}
+        analytics={analytics}
+        exam={exam}
+        shownExamId={analyticsExamId}
+        examinations={examinations}
+        position={{
+          rank: positions.get(openStudent.id),
+          outOf: ranked.length,
+        }}
+        previous={inOrder[index - 1]}
+        next={inOrder[index + 1]}
+        missing={missing}
+        backLabel={backLink && !isFromSchool ? analytics.class_name : "Exam analytics"}
+        onExamChange={(id) => change({ exam: String(id) })}
+        onStudentChange={(id) => change({ student: String(id) })}
+        onBack={() => (isFromSchool ? navigate(-1) : setParams({ exam: examinationId }))}
+      />
     );
+  }
+
+  if (studentId && !error && (!analytics || isStale) && examinations?.length !== 0) {
+    return <StudentSkeleton />;
   }
 
   let content;
@@ -558,7 +577,7 @@ function ExamAnalytics({ backLink }) {
         </h2>
       </section>
     );
-  } else if (!analytics || (studentId && isStale)) {
+  } else if (!analytics) {
     content = <Skeleton />;
   } else if (analytics.subjects.length === 0) {
     const other = examinations
@@ -630,7 +649,7 @@ function ExamAnalytics({ backLink }) {
   }
 
   return (
-    <div className="ui-panes xa-page ex-page" ref={pageRef}>
+    <div key="class" className="ui-panes xa-page ex-page" ref={pageRef}>
       <header className="ex-title">
         <div>
           {backLink}

@@ -1226,12 +1226,14 @@ def _previous_percentages(examination, student_ids, subject_ids):
     return previous
 
 
-def _student_year(examination, enrollment, subject_ids):
+def _student_year(examination, enrollment, subject_ids, with_unreleased=False):
     """A student's marks in this exam and every released one of its year, oldest first."""
+    visible = Q(examination_subject__examination=examination) | Q(
+        examination_subject__examination__released_at__isnull=False
+    )
     marks = (
         ExaminationMark.objects.filter(
-            Q(examination_subject__examination=examination)
-            | Q(examination_subject__examination__released_at__isnull=False),
+            Q() if with_unreleased else visible,
             enrollment__student=enrollment.student_id,
             enrollment__academic_year=examination.term.academic_year,
             examination_subject__subject__in=subject_ids,
@@ -1275,7 +1277,32 @@ def _student_year(examination, enrollment, subject_ids):
     for exam_id, subject_id in papers:
         exams[exam_id]["subjects"].append(subject_id)
 
-    for row in exams.values():
+    # How the class did, in the same subjects
+    by_student = defaultdict(lambda: defaultdict(dict))
+    class_marks = ExaminationMark.objects.filter(
+        examination_subject__examination__in=exams,
+        examination_subject__subject__in=subject_ids,
+    ).values_list(
+        "examination_subject__examination_id",
+        "enrollment_id",
+        "examination_subject__subject_id",
+        "score",
+        "examination_subject__max_score",
+    )
+    for exam_id, enrollment_id, subject_id, score, max_score in class_marks:
+        by_student[exam_id][enrollment_id][subject_id] = float(score / max_score * 100)
+
+    for exam_id, row in exams.items():
+        by_subject = defaultdict(list)
+        means = []
+        for class_scores in by_student[exam_id].values():
+            means.append(sum(class_scores.values()) / len(class_scores))
+            for subject_id, percentage in class_scores.items():
+                by_subject[subject_id].append(percentage)
+        row["class_mean"] = round(sum(means) / len(means), 2)
+        row["class_marks"] = {
+            key: round(sum(values) / len(values), 2) for key, values in by_subject.items()
+        }
         scores = row["marks"].values()
         row["total"] = round(sum(scores), 2)
         row["mean"] = round(sum(scores) / len(scores), 2)
@@ -1330,7 +1357,14 @@ class ExaminationAnalyticsView(APIView):
             )
             subject_ids = list(assigned.values_list("subject_id", flat=True))
             return Response(
-                {"exams": _student_year(examination, enrollment, subject_ids)}
+                {
+                    "exams": _student_year(
+                        examination,
+                        enrollment,
+                        subject_ids,
+                        with_unreleased=user.role == "ADMIN",
+                    )
+                }
             )
 
         marks = ExaminationMark.objects.filter(
@@ -1398,6 +1432,7 @@ class ExaminationAnalyticsView(APIView):
                         else None
                     ),
                     "marks": {key: round(value, 2) for key, value in scores.items()},
+                    "previous": {key: round(value, 2) for key, value in before.items()},
                     "grades": grades_by_enrollment[enrollment.id],
                     "total": round(sum(scores.values()), 2) if scores else None,
                     "mean": (
@@ -1419,6 +1454,7 @@ class ExaminationAnalyticsView(APIView):
             {
                 "examination": examination.title,
                 "class_name": examination.school_class.name,
+                "levels": _levels(examination.school_class.name),
                 "student_count": student_count,
                 "marks_recorded": len(percentages),
                 "average_percentage": (

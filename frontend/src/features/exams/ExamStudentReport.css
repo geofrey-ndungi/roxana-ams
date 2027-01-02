@@ -1,303 +1,320 @@
-/* One student's marks in an exam, for a teacher */
+/* One student in an exam, for a teacher and the admin. The page, its rows and its
+   headings are the ones of the class page, ExamAnalytics.css. */
 
-.xr-head {
-  margin: 10px 0 26px;
+.ex-title.xr-title {
+  align-items: flex-end;
+  padding-top: 10px;
 }
 
-.xr-head > .ui-actions {
+.ex-title .xr-who {
+  display: block;
+}
+
+.xr-who .ui-back {
+  min-height: 32px;
+  font-size: 14px;
+}
+
+.xr-name,
+.xr-title > div:first-child:not(.xr-who) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.xr-name > div {
+  min-width: 0;
+}
+
+.xr-name h1 {
+  overflow-wrap: anywhere;
+}
+
+.xr-name h1:focus-visible {
+  outline: 0;
+}
+
+.xr-name p {
+  margin: 0;
+}
+
+.ui-bone.xr-photo {
   flex: none;
-  max-width: 100%;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
 }
 
-.xr-picker .custom-dropdown-trigger {
-  padding: 0 16px 0 20px;
-  border-radius: calc(12px * var(--corner));
-  background: var(--card);
+/* Previous and next student */
+
+.xr-steps {
+  display: flex;
+  border-radius: 100px;
+  background: var(--fill);
+}
+
+.xr-steps button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  color: var(--blue);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+/* Still 44px tall for a finger */
+.xr-steps button::after {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+
+.xr-steps button:active:not([aria-disabled="true"]) {
+  transform: scale(0.92);
+}
+
+.xr-steps button[aria-disabled="true"] {
+  color: var(--chart-soft);
+  cursor: default;
+}
+
+/* The numbers that matter most */
+
+.xr-facts {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.xr-facts > div {
+  padding: 12px 28px 14px;
+}
+
+.xr-facts > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.xr-facts dt {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.xr-facts dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.016em;
+  line-height: 28px;
+}
+
+.xr-facts .xa-trend {
+  font-weight: inherit;
+}
+
+.xr-level {
   font-weight: 600;
 }
 
-.xr-picker .custom-dropdown-trigger > svg {
+.xr-facts .xr-level {
+  font-weight: inherit;
+}
+
+.xr-level.is-BE {
+  color: var(--danger);
+}
+
+.xr-level.is-AE {
+  color: var(--waiting);
+}
+
+.xr-level.is-ME {
   color: var(--blue);
-  stroke-width: 2.4;
 }
 
-/* Compared with the class */
-
-.xr-compare {
-  flex: 3 1 440px;
+.xr-level.is-EE {
+  color: var(--success);
 }
 
-.xr-compare ul {
+/* Learning areas */
+
+.xr-areas ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.xr-compare li {
-  display: grid;
-  grid-template-columns: 146px minmax(60px, 1fr) minmax(34px, auto) 46px;
+.xr-key {
+  display: flex;
   align-items: center;
-  column-gap: 14px;
-  min-height: 46px;
+  gap: 8px;
+  color: var(--soft);
+  font-size: 13px;
 }
 
-.xr-subject {
-  font-weight: 500;
+.xr-key i {
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.xr-area {
+  --columns: minmax(112px, 1.3fr) 46px 40px 58px minmax(80px, 2fr) 84px;
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  gap: 0 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 28px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.no-change .xr-area {
+  --columns: minmax(112px, 1.3fr) 46px 40px minmax(80px, 2fr) 84px;
+}
+
+.no-levels .xr-area {
+  --columns: minmax(112px, 1.3fr) 46px 58px minmax(80px, 2fr) 84px;
+}
+
+.no-levels.no-change .xr-area {
+  --columns: minmax(112px, 1.3fr) 46px minmax(80px, 2fr) 84px;
+}
+
+button.xr-area {
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+button.xr-area:focus-visible {
+  outline-offset: -3px;
+}
+
+button.xr-area:active {
+  background: var(--card-hover);
+}
+
+button.xr-area[aria-pressed="true"],
+.ui-table.xr-year tbody tr.is-on > * {
+  background: color-mix(in srgb, var(--blue) 13%, var(--card));
+}
+
+.xr-area > :first-child {
   overflow-wrap: break-word;
+  font-weight: 500;
+}
+
+.xr-area > :nth-child(2) {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.xr-area.is-mean > :first-child {
+  font-weight: 700;
+}
+
+.xr-area > .is-missing {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.xr-area-heads {
+  min-height: 28px;
+  border-top: 0;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.xr-area-heads.xr-area-heads > * {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.xr-bar-head {
+  grid-column: span 2;
 }
 
 .xr-bar {
   position: relative;
-  height: 10px;
-  border-radius: 5px;
+  height: 8px;
+}
+
+.xr-bar::before,
+.xr-bar i {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
   background: var(--track);
+  content: "";
+}
+
+/* On the blue of the chosen row the track needs to stand out too */
+[aria-pressed="true"] .xr-bar::before {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .xr-bar i {
-  display: block;
-  height: 10px;
-  border-radius: 5px;
   background: var(--accent-ink);
-  transition: width 250ms var(--ease-out);
+  transform-origin: left;
+  transition: transform 320ms var(--ease-out);
 }
 
 .xr-bar b {
   position: absolute;
-  top: -6px;
+  top: -7px;
   width: 3px;
   height: 22px;
   border-radius: 2px;
   background: var(--ink);
-  box-shadow: 0 0 0 2px var(--card);
-  transition: left 250ms var(--ease-out);
-}
-
-.xr-compare strong {
-  font-weight: 600;
-  text-align: right;
-}
-
-.xr-compare .is-missing {
-  color: var(--soft);
-  font-weight: 400;
+  transition: left 320ms var(--ease-out);
 }
 
 .xr-gap {
   color: var(--soft);
-  text-align: right;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .xr-gap.xa-down {
   color: var(--danger);
 }
 
-.xr-key-student {
-  width: 20px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--accent-ink);
-}
-
-.xr-key-class {
-  width: 3px;
-  height: 18px;
-  border-radius: 2px;
-  background: var(--ink);
-}
-
-/* Mean marks */
-
-.xr-mean {
-  display: flex;
-  flex: 2 1 340px;
-  flex-direction: column;
-}
-
-.xr-mean-now {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.xr-mean-now strong {
-  font-size: 44px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 50px;
-}
-
-.xr-change {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--soft);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.xr-change.is-up {
-  color: var(--success);
-}
-
-.xr-change.is-down {
-  color: var(--danger);
-}
-
-.xr-chart-bone {
-  height: 276px;
-  margin-top: auto;
-}
-
 /* Its chart */
 
-.xm-scroll {
-  margin-top: auto;
-  overflow-x: auto;
-  overflow-y: hidden;
-  container-type: inline-size;
+.ex-row > .xr-chart {
+  flex: 0 0 41%;
+  box-sizing: border-box;
+  min-width: 0;
+  border-left: 1px solid var(--line);
 }
 
-.xm-chart {
-  min-width: calc(30px + var(--count) * 48px);
-  padding-right: 30px;
-}
-
-.xm-plot {
-  position: relative;
-}
-
-.xm-line {
-  position: absolute;
-  right: 0;
-  left: 0;
-  height: 1px;
-  background: var(--line);
-}
-
-.xm-line span {
-  position: absolute;
-  top: -8px;
-  right: -30px;
+.xr-failed {
+  margin: 0;
+  padding: 24px 28px;
   color: var(--soft);
-  font-size: 13px;
-  line-height: 16px;
-}
-
-.xm-plot svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  clip-path: inset(0);
-  transition: clip-path 600ms var(--ease-out);
-}
-
-/* The line draws from left to right when the page opens. */
-@starting-style {
-  .xm-plot svg {
-    clip-path: inset(0 100% 0 0);
-  }
-}
-
-.xm-plot path {
-  fill: none;
-  stroke: var(--accent-ink);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.xm-point {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.xm-point:disabled {
-  cursor: default;
-}
-
-.xm-point i {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  width: 16px;
-  height: 16px;
-  border: 3px solid var(--card);
-  border-radius: 50%;
-  background: var(--accent-ink);
-  transition: transform 160ms var(--ease-out);
-}
-
-/* The exam on the page: a ring instead of a dot */
-.xm-point[aria-pressed="true"] i {
-  top: 11px;
-  left: 11px;
-  width: 22px;
-  height: 22px;
-  border: 5px solid var(--accent-ink);
-  background: var(--card);
-}
-
-.xm-point span {
-  position: absolute;
-  top: -10px;
-  left: -10px;
-  width: 64px;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 20px;
-  text-align: center;
-}
-
-.xm-point .is-below {
-  top: 36px;
-}
-
-.xm-point[aria-pressed="true"] span {
-  font-weight: 700;
-}
-
-.xm-names {
-  display: grid;
-  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-  gap: 2px 0;
-  margin-top: 8px;
-  font-size: 13px;
-  line-height: 18px;
-  text-align: center;
-}
-
-.xm-names > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.xm-names .xm-term {
-  color: var(--soft);
-}
-
-.xm-full {
-  display: none;
-}
-
-@container (min-width: 500px) {
-  .xm-full {
-    display: inline;
-  }
-
-  .xm-short {
-    display: none;
-  }
 }
 
 /* All exams this year */
@@ -308,41 +325,52 @@
 }
 
 .xr-year :is(th, td) {
-  height: 58px;
-  padding: 0 0 0 6px;
+  padding: 0 4px;
+  text-align: center;
 }
 
-.xr-year :is(th, td):not(:first-child) {
-  text-align: right;
+.xr-year tbody > tr > * {
+  transition: background-color 160ms ease;
+}
+
+.xr-year thead th {
+  line-height: 16px;
+  white-space: normal;
 }
 
 .xr-year :is(th, td):first-child {
   position: sticky;
   z-index: 1;
   left: 0;
-  width: 128px;
-  padding-left: 0;
+  width: 190px;
+  padding-left: 28px;
   background: var(--card);
+  text-align: left;
 }
 
-.xr-year thead th {
-  height: 52px;
-  padding-bottom: 9px;
-  line-height: 16px;
-  vertical-align: bottom;
-  white-space: normal;
+.xr-year th button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xr-year .is-on button {
+  color: var(--ink);
+  font-weight: 600;
+  cursor: default;
 }
 
 .xr-year small {
-  display: block;
   color: var(--soft);
   font-size: 13px;
   font-weight: 400;
-  line-height: 18px;
-}
-
-.xr-year .xa-strong {
-  font-weight: 600;
 }
 
 .xr-year .xr-low {
@@ -350,55 +378,97 @@
   font-weight: 600;
 }
 
-.xr-year .ui-bone {
-  width: 32px;
-  height: 12px;
-  margin-left: auto;
-}
-
-.xr-year th .ui-bone {
-  width: 90px;
-  margin: 0;
-}
-
-@media (min-width: 1500px) {
-  .xr-year :is(th, td):first-child {
-    width: 240px;
-  }
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .xm-point:not(:disabled):hover i {
-    transform: scale(1.2);
+  .xr-steps button:hover:not([aria-disabled="true"]) {
+    background: var(--fill-hover, color-mix(in srgb, var(--ink) 8%, transparent));
   }
 
-  .xr-picker .custom-dropdown-trigger:hover {
-    background: var(--track);
+  button.xr-area:hover:not([aria-pressed="true"]) {
+    background: var(--card-hover);
+  }
+
+  .xr-year tr:not(.is-on) button:hover {
+    text-decoration: underline;
   }
 }
 
+@media (max-width: 1100px) {
+  .ex-row > .xr-chart {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+/* On a phone a learning area is two lines: its mark, and the class under it */
 @media (max-width: 720px) {
-  .xr-compare li {
-    grid-template-columns: 100px minmax(40px, 1fr) minmax(28px, auto) 42px;
-    column-gap: 8px;
+  .ex-title .xr-steps {
+    width: auto;
   }
 
-  .xr-head > .ui-actions {
-    flex-wrap: nowrap;
-    width: 100%;
+  .ex-title .xr-name .ui-soft {
+    display: block;
   }
 
-  .xr-picker {
-    flex: 1;
-    min-width: 0;
+  .xr-facts {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .xr-facts > div {
+    padding: 10px 16px 12px;
+  }
+
+  .xr-facts > div:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .xr-facts > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .xr-area-heads {
+    display: none;
+  }
+
+  .xr-area.xr-area {
+    grid-template-columns: minmax(0, 1fr) 40px 36px 54px;
+    gap: 8px 12px;
+    padding: 11px 16px 12px;
+  }
+
+  .no-levels .xr-area.xr-area,
+  .no-change .xr-area.xr-area {
+    grid-template-columns: minmax(0, 1fr) 54px 54px;
+  }
+
+  .no-levels.no-change .xr-area.xr-area {
+    grid-template-columns: minmax(0, 1fr) 90px;
+  }
+
+  .xr-area > .xr-bar {
+    grid-column: 1;
+  }
+
+  .xr-area > .xr-gap {
+    grid-column: 2 / -1;
+    text-align: right;
+  }
+
+  .xr-year :is(th, td):first-child {
+    width: 150px;
+    padding-left: 16px;
   }
 }
 
+/* The bars grow when the page opens, and the next student comes in from the side */
 @media screen and (prefers-reduced-motion: no-preference) {
   .xr-bar i {
-    transform-origin: left;
     animation: xr-fill 600ms var(--ease-out) backwards;
-    animation-delay: calc(80ms + var(--i) * 35ms);
+    animation-delay: calc(60ms + var(--i) * 30ms);
+  }
+
+  .xr-name {
+    animation: xr-next 240ms var(--ease-out);
   }
 }
 
@@ -408,28 +478,61 @@
   }
 }
 
+@keyframes xr-next {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xr-bar :is(i, b),
-  .xm-plot svg,
-  .xm-point i {
+  .xr-steps button {
     transition: none;
+  }
+
+  .xr-steps button:active:not([aria-disabled="true"]) {
+    transform: none;
   }
 }
 
 @media print {
-  .xr-picker .custom-dropdown-trigger > svg,
-  .xr-picker .custom-dropdown-menu {
-    display: none;
+  .xr-page .xr-area {
+    min-height: 34px;
   }
 
-  .xr-picker .custom-dropdown-trigger {
-    justify-content: flex-end;
-    padding: 0;
-    background: none;
+  .xr-page .xr-area,
+  .xr-facts > div:first-child,
+  .xr-year :is(th, td):first-child {
+    padding-left: 0;
   }
 
-  .xa-page .ui-table.xr-year tbody :is(th, td) {
-    height: 44px;
+  .xr-page button.xr-area[aria-pressed="true"],
+  .xr-year .is-on > * {
+    background: none !important;
+  }
+
+  .xr-year th button {
+    color: inherit;
+  }
+
+  .xr-areas .ex-head,
+  .xr-page .xr-area {
+    padding-right: 16px;
+  }
+
+  .ex-row > .xr-chart {
+    padding-left: 20px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .xr-chart .xc-chart {
+    min-width: 0 !important;
+  }
+
+  .xr-year {
+    min-width: 0;
   }
 
   .xr-year :is(th, td):first-child {
@@ -437,18 +540,7 @@
   }
 
   /* So the marks of a whole year fit on one page */
-  .xa-report {
-    zoom: 0.74;
-  }
-
-  .xr-compare,
-  .xr-mean {
-    flex-basis: 0;
-  }
-
-  .xr-compare,
-  .xr-mean,
-  .xr-all {
-    break-inside: avoid;
+  .xr-page {
+    zoom: 0.78;
   }
 }
