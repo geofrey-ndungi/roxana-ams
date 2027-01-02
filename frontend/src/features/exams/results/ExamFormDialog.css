@@ -1,0 +1,146 @@
+.dialog.exam-sheet {
+  --sheet-width: 560px;
+  --label-width: 84px;
+}
+
+.exam-sheet-body {
+  padding: 20px 20px 24px;
+}
+
+.exam-sheet-error {
+  margin: 0 20px 12px;
+}
+
+.exam-sheet-error.is-below {
+  margin: 8px 20px 0;
+}
+
+/* The message belongs to the row above it, so the line goes under both */
+.exam-sheet .sheet-row:has(+ .exam-sheet-twice) {
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+.exam-sheet-twice {
+  padding: 0 0 10px calc(var(--label-width) + 16px);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+
+.exam-sheet-twice,
+.exam-sheet-error {
+  animation: ui-fade 160ms ease;
+}
+
+.exam-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 20px;
+}
+
+.exam-sheet-head h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.exam-sheet-head button {
+  height: 44px;
+  font-size: 16px;
+}
+
+.exam-sheet-class {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.exam-sheet-class:last-child {
+  border-bottom: 0;
+}
+
+/* The real tick box covers the row, unseen */
+.exam-sheet-class input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.exam-sheet-tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--soft);
+  border-radius: 50%;
+  color: #fff;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.exam-sheet-tick svg {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 120ms ease,
+    transform 180ms var(--ease-out);
+}
+
+input:checked + .exam-sheet-tick {
+  border-color: var(--blue-fill);
+  background: var(--blue-fill);
+}
+
+input:checked + .exam-sheet-tick svg {
+  opacity: 1;
+  transform: none;
+}
+
+.exam-sheet-class:active .exam-sheet-tick {
+  transform: scale(0.9);
+}
+
+.exam-sheet-class:has(:focus-visible) {
+  border-radius: 10px;
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+
+.exam-sheet-class input:focus-visible {
+  outline: 0;
+}
+
+.exam-sheet-empty {
+  padding: 14px 0;
+  color: var(--soft);
+}
+
+@media (max-width: 560px) {
+  .exam-sheet-body {
+    padding: 16px 12px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exam-sheet-tick svg,
+  .exam-sheet-class:active .exam-sheet-tick {
+    transform: none;
+  }
+}

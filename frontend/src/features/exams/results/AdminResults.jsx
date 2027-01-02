@@ -51,7 +51,6 @@ function AdminResults() {
   // on top of the form, so it is separate.
   const [dialog, setDialog] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
-  const [form, setForm] = useState({ title: "", termId: "", classIds: [] });
   const [editingGroup, setEditingGroup] = useState(null);
   const [includeRankings, setIncludeRankings] = useState(false);
 
@@ -122,28 +121,17 @@ function AdminResults() {
   };
   const openCreateDialog = () => {
     setError("");
-    setForm((current) => ({ ...current, title: "", classIds: [] }));
     setEditingGroup(null);
     setDialog("form");
   };
   const openEditDialog = (group) => {
     setError("");
-    setForm({
-      title: group.title,
-      termId: String(group.exams[0].term),
-      classIds: group.exams.map((exam) => String(exam.school_class)),
-    });
     setEditingGroup(group);
     setDialog("form");
   };
   const openReleaseDialog = (name) => {
     setIncludeRankings(false);
     setDialog(name);
-  };
-
-  const changeForm = (changes) => {
-    setForm((current) => ({ ...current, ...changes }));
-    if (changes.termId && error === "Select a term.") setError("");
   };
 
   const saveExam = (data, examId) =>
@@ -173,22 +161,7 @@ function AdminResults() {
       }
     );
 
-  const handleSubmitForm = async (event) => {
-    event.preventDefault();
-    if (!form.termId) {
-      setError("Select a term.");
-      return;
-    }
-    if (form.classIds.length === 0) {
-      setError("Select at least one class.");
-      return;
-    }
-
-    const data = {
-      title: form.title,
-      term: Number(form.termId),
-      school_classes: form.classIds.map(Number),
-    };
+  const handleSubmitForm = async (data) => {
     if (!editingGroup) {
       await saveExam(data);
       return;
@@ -327,13 +300,13 @@ function AdminResults() {
 
       {dialog === "form" && (
         <ExamFormDialog
-          isEditing={Boolean(editingGroup)}
-          form={form}
+          group={editingGroup}
+          groups={groups}
           terms={terms}
           classes={classes}
           error={error}
           busy={busy}
-          onChange={changeForm}
+          onChange={() => setError("")}
           onSubmit={handleSubmitForm}
           onClose={closeDialog}
         />
