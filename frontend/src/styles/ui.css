@@ -28,6 +28,15 @@
   height: 100dvh;
 }
 
+/* Text that is only for screen readers can sit below what a pane shows. Without this
+   it makes the window taller, and then everything scrolls, with the sidebar. */
+@media screen and (min-width: 901px) {
+  .app-main:has(> .ui-panes) {
+    position: relative;
+    overflow: clip;
+  }
+}
+
 .app-main:has(> .ui-panes) > .workspace-bar {
   min-height: 68px;
   padding: 11px 22px 11px 12px;
