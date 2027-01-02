@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, FileText, Mail, Phone, Shield } from "lucide-react";
 import { Link, useLocation, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import SearchField from "../../components/SearchField";
 import { Group, Row } from "../settings/SettingsRows";
 import ReturnTo from "./ReturnTo";
@@ -9,6 +10,7 @@ import { findQuestions, questionsFor } from "./questions";
 import "./Help.css";
 
 function Question({ item, isOpen, canOpenPage }) {
+  const { t } = useTranslation();
   return (
     <details className="help-item" id={item.id} open={isOpen}>
       <summary className="set-row">
@@ -28,7 +30,7 @@ function Question({ item, isOpen, canOpenPage }) {
         ))}
         {canOpenPage && item.to && (
           <Link className="ui-link" to={item.to}>
-            Open {item.page}
+            {t("help.openPage", { page: item.page })}
           </Link>
         )}
       </div>
@@ -38,11 +40,12 @@ function Question({ item, isOpen, canOpenPage }) {
 
 // Also for someone who can't sign in. Then it only has the questions about that.
 function Help() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const { hash } = useLocation();
   const [query, setQuery] = useState("");
   const asked = hash.slice(1);
-  const groups = questionsFor(user);
+  const groups = questionsFor(user, t);
   const found = findQuestions(groups, query);
 
   // A link to one question, such as the one on the sign in page
@@ -54,10 +57,10 @@ function Help() {
     <div className="ui-page set-page help-page ui-enter">
       {/* Students have Help in the sidebar, the others only in Settings */}
       <ReturnTo to={user && user.role !== "STUDENT" ? "/settings" : undefined} />
-      <h1 className="ui-title">Help</h1>
+      <h1 className="ui-title">{t("nav.help")}</h1>
       <SearchField
         className="help-search"
-        label="Search the questions"
+        label={t("help.search")}
         value={query}
         onChange={setQuery}
       />
@@ -76,12 +79,12 @@ function Help() {
           </Group>
         ))}
         <p className="help-none" role="status">
-          {found.length === 0 && "No questions found. Ask the school office."}
+          {found.length === 0 && t("help.none")}
         </p>
 
-        <Group title="School office">
+        <Group title={t("help.office")}>
           <Row
-            label="Call"
+            label={t("help.call")}
             Icon={Phone}
             tone="is-green"
             value={PHONE}
@@ -89,7 +92,7 @@ function Help() {
             isPlain
           />
           <Row
-            label="Email"
+            label={t("profile.email")}
             Icon={Mail}
             tone="is-blue"
             value={EMAIL}
@@ -98,9 +101,9 @@ function Help() {
           />
         </Group>
 
-        <Group title="About">
-          <Row label="Privacy policy" Icon={Shield} tone="is-indigo" to="/privacy" />
-          <Row label="Terms of service" Icon={FileText} tone="is-grey" to="/terms" />
+        <Group title={t("help.about")}>
+          <Row label={t("account.privacy")} Icon={Shield} tone="is-indigo" to="/privacy" />
+          <Row label={t("account.terms")} Icon={FileText} tone="is-grey" to="/terms" />
         </Group>
       </div>
     </div>

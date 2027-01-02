@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Dialog from "../../components/Dialog";
 import { hasSession, startSession } from "../../utils/session";
@@ -26,6 +27,7 @@ function PasswordRow({ label, onChange, ...input }) {
 
 // onChanged: the password is new, and every other device is signed out
 function PasswordSheet({ username, onChanged, onClose }) {
+  const { t } = useTranslation();
   const [current, setCurrent] = useState("");
   const [fresh, setFresh] = useState("");
   const [again, setAgain] = useState("");
@@ -43,9 +45,9 @@ function PasswordSheet({ username, onChanged, onClose }) {
   // Nothing is said about a password that is still being typed.
   let note = "";
   if (problem) note = problem.text;
-  else if (fresh && isShort && leftFresh) note = "Use at least 8 characters";
+  else if (fresh && isShort && leftFresh) note = t("password.tooShort");
   else if (isDifferent && again.length >= fresh.length && again)
-    note = "The new passwords don’t match";
+    note = t("password.different");
 
   const update = (setValue) => (value) => {
     setValue(value);
@@ -77,7 +79,7 @@ function PasswordSheet({ username, onChanged, onClose }) {
           text:
             error.response?.status === 429
               ? answer.detail
-              : "Couldn’t change it. Check your connection and try again",
+              : t("password.failed"),
         });
       }
     }
@@ -93,7 +95,7 @@ function PasswordSheet({ username, onChanged, onClose }) {
     <Dialog
       bare
       size="sheet"
-      title="Change password"
+      title={t("account.changePassword")}
       canClose={!busy}
       closeOnBackdrop={false}
       onClose={onClose}
@@ -101,15 +103,15 @@ function PasswordSheet({ username, onChanged, onClose }) {
       <form noValidate aria-busy={busy} onSubmit={save}>
         <header className="sheet-head">
           <button type="button" className="ui-link" disabled={busy} onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
-          <h2>Change password</h2>
+          <h2>{t("account.changePassword")}</h2>
           <button
             type="submit"
             className="ui-link"
             disabled={busy || !current || isShort || isDifferent}
           >
-            {busy ? "Changing" : "Change"}
+            {t(busy ? "password.changing" : "password.change")}
           </button>
         </header>
         <div className="set-sheet">
@@ -124,29 +126,29 @@ function PasswordSheet({ username, onChanged, onClose }) {
           <div className="set-card">
             <PasswordRow
               ref={currentRef}
-              label="Current"
+              label={t("password.current")}
               // Not "current-password": the browser would fill in the saved one,
               // and then anyone at an open computer could change it.
               autoComplete="new-password"
-              placeholder="Required"
+              placeholder={t("password.required")}
               value={current}
               onChange={update(setCurrent)}
               {...describe("current")}
             />
             <PasswordRow
               ref={freshRef}
-              label="New"
+              label={t("password.new")}
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder={t("password.atLeast")}
               value={fresh}
               onChange={update(setFresh)}
               onBlur={() => setLeftFresh(true)}
               {...describe("new")}
             />
             <PasswordRow
-              label="New again"
+              label={t("password.again")}
               autoComplete="new-password"
-              placeholder="Required"
+              placeholder={t("password.required")}
               value={again}
               onChange={update(setAgain)}
               {...describe("again")}

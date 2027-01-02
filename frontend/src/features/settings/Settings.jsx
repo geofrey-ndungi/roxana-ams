@@ -8,6 +8,7 @@ import {
   Settings2,
   Shield,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import { version } from "../../../package.json";
 import {
@@ -15,7 +16,6 @@ import {
   savePreference,
   setKeepsPreferences as saveChoice,
 } from "../../utils/preferences";
-import { plural } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
 import { downloadTranscript } from "../exams/downloadTranscript";
 import { CookiesSheet, SessionsSheet } from "./SettingsSheets";
@@ -47,6 +47,7 @@ const Letter = glyph("M12 11v6M12 7.2v.1");
 
 // For a student. The office allows it when they move to another school.
 function TranscriptRow() {
+  const { t } = useTranslation();
   const [student, setStudent] = useState(null);
   const [state, setState] = useState(""); // "", "busy" or "failed"
 
@@ -74,14 +75,14 @@ function TranscriptRow() {
     }
   };
 
-  let value = "Ask the school office";
+  let value = t("settings.askOffice");
   if (!student) value = "";
   else if (student.transcript)
-    value = { "": "PDF", busy: "Preparing", failed: "Try again" }[state];
+    value = { "": "PDF", busy: t("settings.preparing"), failed: t("common.tryAgain") }[state];
 
   return (
     <Row
-      label={student?.transcript ? "Download transcript" : "Academic transcript"}
+      label={t(student?.transcript ? "settings.downloadTranscript" : "settings.transcript")}
       Icon={ArrowDownToLine}
       tone="is-green"
       value={value && <span role="status">{value}</span>}
@@ -92,6 +93,7 @@ function TranscriptRow() {
 }
 
 function Settings() {
+  const { t } = useTranslation();
   const { user, theme, onThemeChange, onChangePassword, onLogout } = useOutletContext();
   // Which sheet is open: "sessions", "cookies" or null
   const [sheet, setSheet] = useState(null);
@@ -126,51 +128,57 @@ function Settings() {
 
   return (
     <div className="ui-page set-page ui-enter">
-      <h1 className="ui-title">Settings and privacy</h1>
+      <h1 className="ui-title">{t("account.settings")}</h1>
 
       <div className="set-groups">
-        <Group title="Appearance">
+        <Group title={t("settings.appearance")}>
           <ThemePicker theme={theme} onChange={onThemeChange} />
         </Group>
 
-        <Group title="Account">
+        <Group title={t("settings.account")}>
           <Row
-            label="Active sessions"
+            label={t("settings.sessions")}
             Icon={MonitorSmartphone}
             tone="is-blue"
-            value={devices && plural(devices.length, "device")}
+            value={devices && t("settings.device", { count: devices.length })}
             onOpen={() => {
               setSheet("sessions");
               loadDevices(); // another device may have signed in since
             }}
           />
           <Row
-            label="Change password"
+            label={t("account.changePassword")}
             Icon={Lock}
             tone="is-grey"
             onOpen={onChangePassword}
           />
         </Group>
 
-        <Group title="Privacy and data">
+        <Group title={t("settings.privacyAndData")}>
           {user?.role === "STUDENT" && <TranscriptRow />}
           <Row
-            label="Cookie and storage preferences"
+            label={t("settings.cookiePreferences")}
             Icon={Settings2}
             tone="is-orange"
             onOpen={() => setSheet("cookies")}
           />
         </Group>
 
-        <Group title="Support and about">
-          <Row label="Help center" Icon={Question} tone="is-blue" to="/help" />
-          <Row label="Privacy policy" Icon={Shield} tone="is-indigo" to="/privacy" />
-          <Row label="Terms of service" Icon={FileText} tone="is-grey" to="/terms" />
-          <Row label="App version" Icon={Letter} tone="is-grey" value={version.replace("-", " ")} isPlain />
+        <Group title={t("settings.support")}>
+          <Row label={t("settings.helpCenter")} Icon={Question} tone="is-blue" to="/help" />
+          <Row label={t("account.privacy")} Icon={Shield} tone="is-indigo" to="/privacy" />
+          <Row label={t("account.terms")} Icon={FileText} tone="is-grey" to="/terms" />
+          <Row
+            label={t("settings.version")}
+            Icon={Letter}
+            tone="is-grey"
+            value={version.replace("-", " ")}
+            isPlain
+          />
         </Group>
 
         <button type="button" className="set-card set-danger" onClick={onLogout}>
-          Sign out
+          {t("settings.signOut")}
         </button>
       </div>
 

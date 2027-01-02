@@ -44,9 +44,11 @@ export const formatLastSeen = (iso) => {
   const seen = new Date(iso);
   const now = new Date();
   // The server saves it every 2 minutes, so this is a little longer
-  if (now - seen < 5 * 60 * 1000) return "active now";
+  if (now - seen < 5 * 60 * 1000) return i18next.t("dates.activeNow");
   const time = seen.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  return `${seen.getDate() === now.getDate() ? "today" : "yesterday"} at ${time}`;
+  return i18next.t(seen.getDate() === now.getDate() ? "dates.todayAt" : "dates.yesterdayAt", {
+    time,
+  });
 };
 
 // plural(1, "student") gives "1 student", plural(3, "class", "classes") gives "3 classes".

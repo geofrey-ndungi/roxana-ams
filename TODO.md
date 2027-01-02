@@ -12,9 +12,10 @@
 The words are in `frontend/src/i18n/en.json` and `sw.json`, with the same names in both.
 - [x] Language button, sidebar, top bar, search, sign in page
 - [x] Student pages, with their dates
-- [ ] Settings and Help, which students use too
+- [x] Settings and Help, which students use too
 - [ ] Teacher pages
 - [ ] Admin pages
+- [ ] Use the same button names there as in the Help answers in `sw.json` (Hifadhi, Toa matokeo, Mtihani mpya, Andikisha wanafunzi and others)
 - [ ] Dates on the other pages, and the error messages from the server
 - [ ] Let someone who speaks it well check every word in `sw.json`
 - [ ] Let the school choose it: `CAN_CHOOSE` in `frontend/src/i18n/index.js`. Until then the button only works on a developer's computer
