@@ -1,3 +1,5 @@
+import i18next from "i18next";
+
 export const isMissing = (value) => value === null || value === undefined;
 
 export const oneDecimal = (value) => Number(value).toFixed(1);
@@ -61,6 +63,7 @@ export const examOptionsOf = (examinations) => {
   );
 };
 
+// In English, for the papers and the pages that are only in English
 export const LEVEL_NAMES = {
   EE: "Exceeding",
   ME: "Meeting",
@@ -68,12 +71,18 @@ export const LEVEL_NAMES = {
   BE: "Below",
 };
 
+// group: "EE"
+export const levelName = (group) => i18next.t(`exams.levels.${group}`);
+
 // "EE1" and "EE2" both belong to "EE"
 export const levelGroup = (grade) => grade.slice(0, 2);
 
 // levels run from highest to lowest: "80 to 100", "65 to 79"
 export const levelRange = (levels, index) =>
-  `${levels[index].minimum} to ${index ? levels[index - 1].minimum - 1 : 100}`;
+  i18next.t("exams.range", {
+    from: levels[index].minimum,
+    to: index ? levels[index - 1].minimum - 1 : 100,
+  });
 
 export const average = (values) =>
   values.length
@@ -86,19 +95,19 @@ export const absentSubjects = (exam, marks) =>
     (subject) => !marks.some((mark) => mark.subject === subject.subject)
   );
 
-// The headline numbers for one student's marks
+// The headline numbers for one student's marks, each with its name in "exams"
 export const summarise = (marks, levels) => {
   const mean = average(marks.map((mark) => Number(mark.percentage)));
   const points = marks.map((mark) => mark.points).filter((value) => !isMissing(value));
   const level = levels.find((item) => mean >= item.minimum);
   return [
-    [oneDecimal(mean), "Mean marks"],
-    level && [level.grade, "Level"],
+    [oneDecimal(mean), "mean"],
+    level && [level.grade, "level"],
     points.length > 0 && [
       String(points.reduce((sum, value) => sum + value, 0)),
-      "Total points",
+      "totalPoints",
     ],
-    points.length > 0 && [oneDecimal(average(points)), "Mean points"],
+    points.length > 0 && [oneDecimal(average(points)), "meanPoints"],
   ].filter(Boolean);
 };
 

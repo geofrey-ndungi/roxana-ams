@@ -1,20 +1,27 @@
+import i18next from "i18next";
+
+// The browser writes the names of days and months in the chosen language
+export const localeFor = (english) => (i18next.language === "en" ? english : i18next.language);
+
 // "2026-10-15" becomes "Thursday, October 15".
 // timeZone "UTC" stops the day from shifting by one in some browsers.
 export const formatDayLong = (iso) =>
-  new Date(iso).toLocaleDateString("en-US", {
+  new Date(iso).toLocaleDateString(localeFor("en-US"), {
     weekday: "long",
     month: "long",
     day: "numeric",
     timeZone: "UTC",
   });
 
+// 1 is "Mon" and 0 is "Sun". Browsers have no short ones in Kiswahili.
+export const shortWeekday = (day) => i18next.t(`dates.weekdays.${day}`);
+
 // "2026-10-15" becomes "Thu"
-export const formatWeekdayShort = (iso) =>
-  new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+export const formatWeekdayShort = (iso) => shortWeekday(new Date(iso).getUTCDay());
 
 // "2026-10-15" becomes "Oct 15"
 export const formatMonthDay = (iso) =>
-  new Date(iso).toLocaleDateString("en-US", {
+  new Date(iso).toLocaleDateString(localeFor("en-US"), {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
@@ -24,13 +31,13 @@ export const formatMonthDay = (iso) =>
 export const formatDayFull = (iso) => {
   const date = new Date(iso);
   const part = (options) =>
-    date.toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+    date.toLocaleDateString(localeFor("en-US"), { ...options, timeZone: "UTC" });
   return `${part({ weekday: "long" })} ${date.getUTCDate()} ${part({ month: "long" })}`;
 };
 
 // "2026-10-15" becomes "15 October", or "15 Oct" with "short"
 export const formatDate = (iso, month = "long") =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
+  new Date(iso).toLocaleDateString(localeFor("en-GB"), { day: "numeric", month, timeZone: "UTC" });
 
 // A moment in the last day or so: "active now", "today at 09:42" or "yesterday at 18:05"
 export const formatLastSeen = (iso) => {

@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { formatDayFull } from "../../../utils/format";
 import { toMinutes } from "../../timetable/timetable";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const titleFor = (date, today) => {
-  if (date === today) return "Lessons today";
+const titleFor = (date, today, t) => {
+  if (date === today) return t("home.lessonsToday");
   const name = formatDayFull(date);
   return new Date(date) - new Date(today) < 7 * DAY
-    ? `${name.split(" ")[0]}’s lessons`
-    : `Lessons on ${name}`;
+    ? t("home.lessonsOfDay", { day: name.split(" ")[0] })
+    : t("home.lessonsOn", { date: name });
 };
 
 // Today until its last lesson ends, then the next day with lessons
@@ -22,6 +23,7 @@ const dayToShow = (days, { date, minutes }) =>
 
 // days: [{ date, lessons }], today first. clock: see useSchoolClock
 function Lessons({ days, clock }) {
+  const { t } = useTranslation();
   const day = dayToShow(days, clock);
   const isToday = day?.date === clock.date;
   const lessons = day?.lessons ?? [];
@@ -39,16 +41,16 @@ function Lessons({ days, clock }) {
   const main = now > -1 ? now : next;
 
   const wordFor = (index) => {
-    if (index === now) return "Now";
-    return index === next ? "Next" : "";
+    if (index === now) return t("home.now");
+    return index === next ? t("home.next") : "";
   };
 
   return (
     <section className="sd-section">
       <header>
-        <h2>{day ? titleFor(day.date, clock.date) : "Lessons"}</h2>
+        <h2>{day ? titleFor(day.date, clock.date, t) : t("home.lessons")}</h2>
         <Link className="ui-link" to="/timetable">
-          Timetable
+          {t("nav.timetable")}
         </Link>
       </header>
       {day ? (
@@ -66,7 +68,7 @@ function Lessons({ days, clock }) {
                   aria-current={index === now ? "time" : undefined}
                 >
                   <span className="sd-time">
-                    {lesson.start} to {lesson.end}
+                    {t("home.time", { start: lesson.start, end: lesson.end })}
                   </span>
                   <p>
                     <b>{lesson.subject}</b>
@@ -79,7 +81,7 @@ function Lessons({ days, clock }) {
           </ul>
         </div>
       ) : (
-        <p className="sd-empty">Your timetable isn’t ready yet</p>
+        <p className="sd-empty">{t("home.noTimetable")}</p>
       )}
     </section>
   );

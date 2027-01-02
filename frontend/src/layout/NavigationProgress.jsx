@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
 function NavigationProgress() {
+  const { t } = useTranslation();
   const location = useLocation();
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -112,7 +114,7 @@ function NavigationProgress() {
     <div
       className={`navigation-progress${visible ? " is-visible" : ""}`}
       role="progressbar"
-      aria-label="Loading page"
+      aria-label={t("common.loadingPage")}
       aria-valuemin="0"
       aria-valuemax="100"
       aria-valuenow={Math.round(progress)}

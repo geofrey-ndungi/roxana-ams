@@ -1,22 +1,25 @@
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
-import { formatWeekdayShort } from "../../utils/format";
+import { formatWeekdayShort, localeFor, shortWeekday } from "../../utils/format";
 import "./MyAttendance.css";
 
-const statusInfo = {
-  PRESENT: { label: "Present", tone: "is-green" },
-  LATE: { label: "Late", tone: "is-orange" },
-  EXCUSED: { label: "Excused", tone: "is-blue" },
-  ABSENT: { label: "Absent", tone: "is-red" },
+const TONES = {
+  PRESENT: "is-green",
+  LATE: "is-orange",
+  EXCUSED: "is-blue",
+  ABSENT: "is-red",
 };
 
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+// Monday first. Sunday is 0.
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
 const pad = (n) => String(n).padStart(2, "0");
 
 function MyAttendance() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
 
   // Today as "2026-10-19", using this computer's own date
@@ -26,7 +29,7 @@ function MyAttendance() {
 
   const [records, setRecords] = useState([]);
   const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const [viewMonth, setViewMonth] = useState({ year: todayYear, month: todayMonth });
 
   useEffect(() => {
@@ -39,7 +42,7 @@ function MyAttendance() {
         const response = await api.get("/attendance/");
         setRecords(response.data);
       } catch (err) {
-        setError("Failed to load your attendance.");
+        setFailed(true);
         console.error(err);
       } finally {
         setLoaded(true);
@@ -52,11 +55,11 @@ function MyAttendance() {
   // Teachers and admins have their own pages. This one is for students.
   if (user?.role !== "STUDENT") return <Navigate to="/" replace />;
 
-  if (error) {
+  if (failed) {
     return (
       <div className="ui-page">
         <div className="ui-message" role="alert">
-          <h2>{error}</h2>
+          <h2>{t("attendance.failed")}</h2>
         </div>
       </div>
     );
@@ -64,7 +67,7 @@ function MyAttendance() {
 
   if (!loaded) {
     return (
-      <div className="ui-page" role="status" aria-label="Loading your attendance">
+      <div className="ui-page" role="status" aria-label={t("attendance.loading")}>
         <div className="ui-header">
           <span className="ui-bone is-title" />
         </div>
@@ -98,7 +101,7 @@ function MyAttendance() {
   const monthKey = `${year}-${pad(month + 1)}`;
   const isCurrentMonth = year === todayYear && month === todayMonth;
 
-  const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString("en-US", {
+  const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(localeFor("en-US"), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -123,17 +126,17 @@ function MyAttendance() {
   const daysToNote = monthRecords.filter((r) => r.status !== "PRESENT");
 
   const figures = [
-    ["Days in school", `${rate}%`],
-    ...Object.entries(statusInfo).map(([key, { label }]) => [label, totals[key]]),
+    [t("attendance.daysInSchool"), `${rate}%`],
+    ...Object.keys(TONES).map((key) => [t(`attendance.${key}`), totals[key]]),
   ];
 
   return (
     <div className="ui-page ui-enter">
       <header className="ui-header">
         <div>
-          <h1 className="ui-title">My attendance</h1>
+          <h1 className="ui-title">{t("attendance.title")}</h1>
           <p className="ui-sub">
-            {[user.school_class || "No class yet", user.academic_year]
+            {[user.school_class || t("account.noClass"), user.academic_year]
               .filter(Boolean)
               .join(", ")}
           </p>
@@ -142,12 +145,12 @@ function MyAttendance() {
 
       {recorded === 0 ? (
         <div className="ui-message">
-          <h2>No attendance recorded yet</h2>
-          <p>It shows here once your class teacher marks the register.</p>
+          <h2>{t("attendance.none")}</h2>
+          <p>{t("attendance.noneText")}</p>
         </div>
       ) : (
         <div className="ui-stack">
-          <section className="ui-card" aria-label="All days so far">
+          <section className="ui-card" aria-label={t("attendance.allDays")}>
             <dl className="ui-figures">
               {figures.map(([label, value]) => (
                 <div key={label}>
@@ -166,7 +169,7 @@ function MyAttendance() {
                   type="button"
                   className="ui-icon-button"
                   onClick={() => changeMonth(-1)}
-                  aria-label="Previous month"
+                  aria-label={t("attendance.previousMonth")}
                 >
                   <ChevronLeft size={20} aria-hidden="true" />
                 </button>
@@ -175,7 +178,7 @@ function MyAttendance() {
                   className="ui-icon-button"
                   onClick={() => changeMonth(1)}
                   disabled={isCurrentMonth}
-                  aria-label="Next month"
+                  aria-label={t("attendance.nextMonth")}
                 >
                   <ChevronRight size={20} aria-hidden="true" />
                 </button>
@@ -183,9 +186,9 @@ function MyAttendance() {
             </div>
 
             <div className="sa-calendar">
-              {weekdays.map((name) => (
-                <span className="sa-weekday" key={name}>
-                  {name}
+              {WEEKDAYS.map((weekday) => (
+                <span className="sa-weekday" key={weekday}>
+                  {shortWeekday(weekday)}
                 </span>
               ))}
               {cells.map((day, index) => {
@@ -193,8 +196,8 @@ function MyAttendance() {
 
                 const key = `${monthKey}-${pad(day)}`;
                 const record = byDate[key];
-                const info = record ? statusInfo[record.status] : null;
-                const isQuiet = !info && (index % 7 >= 5 || key > today);
+                const tone = TONES[record?.status];
+                const isQuiet = !tone && (index % 7 >= 5 || key > today);
 
                 return (
                   <div
@@ -204,9 +207,9 @@ function MyAttendance() {
                     aria-current={key === today ? "date" : undefined}
                   >
                     <b>{day}</b>
-                    {info && (
-                      <span className={`ui-status ${info.tone}`}>
-                        <span>{info.label}</span>
+                    {tone && (
+                      <span className={`ui-status ${tone}`}>
+                        <span>{t(`attendance.${record.status}`)}</span>
                       </span>
                     )}
                   </div>
@@ -217,7 +220,7 @@ function MyAttendance() {
 
           {daysToNote.length > 0 && (
             <section className="ui-card has-rows">
-              <h2 className="ui-heading">Late or away in {monthLabel}</h2>
+              <h2 className="ui-heading">{t("attendance.lateOrAway", { month: monthLabel })}</h2>
               <ul className="ui-list">
                 {daysToNote.map((record) => (
                   <li key={record.id}>
@@ -228,8 +231,8 @@ function MyAttendance() {
                           <span className="ui-soft">, {record.reason}</span>
                         )}
                       </p>
-                      <span className={`ui-status ${statusInfo[record.status].tone}`}>
-                        {statusInfo[record.status].label}
+                      <span className={`ui-status ${TONES[record.status]}`}>
+                        {t(`attendance.${record.status}`)}
                       </span>
                     </div>
                   </li>

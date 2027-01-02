@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import i18next from "i18next";
 import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
@@ -12,20 +14,21 @@ import "./ReportCards.css";
 const canPreview = navigator.pdfViewerEnabled !== false;
 
 function Marks({ exam, marks }) {
+  const { t } = useTranslation();
   return (
-    <section className="ui-card has-rows" aria-label="Marks">
+    <section className="ui-card has-rows" aria-label={t("exams.marks")}>
       <table className="ui-table">
         <thead>
           <tr>
-            <th scope="col">Learning area</th>
+            <th scope="col">{t("exams.learningArea")}</th>
             <th scope="col" className="is-number">
-              Mark
+              {t("exams.mark")}
             </th>
             <th scope="col" className="is-number">
-              Level
+              {t("exams.level")}
             </th>
             <th scope="col" className="is-number">
-              Points
+              {t("exams.points")}
             </th>
           </tr>
         </thead>
@@ -43,7 +46,7 @@ function Marks({ exam, marks }) {
           {absentSubjects(exam, marks).map((subject) => (
             <tr key={subject.subject}>
               <th scope="row">{subject.subject_name}</th>
-              <td className="is-number xa-soft">Absent</td>
+              <td className="is-number xa-soft">{t("exams.absent")}</td>
               <td className="is-number">–</td>
               <td className="is-number">–</td>
             </tr>
@@ -55,11 +58,12 @@ function Marks({ exam, marks }) {
 }
 
 function Preview({ card, name, onClose }) {
+  const { t } = useTranslation();
   const frameRef = useRef(null);
 
   return (
     <Dialog
-      title="Report card"
+      title={t("reportCards.card")}
       subtitle={name}
       size="full"
       onClose={onClose}
@@ -73,14 +77,14 @@ function Preview({ card, name, onClose }) {
               frameRef.current.contentWindow.print();
             }}
           >
-            Print
+            {t("common.print")}
           </button>
           <a
             className="ui-button is-primary"
             href={card.url}
             download={card.fileName}
           >
-            Download
+            {t("common.download")}
           </a>
         </>
       }
@@ -96,6 +100,7 @@ function Preview({ card, name, onClose }) {
 }
 
 function ReportCards() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isStudent = user?.role === "STUDENT";
   const [examinations, setExaminations] = useState(null);
@@ -116,7 +121,7 @@ function ReportCards() {
       })
       .catch((requestError) => {
         setError(
-          requestError.response?.data?.detail || "Couldn't load examinations."
+          requestError.response?.data?.detail || i18next.t("exams.loadFailed")
         );
       });
   }, []);
@@ -135,7 +140,7 @@ function ReportCards() {
         if (active) {
           setError(
             requestError.response?.data?.detail ||
-              "Couldn't load this report card."
+              i18next.t("reportCards.loadFailed")
           );
         }
       });
@@ -177,7 +182,7 @@ function ReportCards() {
       }
     } catch (pdfError) {
       console.error(pdfError);
-      setError("Couldn't create the report card. Please try again.");
+      setError(t("reportCards.createFailed"));
     } finally {
       setBusy(false);
     }
@@ -199,7 +204,7 @@ function ReportCards() {
           <Marks exam={result.examination} marks={marks} />
         ) : (
           <section className="ui-message">
-            <h2>No marks yet</h2>
+            <h2>{t("exams.noMarks")}</h2>
           </section>
         )}
       </div>
@@ -207,13 +212,13 @@ function ReportCards() {
   } else if (examinations?.length === 0) {
     content = (
       <section className="ui-message">
-        <h2>No report cards yet</h2>
+        <h2>{t("reportCards.none")}</h2>
       </section>
     );
   } else if (!error) {
     content = (
       <PageSkeleton
-        label="Loading report card"
+        label={t("reportCards.loading")}
         hasTitle={false}
         cards={[520]}
       />
@@ -224,7 +229,7 @@ function ReportCards() {
     <div className="ui-page xa-page">
       <header className="ui-header">
         <div>
-          <h1 className="ui-title">Report cards</h1>
+          <h1 className="ui-title">{t("reportCards.title")}</h1>
           <p className="ui-sub">
             {[name, className].filter(Boolean).join(", ")}
           </p>
@@ -233,9 +238,9 @@ function ReportCards() {
           <div className="ui-actions">
             <CustomDropdown
               className="xa-picker"
-              label="Exam"
+              label={t("exams.exam")}
               value={examinationId}
-              search="Search exams"
+              search={t("exams.searchExams")}
               options={examOptionsOf(examinations)}
               onChange={(value) => {
                 setExaminationId(value);
@@ -245,8 +250,8 @@ function ReportCards() {
             {!isStudent && (
               <CustomDropdown
                 className="xa-picker rc-student"
-                label="Student"
-                placeholder="No students"
+                label={t("common.student")}
+                placeholder={t("reportCards.noStudents")}
                 value={student?.value ?? ""}
                 options={students}
                 onChange={setStudentChoice}
@@ -258,7 +263,7 @@ function ReportCards() {
               onClick={openReportCard}
               disabled={!isCurrent || !marks.length || busy}
             >
-              {canPreview ? "Preview report card" : "Download report card"}
+              {t(canPreview ? "reportCards.preview" : "reportCards.download")}
             </button>
           </div>
         )}

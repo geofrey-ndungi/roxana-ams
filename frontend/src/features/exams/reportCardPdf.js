@@ -15,17 +15,17 @@ export async function createReportCard({ name, result, marks }) {
 
   // Student, with the numbers on the right
   const numbers = Object.fromEntries(
-    summarise(marks, levels).map(([value, label]) => [label, value]),
+    summarise(marks, levels).map(([value, key]) => [key, value]),
   );
   const attendance = extra?.attendance ?? null;
   y += 22;
   [
-    ["Name", name, "Mean marks"],
-    ["Class", exam.class_name, "Level"],
-    ["Attendance", attendance === null ? "–" : `${attendance}%`, "Total points"],
-  ].forEach(([label, value, number]) => {
+    ["Name", name, "Mean marks", "mean"],
+    ["Class", exam.class_name, "Level", "level"],
+    ["Attendance", attendance === null ? "–" : `${attendance}%`, "Total points", "totalPoints"],
+  ].forEach(([label, value, number, key]) => {
     write(number, SECOND, y);
-    write(numbers[number] ?? "–", RIGHT, y, { bold: true, align: "right" });
+    write(numbers[key] ?? "–", RIGHT, y, { bold: true, align: "right" });
     y += paper.writeFact(label, value, MARGIN, y) + 4;
   });
 

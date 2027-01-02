@@ -1,4 +1,3 @@
-import { formatDate } from "../../utils/format";
 import { LEVEL_NAMES, levelGroup, mark as formatMark, withoutTerm } from "./examAnalytics";
 import { BOTTOM, MARGIN, RIGHT, SECOND, WIDTH, openPaper, pdfName } from "./schoolPaper";
 
@@ -7,7 +6,14 @@ const EXAMS_BESIDE = 4; // more in one term go in a second table
 const END = BOTTOM - 32; // above the line with the page number
 const CLOSING = 132; // what the levels mean and the two signatures
 
-const withYear = (iso) => `${formatDate(iso)} ${iso.slice(0, 4)}`;
+// The paper is in English, whatever language the app is in
+const withYear = (iso) =>
+  new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
 // "62% ME". Not in every exam a student has a mark for every learning area.
 const resultText = (result) => {

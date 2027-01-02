@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { smoothPath } from "../../utils/smoothPath";
 import { isMissing, oneDecimal } from "./examAnalytics";
 import "./ExamChart.css";
@@ -42,6 +43,7 @@ export default function LevelLineChart({
   showValues = false,
   toTop = false,
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const [active, setActive] = useState(null);
 
@@ -88,9 +90,9 @@ export default function LevelLineChart({
 
   const rowsFor = (item) =>
     [
-      [hasPrevious ? "This exam" : "My mean", item.value],
-      ["Last exam", item.previous],
-      showAverage && ["Class average", item.average],
+      [t(hasPrevious ? "exams.thisExam" : "exams.myMean"), item.value],
+      [t("exams.lastExam"), item.previous],
+      showAverage && [t("exams.classAverage"), item.average],
     ].filter((row) => row && !isMissing(row[1]));
 
   return (
@@ -102,25 +104,25 @@ export default function LevelLineChart({
             <>
               <span>
                 <i className="xc-key-now" />
-                This exam
+                {t("exams.thisExam")}
               </span>
               <span>
                 <i className="xc-key-before" />
-                Last exam
+                {t("exams.lastExam")}
               </span>
             </>
           )}
           {hasAverage && onToggleAverage && (
             <label className="ui-check xc-toggle">
               <input type="checkbox" checked={showAverage} onChange={onToggleAverage} />
-              Show class average
+              {t("exams.showClassAverage")}
               <i className="xc-key-average" />
             </label>
           )}
           {hasAverage && !onToggleAverage && showAverage && (
             <span>
               <i className="xc-key-average" />
-              Class average
+              {t("exams.classAverage")}
             </span>
           )}
         </div>

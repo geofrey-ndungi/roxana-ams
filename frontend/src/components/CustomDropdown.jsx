@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import SearchField from "./SearchField";
 import "./CustomDropdown.css";
 
@@ -75,7 +76,7 @@ function CustomDropdown({
   value,
   options,
   onChange,
-  placeholder = "Select an option",
+  placeholder,
   disabled = false,
   autoFocus = false,
   isSmall = false,
@@ -85,6 +86,7 @@ function CustomDropdown({
   Icon = ChevronDown,
   className = "",
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef(null);
@@ -308,7 +310,7 @@ function CustomDropdown({
         onKeyDown={handleKeyDown}
       >
         <span className={!selectedOption ? "is-placeholder" : ""}>
-          {selectedOption?.label || placeholder}
+          {selectedOption?.label || (placeholder ?? t("common.selectOption"))}
           {/* Unseen, so the width doesn't change with the choice */}
           {fits &&
             options.map((option) => (
@@ -347,7 +349,7 @@ function CustomDropdown({
           className="custom-dropdown-list"
           id={listboxId}
           role="listbox"
-          aria-label={`${label} options`}
+          aria-label={t("common.options", { name: label })}
         >
           {toSections(shown).map(({ title, items }) => (
             <div
@@ -393,7 +395,7 @@ function CustomDropdown({
         </div>
         {shown.length === 0 && (
           <p className="custom-dropdown-none" role="status">
-            Nothing found
+            {t("common.nothingFound")}
           </p>
         )}
       </div>

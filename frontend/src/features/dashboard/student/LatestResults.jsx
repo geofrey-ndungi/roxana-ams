@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import RateBar from "../../../components/RateBar";
 import {
   levelGroup,
@@ -14,6 +15,7 @@ const termOnly = (label) => label.replace(/\s*\d{4}$/, "");
 const needsWork = (level) => ["AE", "BE"].includes(level?.slice(0, 2));
 
 function LatestResults({ results }) {
+  const { t } = useTranslation();
   const exams = results?.exams ?? [];
   const names = withoutSharedStart(
     exams.map((exam) => withoutTerm(exam.title, exam.term_label))
@@ -22,10 +24,10 @@ function LatestResults({ results }) {
   return (
     <section className="sd-section">
       <header>
-        <h2>Latest results</h2>
+        <h2>{t("home.latestResults")}</h2>
         {results && (
           <Link className="ui-link" to="/examinations/results">
-            See all
+            {t("common.seeAll")}
           </Link>
         )}
       </header>
@@ -43,14 +45,14 @@ function LatestResults({ results }) {
             </p>
             <dl className="sd-pairs">
               <div>
-                <dt>Best</dt>
+                <dt>{t("home.best")}</dt>
                 <dd>
                   {results.best.name} {mark(results.best.percentage)}
                 </dd>
               </div>
               {results.lowest && (
                 <div>
-                  <dt>{needsWork(results.lowest.level) ? "Needs work" : "Lowest"}</dt>
+                  <dt>{t(needsWork(results.lowest.level) ? "home.needsWork" : "home.lowest")}</dt>
                   <dd>
                     {results.lowest.name} {mark(results.lowest.percentage)}
                   </dd>
@@ -58,7 +60,7 @@ function LatestResults({ results }) {
               )}
             </dl>
           </div>
-          <ul className="sd-exams" aria-label="Mean marks this year">
+          <ul className="sd-exams" aria-label={t("home.meansThisYear")}>
             {exams.map((exam, index) => (
               <li key={exam.id}>
                 <RateBar
@@ -74,7 +76,7 @@ function LatestResults({ results }) {
           </ul>
         </div>
       ) : (
-        <p className="sd-empty">No results yet</p>
+        <p className="sd-empty">{t("home.noResults")}</p>
       )}
     </section>
   );

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import i18next from "i18next";
 import api from "../../../api/axios";
 import { errorMessage } from "./examHelpers";
 
-const LOAD_ERROR = "Couldn't load examinations.";
+const loadError = (error) => errorMessage(error, i18next.t("exams.loadFailed"));
 
 // Loads the examinations the signed-in user can see, and keeps one selected.
 function useExaminations() {
@@ -27,7 +28,7 @@ function useExaminations() {
       const response = await api.get("/examinations/");
       showExaminations(response.data);
     } catch (requestError) {
-      setError(errorMessage(requestError, LOAD_ERROR));
+      setError(loadError(requestError));
     } finally {
       setLoading(false);
     }
@@ -41,7 +42,7 @@ function useExaminations() {
         if (active) showExaminations(response.data);
       })
       .catch((requestError) => {
-        if (active) setError(errorMessage(requestError, LOAD_ERROR));
+        if (active) setError(loadError(requestError));
       })
       .finally(() => {
         if (active) setLoading(false);

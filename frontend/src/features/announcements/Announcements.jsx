@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, Paperclip, Pencil, Pin, SquarePen, Trash2 } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import SearchField from "../../components/SearchField";
@@ -9,8 +10,8 @@ import { formatDate } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
 import AnnouncementSheet from "./AnnouncementSheet";
 import {
-  GONE,
   formatSent,
+  goneText,
   lineOf,
   problemOf,
   senderOf,
@@ -27,16 +28,33 @@ const order = (a, b) =>
   b.is_pinned - a.is_pinned || new Date(b.sent_at) - new Date(a.sent_at) || b.id - a.id;
 
 function Title({ item }) {
+  const { t } = useTranslation();
   return (
     <span className="an-title">
       <span>{item.title}</span>
-      {item.is_pinned && <Pin size={16} strokeWidth={1.8} role="img" aria-label="Pinned" />}
+      {item.is_pinned && <Pin size={16} strokeWidth={1.8} role="img" aria-label={t("announcements.pinned")} />}
     </span>
   );
 }
 
 function Row({ item, isAdmin, isOpen, isFresh, onOpen }) {
-  const by = item.from_office ? "" : ` · by ${senderOf(item)}`;
+  const { t } = useTranslation();
+  const office = () =>
+    [
+      t("announcements.to", { who: toWhom(item) }),
+      formatSent(item.sent_at),
+      !item.from_office && t("announcements.by", { name: senderOf(item) }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const readers = () =>
+    [
+      t("announcements.readBy", { read: item.read, of: item.of }),
+      item.has_ended &&
+        t("announcements.endedLater", { date: formatDate(item.until, "short") }),
+    ]
+      .filter(Boolean)
+      .join(", ");
   return (
     <button
       type="button"
@@ -46,14 +64,10 @@ function Row({ item, isAdmin, isOpen, isFresh, onOpen }) {
     >
       <Title item={item} />
       <span className="an-line">
-        {isAdmin ? `To ${toWhom(item)} · ${formatSent(item.sent_at)}${by}` : item.text}
+        {isAdmin ? office() : item.text}
       </span>
       <span className="an-line is-small">
-        {isAdmin
-          ? `Read by ${item.read} of ${item.of}${
-              item.has_ended ? `, ended ${formatDate(item.until, "short")}` : ""
-            }`
-          : lineOf(item)}
+        {isAdmin ? readers() : lineOf(item)}
       </span>
     </button>
   );
@@ -80,9 +94,10 @@ function IconButton({ icon: Icon, label, isDanger = false, isFilled = false, onC
 
 // The whole announcement, with the buttons for who may change it
 function Reader({ item, isAdmin, onBack, onFile, onEdit, onPin, onDelete }) {
+  const { t } = useTranslation();
   const from =
     item.can_manage && (isAdmin || item.is_mine)
-      ? `${senderOf(item)} to ${toWhom(item)}`
+      ? t("announcements.fromTo", { from: senderOf(item), who: toWhom(item) })
       : senderOf(item);
   const sent = formatSent(item.sent_at);
   const headingRef = useRef(null);
@@ -98,21 +113,21 @@ function Reader({ item, isAdmin, onBack, onFile, onEdit, onPin, onDelete }) {
         {onBack && (
           <button type="button" className="ui-link an-back" onClick={onBack}>
             <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-            All
+            {t("announcements.allShort")}
           </button>
         )}
         {item.can_manage && (
           <div className="an-actions">
-            <IconButton icon={Pencil} label="Edit" onClick={onEdit} />
+            <IconButton icon={Pencil} label={t("common.edit")} onClick={onEdit} />
             {!item.has_ended && (
               <IconButton
                 icon={Pin}
-                label={item.is_pinned ? "Unpin" : "Pin to top"}
+                label={t(item.is_pinned ? "announcements.unpin" : "announcements.pin")}
                 isFilled={item.is_pinned}
                 onClick={onPin}
               />
             )}
-            <IconButton icon={Trash2} label="Delete" isDanger onClick={onDelete} />
+            <IconButton icon={Trash2} label={t("common.delete")} isDanger onClick={onDelete} />
           </div>
         )}
       </header>
@@ -124,7 +139,7 @@ function Reader({ item, isAdmin, onBack, onFile, onEdit, onPin, onDelete }) {
           </h2>
           <p className="an-from">
             {from} · {sent[0].toUpperCase() + sent.slice(1)}
-            {item.is_edited && ", edited"}
+            {item.is_edited && `, ${t("announcements.edited")}`}
           </p>
           <p className="an-text">{item.text}</p>
           {item.file && (
@@ -136,7 +151,7 @@ function Reader({ item, isAdmin, onBack, onFile, onEdit, onPin, onDelete }) {
           {item.can_manage && (
             <div className="an-seen">
               <span>
-                Read by {item.read} of {item.of}
+                {t("announcements.readBy", { read: item.read, of: item.of })}
               </span>
               <span className="an-bar" aria-hidden="true">
                 <span style={{ transform: `scaleX(${item.of ? item.read / item.of : 0})` }} />
@@ -151,6 +166,7 @@ function Reader({ item, isAdmin, onBack, onFile, onEdit, onPin, onDelete }) {
 }
 
 function Empty() {
+  const { t } = useTranslation();
   return (
     <div className="an-none">
       {/* The megaphone from the drawing, in thin lines */}
@@ -167,14 +183,15 @@ function Empty() {
       >
         <path d="M4 9.5v5h3.5L17 19V5L7.5 9.5zM7.5 14.5V20h3v-4M20 10v4" />
       </svg>
-      <h2>No announcements yet</h2>
+      <h2>{t("announcements.none")}</h2>
     </div>
   );
 }
 
 function Skeleton({ isNarrow, showsList }) {
+  const { t } = useTranslation();
   return (
-    <div className="ui-panes an-page" role="status" aria-label="Loading announcements">
+    <div className="ui-panes an-page" role="status" aria-label={t("announcements.loading")}>
       {showsList && (
         <div className="an-list">
           <div className="an-head">
@@ -215,6 +232,7 @@ function Skeleton({ isNarrow, showsList }) {
 }
 
 function Announcements() {
+  const { t } = useTranslation();
   const { user, arrival, refreshUnread } = useOutletContext();
   const { announcementId: idInAddress } = useParams();
   const navigate = useNavigate();
@@ -434,7 +452,7 @@ function Announcements() {
       setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
     } catch {
       tab?.close();
-      setToast("The file didn’t open. Try again");
+      setToast(t("announcements.fileFailed"));
     }
   };
 
@@ -442,7 +460,7 @@ function Announcements() {
     const pinned = !open.is_pinned;
     try {
       await api.post(`/announcements/${open.id}/pin/`, { pinned });
-      setToast(pinned ? "Pinned to the top" : "Unpinned");
+      setToast(t(pinned ? "announcements.didPin" : "announcements.didUnpin"));
       update(); // another one may have lost its pin
     } catch (error) {
       setToast(problemOf(error));
@@ -467,7 +485,7 @@ function Announcements() {
     setFirstId(rest[0]?.id ?? null);
     setBusy(false);
     setDeleting(false);
-    setToast("Deleted");
+    setToast(t("announcements.didDelete"));
     if (announcementId) {
       setMissing(announcementId); // so it isn't looked for
       back();
@@ -492,7 +510,7 @@ function Announcements() {
     return (
       <div className="ui-panes an-page">
         <div className="an-none" role="alert">
-          <h2>Announcements didn’t load</h2>
+          <h2>{t("announcements.failed")}</h2>
           <button
             type="button"
             className="ui-button is-small"
@@ -501,7 +519,7 @@ function Announcements() {
               setAsked(asked + 1);
             }}
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -518,14 +536,14 @@ function Announcements() {
       {(showsList || !open) && (
         <section
           className={`an-list ${isAdmin ? "is-office" : ""}`}
-          aria-label="All announcements"
+          aria-label={t("announcements.all")}
         >
           <header className="an-head">
-            <h1>Announcements</h1>
+            <h1>{t("announcements.title")}</h1>
             {canSend && (
               <IconButton
                 icon={SquarePen}
-                label="New announcement"
+                label={t("announcements.new")}
                 onClick={() => setEditing("new")}
               />
             )}
@@ -534,7 +552,7 @@ function Announcements() {
             <div className="an-scroll">
               <SearchField
                 className="an-search"
-                label="Search announcements"
+                label={t("announcements.search")}
                 value={search}
                 onChange={setSearch}
               />
@@ -551,7 +569,7 @@ function Announcements() {
               <div role="status">
                 {query && !rows.length && !isSearching && (
                   <p className="an-no-results">
-                    {searchFailed ? "Check your connection and try again" : "No results"}
+                    {t(searchFailed ? "common.checkConnection" : "announcements.noResults")}
                   </p>
                 )}
               </div>
@@ -562,7 +580,7 @@ function Announcements() {
                   disabled={busy}
                   onClick={showOlder}
                 >
-                  Show older
+                  {t("announcements.showOlder")}
                 </button>
               )}
             </div>
@@ -597,19 +615,21 @@ function Announcements() {
       )}
       {deleting && open && (
         <AlertDialog
-          title="Delete this announcement?"
-          text={
-            isAdmin ? "Nobody will see it any more." : "Your class will not see it any more."
-          }
-          left={{ label: "Cancel", onClick: () => setDeleting(false) }}
-          right={{ label: busy ? "Deleting" : "Delete", onClick: remove, isDanger: true }}
+          title={t("announcements.deleteTitle")}
+          text={t(isAdmin ? "announcements.deleteForAll" : "announcements.deleteForClass")}
+          left={{ label: t("common.cancel"), onClick: () => setDeleting(false) }}
+          right={{ 
+            label: t(busy ? "common.deleting" : "common.delete"),
+            onClick: remove,
+            isDanger: true,
+          }}
           busy={busy}
           onClose={() => setDeleting(false)}
         />
       )}
       <div role="status">
         {toast && (
-          <Toast key={toast} isLong={toast === GONE} onDone={() => setToast("")}>
+          <Toast key={toast} isLong={toast === goneText()} onDone={() => setToast("")}>
             {toast}
           </Toast>
         )}

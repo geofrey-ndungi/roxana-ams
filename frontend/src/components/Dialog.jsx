@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import "./Dialog.css";
 
 // A window over the page. The browser keeps the focus inside it, closes it
@@ -21,6 +22,7 @@ function Dialog({
   onClose,
   children,
 }) {
+  const { t } = useTranslation();
   const dialogRef = useRef(null);
   const pressedBackdrop = useRef(false);
   const titleId = useId();
@@ -77,7 +79,7 @@ function Dialog({
             <button
               type="button"
               className="dialog-close"
-              aria-label="Close"
+              aria-label={t("common.close")}
               disabled={!canClose}
               onClick={onClose}
             >
