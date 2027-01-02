@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from accounts.models import Guardian, User
+from accounts.photos import photo_url
 from .models import AcademicYear, Term, SchoolClass, Enrollment, Attendance, Period, Lesson, NO_SCHOOL, is_school_day
 
 class AcademicYearSerializer(serializers.ModelSerializer):  # Translates django objects into JSON
@@ -26,17 +27,21 @@ class SchoolClassSerializer(serializers.ModelSerializer):
         
 class EnrollmentSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
+    photo = serializers.SerializerMethodField()
 
     class Meta:
         model = Enrollment
         fields = [
-            "id", "student", "student_name",
+            "id", "student", "student_name", "photo",
             "school_class", "academic_year", "date_enrolled",
         ]
 
     def get_student_name(self, obj):
         # to use the full name if it exists, otherwise fall back to the username
         return obj.student.get_full_name() or obj.student.username
+
+    def get_photo(self, obj):
+        return photo_url(self.context["request"], obj.student)
 
 class AttendanceSerializer(serializers.ModelSerializer):
   class Meta:

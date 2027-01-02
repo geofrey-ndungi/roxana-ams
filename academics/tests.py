@@ -2509,6 +2509,16 @@ class AttendanceYearTests(TestCase):
                     [item["id"] for item in response.data], [self.enrollments[year].id]
                 )
 
+    def test_the_list_has_the_photos(self):
+        student = self.enrollments[2025].student
+        student.photo = "photos/me.jpg"
+        student.save()
+        photos = {
+            row["student"]: row["photo"] for row in self.client.get("/api/enrollments/").data
+        }
+        self.assertIn(f"/api/photos/{student.pk}/?code=", photos[student.pk])
+        self.assertIsNone(photos[self.enrollments[2026].student_id])
+
     def test_a_wrong_date_is_refused(self):
         response = self.client.get("/api/enrollments/", {"date": "16 October"})
         self.assertEqual(response.status_code, 400)
