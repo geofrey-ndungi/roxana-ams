@@ -10,6 +10,7 @@ import {
   levelGroup,
   mark,
   oneDecimal,
+  rankedIn,
   withoutSharedStart,
   withoutTerm,
 } from "./examAnalytics";
@@ -73,15 +74,23 @@ function Level({ grade }) {
   return grade ? <span className={`xr-level is-${levelGroup(grade)}`}>{grade}</span> : null;
 }
 
-function Facts({ student, position, levels, missing }) {
+function Facts({ student, position, analytics, missing }) {
+  const { levels, subjects } = analytics;
+  const isOne = subjects.length === 1;
   const hasMean = !isMissing(student.mean);
   const count = Object.keys(student.marks).length;
-  const facts = [["Mean", hasMean ? oneDecimal(student.mean) : missing]];
+  const facts = [
+    isOne
+      ? ["Mark", hasMean ? mark(student.mean) : missing]
+      : ["Mean", hasMean ? oneDecimal(student.mean) : missing],
+  ];
   if (hasMean && levels.length) {
     const level = levels.find(({ minimum }) => student.mean >= minimum) ?? levels.at(-1);
     facts.push(["Level", <Level key="level" grade={level.grade} />]);
   }
-  if (hasMean) facts.push(["Position", `${position.rank} of ${position.outOf}`]);
+  if (hasMean) {
+    facts.push([`Position${rankedIn(analytics)}`, `${position.rank} of ${position.outOf}`]);
+  }
   if (hasMean && !isMissing(student.points)) {
     facts.push(["Points", `${student.points} of ${count * levels[0].points}`]);
   }
@@ -343,7 +352,9 @@ function ExamStudentReport({
     ...[...(exams ?? [])].reverse().filter((item) => canOpen(item.id)),
   ]);
 
-  const area = subjects.some(({ id }) => id === picked) ? picked : MEAN;
+  // With one learning area, its mark is the mean
+  const first = subjects.length === 1 ? subjects[0].id : MEAN;
+  const area = subjects.some(({ id }) => id === picked) ? picked : first;
   const areaName = subjects.find(({ id }) => id === area)?.name;
   const hasPrevious = !isMissing(student.deviation);
   const hasLevels = levels.length > 0;
@@ -463,7 +474,7 @@ function ExamStudentReport({
       </header>
 
       <div className={`ex-content ${isStale ? "is-stale" : ""}`} aria-busy={isStale}>
-        <Facts student={student} position={position} levels={levels} missing={missing} />
+        <Facts student={student} position={position} analytics={analytics} missing={missing} />
         <div className="ex-row">
           <Areas
             rows={rows}

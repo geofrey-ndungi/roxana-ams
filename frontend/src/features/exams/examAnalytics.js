@@ -109,3 +109,10 @@ export const withoutSharedStart = (names) => {
     ? names.map((name) => name.slice(start.length + 3))
     : names;
 };
+
+// A subject teacher ranks the class by their own papers only, so the page has to say
+// which: " in Science". Nothing for someone who sees every learning area.
+export const rankedIn = ({ is_partial: isPartial, subjects }) => {
+  if (!isPartial) return "";
+  return subjects.length === 1 ? ` in ${subjects[0].name}` : " in your learning areas";
+};

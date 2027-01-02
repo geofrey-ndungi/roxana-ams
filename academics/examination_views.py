@@ -1424,6 +1424,9 @@ class ExaminationAnalyticsView(APIView):
                 "examination": examination.title,
                 "class_name": examination.school_class.name,
                 "levels": _levels(examination.school_class.name),
+                # A subject teacher sees some of the papers, so the totals and
+                # positions are not those of the whole class.
+                "is_partial": assigned.count() < examination.exam_subjects.count(),
                 "student_count": student_count,
                 "marks_recorded": len(percentages),
                 "average_percentage": (

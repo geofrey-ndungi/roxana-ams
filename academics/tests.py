@@ -1856,10 +1856,12 @@ class ExaminationReleaseWorkflowTests(TestCase):
             students[one.id]["previous"], {self.math.id: 60.0, self.science.id: 80.0}
         )
         self.assertEqual(data["levels"][0]["grade"][:2], "EE")
+        self.assertFalse(data["is_partial"])
 
         # Another subject teacher sees only their own.
         data, students = students_seen_by(self.science_teacher, second)
         self.assertEqual([row["name"] for row in data["subjects"]], ["Science"])
+        self.assertTrue(data["is_partial"])
         self.assertEqual(students[one.id]["marks"], {self.science.id: 90.0})
         self.assertEqual(students[one.id]["total"], 90.0)
         self.assertEqual(students[one.id]["deviation"], 10.0)

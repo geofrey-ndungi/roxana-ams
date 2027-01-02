@@ -13,6 +13,7 @@ import {
   levelGroup,
   mark,
   oneDecimal,
+  rankedIn,
 } from "./examAnalytics";
 import ExamLineChart from "./ExamLineChart";
 import ExamStudentReport, { StudentSkeleton } from "./ExamStudentReport";
@@ -69,10 +70,10 @@ function Deviation({ value }) {
   );
 }
 
-function TopStudents({ ranked, positions, onOpen }) {
+function TopStudents({ ranked, positions, where, onOpen }) {
   return (
     <section className="ex-top" aria-labelledby="ex-top-title">
-      <h2 id="ex-top-title">Top students</h2>
+      <h2 id="ex-top-title">Top students{where}</h2>
       <ol>
         {ranked.slice(0, 3).map((student) => (
           <li key={student.id}>
@@ -623,6 +624,7 @@ function ExamAnalytics({ backLink }) {
           <TopStudents
             ranked={ranked}
             positions={positions}
+            where={rankedIn(analytics)}
             onOpen={showStudent}
           />
         </div>
