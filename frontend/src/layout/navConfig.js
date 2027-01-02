@@ -15,9 +15,11 @@ import {
   Megaphone,
   FileText,
   ScrollText,
+  Settings2,
 } from "lucide-react";
 
 // An item with a "to" is a real page. An item with soon: true is greyed out.
+// "page" is its name in the search, for a label that needs the one above it.
 // To change an icon later, change the name here (and in the import above).
 
 export const studentNav = {
@@ -31,7 +33,7 @@ export const studentNav = {
       icon: FileText,
       section: "Daily operations",
       children: [
-        { label: "Results", icon: ClipboardCheck, to: "/examinations/results" },
+        { label: "Results", page: "Examination results", icon: ClipboardCheck, to: "/examinations/results" },
         { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
       ],
     },
@@ -54,9 +56,9 @@ export const classTeacherNav = {
       icon: FileText,
       section: "Daily operations",
       children: [
-        { label: "Results", icon: ClipboardCheck, to: "/examinations/results" },
+        { label: "Results", page: "Examination results", icon: ClipboardCheck, to: "/examinations/results" },
         { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
-        { label: "Analytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
+        { label: "Analytics", page: "Exam analytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
       ],
     },
     { label: "Announcements", icon: Megaphone, to: "/announcements", section: "Daily operations" },
@@ -94,9 +96,9 @@ export const adminNav = {
       icon: FileText,
       section: "Daily operations",
       children: [
-        { label: "Results", icon: ClipboardCheck, to: "/examinations/results" },
+        { label: "Results", page: "Examination results", icon: ClipboardCheck, to: "/examinations/results" },
         { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
-        { label: "Analytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
+        { label: "Analytics", page: "Exam analytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
       ],
     },
     { label: "Announcements", icon: Megaphone, to: "/announcements", section: "Daily operations" },
@@ -104,3 +106,10 @@ export const adminNav = {
   sectionTitle: "",
   school: [],
 };
+
+// The pages that the search in the top bar finds
+export const pagesOf = (nav) => [
+  ...nav.main.flatMap((item) => item.children ?? item),
+  { label: "Settings and privacy", icon: Settings2, to: "/settings" },
+  { label: "Help", icon: CircleHelp, to: "/help" },
+];

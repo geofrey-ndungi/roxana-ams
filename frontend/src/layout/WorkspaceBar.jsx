@@ -1,201 +1,56 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Globe } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import Avatar from "../components/Avatar";
-import api from "../api/axios";
+import WorkspaceSearch from "./WorkspaceSearch";
 import "./WorkspaceBar.css";
 
-const emptyResults = { students: [], teachers: [], classes: [] };
-const maxResults = 6;
+const CAN_SEARCH = ["ADMIN", "TEACHER"];
 
-function WorkspaceBar({ user, showAccount = false }) {
-  const canSearch = user?.role === "ADMIN" || user?.role === "TEACHER";
-  const searchLabel =
-    user?.role === "ADMIN"
-      ? "Search students, teachers, and classes"
-      : "Search all students";
+// Whether the page is scrolled, so that something is under the bar. That is either
+// the window or a page that scrolls by itself.
+function useScrolled() {
+  const { pathname } = useLocation();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const check = (event) => {
+      const box = event?.target;
+      if (!box || box === document) setIsScrolled(window.scrollY > 2);
+      else if (box.matches?.(".app-main > .ui-panes, .app-main > .ov-page > *")) {
+        setIsScrolled(box.scrollTop > 2);
+      }
+    };
+    check(); // another page starts at its top
+    document.addEventListener("scroll", check, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", check, { capture: true });
+  }, [pathname]);
+
+  return isScrolled;
+}
+
+// Glass, like the bar of a Mac app: the page scrolls under it
+function WorkspaceBar({ user, pages = [], showAccount = false }) {
+  const isScrolled = useScrolled();
   const accountName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
     user?.username ||
     "Account";
-  const searchRef = useRef(null);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState(emptyResults);
-  const [searchError, setSearchError] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const normalizedQuery = query.trim();
-  const showResults = searchOpen && normalizedQuery.length >= 2;
-
-  useEffect(() => {
-    if (!canSearch || normalizedQuery.length < 2) return undefined;
-
-    let active = true;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => {
-      setIsSearching(true);
-      setSearchError("");
-      api
-        .get("/workspace-search/", {
-          params: { q: normalizedQuery },
-          signal: controller.signal,
-        })
-        .then((response) => {
-          if (active) setResults(response.data);
-        })
-        .catch((error) => {
-          if (!active || error.code === "ERR_CANCELED") return;
-          setResults(emptyResults);
-          setSearchError(
-            error.response?.data?.detail || "Search failed. Please try again.",
-          );
-        })
-        .finally(() => {
-          if (active) setIsSearching(false);
-        });
-    }, 250);
-
-    return () => {
-      active = false;
-      clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [canSearch, normalizedQuery]);
-
-  useEffect(() => {
-    if (!searchOpen) return undefined;
-
-    const handlePointerDown = (event) => {
-      if (!searchRef.current?.contains(event.target)) setSearchOpen(false);
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") setSearchOpen(false);
-    };
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [searchOpen]);
-
-  const hasResults = Object.values(results).some((items) => items.length > 0);
 
   return (
-    <header className="workspace-bar">
-      {canSearch && (
-        <div className="workspace-search" ref={searchRef}>
-          <label className="ui-search workspace-search-field">
-            <Search size={18} strokeWidth={1.75} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder={searchLabel}
-              value={query}
-              aria-label={searchLabel}
-              aria-expanded={showResults}
-              aria-controls="workspace-search-results"
-              onFocus={() => setSearchOpen(true)}
-              onBlur={(event) => {
-                if (!searchRef.current?.contains(event.relatedTarget)) {
-                  setSearchOpen(false);
-                }
-              }}
-              onChange={(event) => {
-                const nextQuery = event.target.value;
-                setQuery(nextQuery);
-                setResults(emptyResults);
-                setSearchError("");
-                setIsSearching(nextQuery.trim().length >= 2);
-                setSearchOpen(true);
-              }}
-            />
-          </label>
-          {showResults && (
-            <div
-              className="ui-menu workspace-search-results"
-              id="workspace-search-results"
-              role="status"
-              aria-live="polite"
-              aria-busy={isSearching}
-            >
-              {isSearching ? (
-                <div aria-label="Searching workspace">
-                  <span className="ui-hidden">Searching workspace…</span>
-                  {Array.from({ length: 3 }, (_, index) => (
-                    <div className="workspace-search-skeleton-row" key={index} aria-hidden="true">
-                      <span className="ui-bone" />
-                      <span className="ui-bone" />
-                    </div>
-                  ))}
-                </div>
-              ) : searchError ? (
-                <p className="workspace-search-error">{searchError}</p>
-              ) : !hasResults ? (
-                <p>No matching people or classes.</p>
-              ) : (
-                <>
-                  {results.students.length > 0 && (
-                    <section>
-                      <h2>Students</h2>
-                      <ul>
-                        {results.students.slice(0, maxResults).map((student) => (
-                          <li key={student.id}>
-                            <span>{student.name}</span>
-                            <small>{student.class_name || "Student"}</small>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                  {results.teachers.length > 0 && (
-                    <section>
-                      <h2>Teachers</h2>
-                      <ul>
-                        {results.teachers.slice(0, maxResults).map((teacher) => (
-                          <li key={teacher.id}>
-                            <span>{teacher.name}</span>
-                            <small>Teacher</small>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                  {results.classes.length > 0 && (
-                    <section>
-                      <h2>Classes</h2>
-                      <ul>
-                        {results.classes.slice(0, maxResults).map((schoolClass) => (
-                          <li key={schoolClass.id}>
-                            <span>{schoolClass.name}</span>
-                            <small>
-                              {schoolClass.class_teacher_name
-                                ? `Class teacher: ${schoolClass.class_teacher_name}`
-                                : "Class"}
-                            </small>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-      {user?.school_year && (
-        <span className="workspace-academic-year">Academic year {user.school_year}</span>
-      )}
+    <header className={`workspace-bar ${isScrolled ? "is-scrolled" : ""}`}>
+      {CAN_SEARCH.includes(user?.role) && <WorkspaceSearch user={user} pages={pages} />}
       <div className="workspace-controls">
-        <div className="workspace-language" aria-label="Current language: English">
-          <span>English</span>
-          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
-        </div>
+        {user?.school_year && (
+          <span className="workspace-academic-year">Academic year {user.school_year}</span>
+        )}
+        {/* Becomes a button when the app has a second language */}
+        <span className="workspace-language" aria-label="Language: English">
+          <Globe size={18} strokeWidth={1.7} aria-hidden="true" />
+          English
+        </span>
         {showAccount && (
-          <div
-            className="workspace-account"
-            aria-label={`Signed in as ${accountName}`}
-          >
+          <div className="workspace-account" aria-label={`Signed in as ${accountName}`}>
             <span>{accountName}</span>
             <Avatar name={accountName} photo={user?.photo} />
           </div>

@@ -2,7 +2,7 @@
 .ns-bar {
   position: sticky;
   z-index: 2;
-  top: 0;
+  top: var(--bar);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

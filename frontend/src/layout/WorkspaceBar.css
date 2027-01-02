@@ -1,131 +1,91 @@
-.workspace-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 20px;
-  min-height: 68px;
-  padding: 11px 40px;
-  color: var(--soft);
+/* On a wide screen the bar stays at the top and the page scrolls under it. Below that
+   the bar with the menu button does, and this one scrolls away. */
+
+:root {
+  --bar: 0px;
+  --search-fill: color-mix(in srgb, var(--chart-class) 15%, transparent);
 }
 
-.workspace-search {
-  position: relative;
-  z-index: 25;
-  flex: 0 1 380px;
-  margin-right: auto;
-}
-
-.workspace-search-field {
-  width: 100%;
-  height: 44px;
-  gap: 10px;
-  padding: 0 14px;
-  border-radius: var(--radius-field);
-  corner-shape: squircle;
-}
-
-.workspace-search-results {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  width: min(440px, calc(100vw - 32px));
-  max-height: min(65vh, 480px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  transform-origin: 40px 0;
-  animation: workspace-results 170ms var(--ease-out);
-}
-
-@keyframes workspace-results {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
+@media (min-width: 1024px) {
+  :root {
+    --bar: 64px;
+    scroll-padding-top: var(--bar);
   }
 }
 
-.workspace-search-results > p {
-  padding: 12px 10px;
-  color: var(--soft);
-}
-
-.workspace-search-results .workspace-search-error {
-  color: var(--danger);
-}
-
-.workspace-search-skeleton-row {
-  display: grid;
-  align-content: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 10px;
-}
-
-.workspace-search-skeleton-row .ui-bone {
-  width: 48%;
-  height: 10px;
-}
-
-.workspace-search-skeleton-row .ui-bone + .ui-bone {
-  width: 28%;
-  height: 8px;
-}
-
-.workspace-search-results section + section {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-}
-
-.workspace-search-results h2 {
-  padding: 8px 10px 4px;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 18px;
-}
-
-.workspace-search-results ul {
-  list-style: none;
-}
-
-.workspace-search-results li {
+.workspace-bar {
+  --bar-back: var(--page);
+  position: relative;
+  z-index: 15;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 42px;
-  padding: 6px 10px;
-}
-
-.workspace-search-results li small {
-  overflow: hidden;
-  color: var(--soft);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-academic-year {
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.workspace-language {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
+  box-sizing: border-box;
+  height: 64px;
+  padding: 0 40px;
   color: var(--ink);
-  font-weight: 500;
+  font-size: 15px;
+  line-height: 20px;
 }
 
-.workspace-account {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--ink);
-  font-weight: 500;
-  white-space: nowrap;
+/* On its own layer: a blur on the bar itself would keep the list from having one */
+.workspace-bar::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-bottom: 1px solid transparent;
+  background: var(--bar-back);
+  content: "";
+  transition: border-color 200ms ease;
+}
+
+/* White, like the panes below it */
+.app-main:has(> .ui-panes) > .workspace-bar {
+  --bar-back: var(--card);
+  padding: 0 28px;
+}
+
+.workspace-bar.is-scrolled::before,
+.app-main:has(> .ui-panes:not(.ex-page, .mr-page, .ov-page)) > .workspace-bar::before {
+  border-bottom-color: var(--line-strong);
+}
+
+@media screen and (min-width: 1024px) {
+  .workspace-bar {
+    position: sticky;
+    top: 0;
+  }
+
+  .workspace-bar::before {
+    background: color-mix(in srgb, var(--bar-back) 78%, transparent);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /* These pages scroll by themselves, so they start behind the bar */
+  .app-main > :is(.ex-page, .mr-page, .ov-page) {
+    margin-top: calc(-1 * var(--bar));
+  }
+
+  .app-main > :is(.ex-page, .mr-page),
+  .app-main > .ov-page:has(> .ov-message),
+  .app-main > .ov-page > :is(.ov-main, .ov-side) {
+    padding-top: var(--bar);
+    scroll-padding-top: var(--bar);
+  }
+}
+
+/* The dashboards scroll as one here */
+@media screen and (min-width: 1024px) and (max-width: 1300px) {
+  .app-main > .ov-page {
+    padding-top: var(--bar);
+    scroll-padding-top: var(--bar);
+  }
+
+  .app-main > .ov-page > :is(.ov-main, .ov-side) {
+    padding-top: 0;
+  }
 }
 
 .workspace-controls {
@@ -133,6 +93,58 @@
   flex: none;
   align-items: center;
   gap: 20px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.workspace-academic-year {
+  color: var(--soft);
+}
+
+.workspace-language,
+.workspace-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.workspace-language svg {
+  color: var(--blue);
+}
+
+/* The button for the search. WorkspaceSearch.css has what it opens. */
+
+.workspace-search {
+  display: flex;
+  flex: 0 1 320px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--search-fill);
+  color: var(--soft);
+  font-size: 15px;
+  cursor: text;
+  transition: background-color 150ms ease;
+}
+
+/* It is the one in the middle of the screen now */
+.workspace-search.is-away {
+  visibility: hidden;
+}
+
+.app-main .workspace-search.is-quiet:focus-visible {
+  outline: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .workspace-search:hover {
+    background: color-mix(in srgb, var(--chart-class) 22%, transparent);
+  }
 }
 
 @media (max-width: 1023px) {
@@ -140,36 +152,34 @@
     padding-right: 24px;
     padding-left: 24px;
   }
-
-  .workspace-academic-year {
-    display: none;
-  }
 }
 
 @media (max-width: 760px) {
-  .workspace-bar {
-    min-height: 0;
-    padding: 12px 16px 0;
+  .workspace-bar.workspace-bar {
+    height: 60px;
+    padding: 0 12px;
   }
 
   .workspace-search {
     flex: 1;
   }
 
+  .workspace-academic-year,
   .workspace-language,
   .workspace-controls:not(:has(.workspace-account)) {
     display: none;
   }
 
-  /* Students have no search, so nothing is left to show on a phone. */
+  /* Students have no search, so nothing is left to show on a phone */
   .workspace-bar:not(:has(.workspace-search, .workspace-account)) {
     display: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .workspace-search-results {
-    animation-name: ui-fade;
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .workspace-bar::before {
+    background: var(--bar-back);
+    backdrop-filter: none;
   }
 }
 

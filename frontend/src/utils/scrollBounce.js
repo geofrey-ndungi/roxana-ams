@@ -44,11 +44,11 @@ function findScroller(target, delta) {
   return lastScrollTop(page) > 1 ? page : atEnd;
 }
 
-// What moves. On the page the sidebar stays still, and in a list or a window
+// What moves. On the page the sidebar and the top bar stay still, and in a list or a window
 // only the content moves, not its frame.
 function findContent(scroller) {
   if (scroller === document.scrollingElement) {
-    return [...document.querySelectorAll(".app-main")];
+    return [...document.querySelectorAll(".app-main > :not(.workspace-bar)")];
   }
   return [...scroller.children];
 }

@@ -144,6 +144,67 @@ class WorkspaceSearchTests(TestCase):
         self.assertEqual(response.data["teachers"], [])
         self.assertEqual(response.data["classes"], [])
 
+    def test_teacher_finds_students_of_a_class_from_the_subjects_page(self):
+        subject = Subject.objects.create(name="Music", code="MUS")
+        SubjectClass.objects.create(
+            subject=subject, school_class=self.school_class, teacher=self.other_teacher
+        )
+        self.client.force_authenticate(self.other_teacher)
+
+        students = self.client.get("/api/workspace-search/?q=Jordan").data["students"]
+
+        self.assertEqual([student["id"] for student in students], [self.student.id])
+        self.assertEqual(students[0]["class_name"], "Jordan Class")
+        self.assertFalse(students[0]["in_own_class"])
+
+    def test_teacher_gets_only_released_results_to_open(self):
+        term = Term.objects.create(
+            name="Term 1",
+            academic_year=self.year,
+            start_date=date(2026, 1, 5),
+            end_date=date(2026, 4, 5),
+        )
+        exam = Examination.objects.create(
+            title="Opener",
+            term=term,
+            school_class=self.school_class,
+            created_by=self.admin,
+        )
+        paper = ExaminationSubject.objects.create(
+            examination=exam,
+            subject=Subject.objects.create(name="Music", code="MUS"),
+            teacher=self.teacher,
+        )
+        enrollment = Enrollment.objects.get(student=self.student)
+        ExaminationMark.objects.create(
+            examination_subject=paper, enrollment=enrollment, score=70
+        )
+        self.client.force_authenticate(self.teacher)
+        url = "/api/workspace-search/?q=Jordan"
+
+        student = self.client.get(url).data["students"][0]
+        self.assertIsNone(student["examination"])
+        self.assertTrue(student["in_own_class"])
+
+        exam.released_at = timezone.now()
+        exam.save()
+        student = self.client.get(url).data["students"][0]
+        self.assertEqual(student["examination"], exam.id)
+        self.assertEqual(student["enrollment"], enrollment.id)
+
+    def test_names_that_start_with_the_letters_come_first(self):
+        User.objects.create_user(
+            username="abel-major", password="x", role="TEACHER", first_name="Abel", last_name="Major"
+        )
+        self.client.force_authenticate(self.admin)
+
+        # One letter is enough, and "Abel Major" only has the j inside
+        teachers = self.client.get("/api/workspace-search/?q=j").data["teachers"]
+
+        self.assertEqual(
+            [teacher["name"] for teacher in teachers], ["Jordan Teacher", "Abel Major"]
+        )
+
     def test_student_cannot_use_workspace_search(self):
         self.client.force_authenticate(self.student)
 

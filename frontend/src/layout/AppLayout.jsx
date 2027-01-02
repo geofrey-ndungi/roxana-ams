@@ -12,7 +12,7 @@ import Sidebar from "./Sidebar";
 import WorkspaceBar from "./WorkspaceBar";
 import { hasSession } from "../utils/session";
 import { savedTheme, showTheme } from "../utils/theme";
-import { studentNav, classTeacherNav, teacherNav, adminNav } from "./navConfig";
+import { studentNav, classTeacherNav, teacherNav, adminNav, pagesOf } from "./navConfig";
 
 // Which sidebar links each role gets
 const navByRole = {
@@ -117,7 +117,7 @@ function AppLayout({ onLogout }) {
           onLogout={onLogout}
         />
         <main className="app-main">
-          <WorkspaceBar user={user} />
+          <WorkspaceBar user={user} pages={pagesOf(nav)} />
           <Outlet context={context} />
           <AppFooter />
         </main>
