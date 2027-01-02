@@ -1,4 +1,5 @@
 import axios from "axios";
+import { answerFromServer } from "../i18n/server";
 import { expireSession } from "../utils/session";
 import { API_URL } from "./url";
 
@@ -61,6 +62,15 @@ api.interceptors.response.use(
 
     return Promise.reject(error);
   }
+);
+
+// Runs last: what went wrong, in the language of the app
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response) error.response.data = answerFromServer(error.response.data);
+    return Promise.reject(error);
+  },
 );
 
 export default api;
