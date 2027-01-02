@@ -1180,10 +1180,9 @@ class ExaminationReleaseWorkflowTests(TestCase):
         students_by_id = {
             student["student_id"]: student for student in response.data["students"]
         }
-        self.assertTrue(
-            students_by_id[self.student_one.id]["photo"].endswith(
-                self.student_one.photo.url
-            )
+        self.assertIn(
+            f"/api/photos/{self.student_one.id}/?code=",
+            students_by_id[self.student_one.id]["photo"],
         )
         self.assertIsNone(students_by_id[self.student_two.id]["photo"])
 
@@ -1843,7 +1842,9 @@ class ExaminationReleaseWorkflowTests(TestCase):
             students[one.id]["marks"], {self.math.id: 70.0, self.science.id: 90.0}
         )
         self.assertEqual(set(students[one.id]["grades"]), {self.math.id, self.science.id})
-        self.assertTrue(students[one.id]["photo"].endswith("photos/student-one.jpg"))
+        self.assertIn(
+            f"/api/photos/{one.student_id}/?code=", students[one.id]["photo"]
+        )
         self.assertIsNone(students[two.id]["photo"])
         self.assertEqual(students[one.id]["total"], 160.0)
         self.assertEqual(students[one.id]["mean"], 80.0)

@@ -31,6 +31,7 @@ import AcademicYears from "./features/years/AcademicYears";
 import Announcements from "./features/announcements/Announcements";
 import Classes from "./features/classes/Classes";
 import ClassProfile from "./features/classes/ClassProfile";
+import { forgetPhotos } from "./api/photos";
 import { endSession, watchIdle } from "./utils/session";
 import { startScrollBounce } from "./utils/scrollBounce";
 
@@ -42,6 +43,7 @@ function App() {
 
   useEffect(() => {
     const handleSessionExpired = (event) => {
+      forgetPhotos();
       // Navigate to login, passing flags along so Login knows which
       // message to show. None when they pressed Log out in another tab.
       navigate("/login", {
@@ -66,6 +68,7 @@ function App() {
 
   const handleLogout = () => {
     endSession();
+    forgetPhotos();
     navigate("/login"); // when session expired, navigate to /login
   };
 

@@ -11,6 +11,8 @@ from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.photos import photo_url
+
 from .examination_views import _name, grade_for_percentage, term_attendance
 from .models import Enrollment, Examination, ExaminationMark, ExaminationSubject
 
@@ -82,7 +84,7 @@ def _sittings(examination):
     return sittings[first:], here - first
 
 
-def school_analytics(examination, photo_url):
+def school_analytics(examination, request):
     sittings, here = _sittings(examination)
     exams = sorted(sittings[here], key=lambda exam: _natural(exam.school_class.name))
     position = {exam.id: index for index, row in enumerate(sittings) for exam in row}
@@ -145,7 +147,7 @@ def school_analytics(examination, photo_url):
         return {
             "id": enrollment.id,
             "name": _name(student),
-            "photo": photo_url(student),
+            "photo": photo_url(request, student),
             "class_name": class_name,
             "examination": exam_id,
             "mean": _rounded(mean),
@@ -337,7 +339,4 @@ class SchoolAnalyticsView(APIView):
             Examination.objects.select_related("term__academic_year"), pk=exam_id
         )
 
-        def photo_url(student):
-            return request.build_absolute_uri(student.photo.url) if student.photo else None
-
-        return Response(school_analytics(examination, photo_url))
+        return Response(school_analytics(examination, request))

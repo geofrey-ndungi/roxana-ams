@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import Guardian
+from accounts.photos import photo_url
 
 from .models import Attendance, Enrollment, SchoolClass, Term, is_school_day
 from .school_year import current_academic_year, current_term
@@ -25,10 +26,6 @@ class IsAdmin(permissions.BasePermission):
 
 def _name(user):
     return user.get_full_name() or user.username
-
-
-def _photo(request, user):
-    return request.build_absolute_uri(user.photo.url) if user.photo else None
 
 
 def _asked_day(request):
@@ -177,7 +174,7 @@ class AdminAttendanceView(APIView):
             "id": record.id,
             "student_id": student.id,
             "name": _name(student),
-            "photo": _photo(request, student),
+            "photo": photo_url(request, student),
             "class_name": record.enrollment.school_class.name,
             "status": record.status,
             "reason": record.reason,
@@ -234,7 +231,7 @@ class AdminClassAttendanceView(APIView):
                 {
                     "enrollment": enrollment.id,
                     "name": _name(enrollment.student),
-                    "photo": _photo(request, enrollment.student),
+                    "photo": photo_url(request, enrollment.student),
                     "status": (
                         records[enrollment.id].status if enrollment.id in records else None
                     ),

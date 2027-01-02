@@ -25,7 +25,8 @@
 - [ ] Let the school check and approve the Privacy policy and the Terms of service, with someone who knows the Data Protection Act. They say "Draft" until then (`isDraft` in `features/help`)
 - [ ] Let the school decide how long records are kept after someone leaves, and write it in the Privacy policy
 - [ ] Put the school's own email address and phone number in `features/help/contact.js`
-- [ ] Protect the profile photos. Now anyone who has the address of a photo can open it, also without signing in
+- [x] Protect the profile photos. They only open for people who are signed in
+- [ ] Don't let the web server hand out the `media/` folder by itself, or anyone can open the photos again
 
 ## Later
 - [x] Active sessions: show the real devices

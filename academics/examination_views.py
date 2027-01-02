@@ -10,6 +10,8 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.photos import photo_url
+
 from .models import (
     Attendance,
     Enrollment,
@@ -626,11 +628,7 @@ def _roster(exam_subject, request):
             "enrollment": enrollment.id,
             "student_id": enrollment.student_id,
             "student_name": _name(enrollment.student),
-            "photo": (
-                request.build_absolute_uri(enrollment.student.photo.url)
-                if enrollment.student.photo
-                else None
-            ),
+            "photo": photo_url(request, enrollment.student),
             "score": (
                 str(saved_marks[enrollment.id].score)
                 if enrollment.id in saved_marks
@@ -1426,11 +1424,7 @@ class ExaminationAnalyticsView(APIView):
                 {
                     "id": enrollment.id,
                     "name": _name(enrollment.student),
-                    "photo": (
-                        request.build_absolute_uri(enrollment.student.photo.url)
-                        if enrollment.student.photo
-                        else None
-                    ),
+                    "photo": photo_url(request, enrollment.student),
                     "marks": {key: round(value, 2) for key, value in scores.items()},
                     "previous": {key: round(value, 2) for key, value in before.items()},
                     "grades": grades_by_enrollment[enrollment.id],

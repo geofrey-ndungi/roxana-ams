@@ -32,6 +32,7 @@ from django.db import IntegrityError, transaction
 from rest_framework.decorators import action
 from accounts.logins import make_password, make_username
 from accounts.models import Guardian, User
+from accounts.photos import photo_url
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError
@@ -717,16 +718,12 @@ def student_profile_data(request, student):
         for guardian in student.guardians.all()
     ]
 
-    photo_url = (
-        request.build_absolute_uri(student.photo.url) if student.photo else None
-    )
-
     return {
         "id": student.id,
         "username": student.username,
         "role": student.role,
         "full_name": student.get_full_name() or student.username,
-        "photo": photo_url,
+        "photo": photo_url(request, student),
         "school_class": enrollment.school_class.name if enrollment else None,
         "school_class_id": enrollment.school_class_id if enrollment else None,
         "academic_year": enrollment.academic_year.year if enrollment else None,
@@ -854,11 +851,7 @@ class StudentDirectoryView(APIView):
                         student.get_gender_display() if student.gender else None
                     ),
                     "phone_number": student.phone_number,
-                    "photo": (
-                        request.build_absolute_uri(student.photo.url)
-                        if student.photo
-                        else None
-                    ),
+                    "photo": photo_url(request, student),
                     "class_name": (
                         enrollment.school_class.name if enrollment else None
                     ),
@@ -921,11 +914,7 @@ class StudentDirectoryView(APIView):
                 "name": student.get_full_name(),
                 "username": student.username,
                 "password": password,
-                "photo": (
-                    request.build_absolute_uri(student.photo.url)
-                    if student.photo
-                    else None
-                ),
+                "photo": photo_url(request, student),
                 "class_name": school_class.name if school_class else None,
                 "academic_year": year.year if school_class else None,
             },
@@ -959,7 +948,7 @@ class TeacherDashboardView(APIView):
         base = {
             "first_name": user.first_name or user.username,
             "full_name": user.get_full_name() or user.username,
-            "photo": request.build_absolute_uri(user.photo.url) if user.photo else None,
+            "photo": photo_url(request, user),
             "today": today,
         }
 
@@ -1049,11 +1038,7 @@ class TeacherDashboardView(APIView):
             {
                 "enrollment_id": e.id,
                 "name": e.student.get_full_name() or e.student.username,
-                "photo": (
-                    request.build_absolute_uri(e.student.photo.url)
-                    if e.student.photo
-                    else None
-                ),
+                "photo": photo_url(request, e.student),
                 "status": status_by_enrollment.get(e.id),  # None = not marked
             }
             for e in enrollments
@@ -1407,11 +1392,7 @@ class TeacherListView(APIView):
                     "email": teacher.email,
                     "gender": teacher.get_gender_display() if teacher.gender else None,
                     "phone_number": teacher.phone_number,
-                    "photo": (
-                        request.build_absolute_uri(teacher.photo.url)
-                        if teacher.photo
-                        else None
-                    ),
+                    "photo": photo_url(request, teacher),
                     "class_teacher_classes": classes_by_teacher.get(teacher.pk, []),
                     "is_class_teacher": bool(classes_by_teacher.get(teacher.pk)),
                 }
@@ -1444,11 +1425,7 @@ class TeacherListView(APIView):
                 "name": teacher.get_full_name(),
                 "username": teacher.username,
                 "password": password,
-                "photo": (
-                    request.build_absolute_uri(teacher.photo.url)
-                    if teacher.photo
-                    else None
-                ),
+                "photo": photo_url(request, teacher),
                 "class_teacher_of": list(
                     teacher.classes_taught.values_list("name", flat=True)
                 ),
@@ -1515,11 +1492,7 @@ class TeacherDetailView(APIView):
                 "gender_code": teacher.gender,
                 "residence": teacher.residence,
                 "date_of_birth": teacher.date_of_birth,
-                "photo": (
-                    request.build_absolute_uri(teacher.photo.url)
-                    if teacher.photo
-                    else None
-                ),
+                "photo": photo_url(request, teacher),
                 "class_teacher_classes": class_teacher_classes,
                 "is_class_teacher": bool(class_teacher_classes),
                 "teaching_assignments": teaching_assignments,

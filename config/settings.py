@@ -192,7 +192,8 @@ MAILERS = {
 }
 
 
-#where the uploaded photos will be kept/stored
+# Where the uploaded photos are kept. accounts/photos.py decides who may open them,
+# so a web server must not hand out this folder by itself.
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 

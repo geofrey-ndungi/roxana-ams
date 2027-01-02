@@ -7,6 +7,8 @@ from rest_framework import permissions, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.photos import photo_url
+
 from .examination_views import (
     _previous_percentages,
     grade_for_percentage,
@@ -96,9 +98,7 @@ class ReportCardsView(APIView):
                 {
                     "enrollment": enrollment.pk,
                     "name": name_of(student),
-                    "photo": (
-                        request.build_absolute_uri(student.photo.url) if student.photo else None
-                    ),
+                    "photo": photo_url(request, student),
                     "admission_number": student.admission_number,
                     "mean": float(mean),
                     "level": grade_for_percentage(class_name, mean)[0],
