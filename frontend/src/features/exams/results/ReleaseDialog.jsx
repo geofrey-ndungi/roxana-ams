@@ -1,56 +1,49 @@
-import Dialog from "../../../components/Dialog";
+import AlertDialog from "../../../components/AlertDialog";
+import Switch from "../../../components/Switch";
+import { plural } from "../../../utils/format";
+import { joinNames } from "../../announcements/announcement";
+import { examName } from "../examAnalytics";
 
-// Asks before publishing results, for one class or a whole examination.
+// Asks before the students of these classes see their marks. exams: one for each class.
 function ReleaseDialog({
-  name,
-  message,
+  exams,
   includeRankings,
   onIncludeRankingsChange,
   error,
   busy,
-  canRelease = true,
   onConfirm,
   onClose,
 }) {
+  const students = exams.reduce((sum, exam) => sum + exam.student_count, 0);
+  // "Grade 7" stays together at the end of a line
+  const classes = joinNames(exams.map((exam) => exam.class_name.replace(/ /g, "\u00a0")));
+  const name = examName(exams[0].title, exams[0].term_label);
+
   return (
-    <Dialog
+    <AlertDialog
       title="Release results?"
-      subtitle={name}
-      canClose={!busy}
+      text={`${plural(students, "student")} in ${classes} will see their marks for ${name}.`}
+      isCareful
+      busy={busy}
+      left={{ label: "Cancel", onClick: onClose }}
+      right={{ label: busy ? "Releasing" : "Release", onClick: onConfirm }}
       onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="ui-button" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="ui-button is-primary"
-            onClick={onConfirm}
-            disabled={busy || !canRelease}
-          >
-            {busy ? "Releasing…" : "Release results"}
-          </button>
-        </>
-      }
     >
-      <div className="dialog-fields">
-        <p>{message}</p>
-        <label className="ui-check">
-          <input
-            type="checkbox"
-            checked={includeRankings}
-            onChange={(event) => onIncludeRankingsChange(event.target.checked)}
-          />
-          Show students their rankings
-        </label>
-        {error && (
-          <p className="ui-error" role="alert">
-            {error}
-          </p>
-        )}
+      <div className="alert-option">
+        <span aria-hidden="true">Show their position</span>
+        <Switch
+          label="Show their position"
+          checked={includeRankings}
+          disabled={busy}
+          onChange={onIncludeRankingsChange}
+        />
       </div>
-    </Dialog>
+      {error && (
+        <p className="ui-error" role="alert">
+          {error}
+        </p>
+      )}
+    </AlertDialog>
   );
 }
 

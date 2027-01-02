@@ -1,43 +1,44 @@
 import { useState, useEffect } from "react";
 import { Phone, Mail } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import AttendanceRing from "../../components/AttendanceRing";
 import Avatar from "../../components/Avatar";
 import PageSkeleton from "../../components/PageSkeleton";
-import { plural } from "../../utils/format";
+import { formatDateLong } from "../../utils/format";
+import AdminProfile from "../profile/AdminProfile";
 import "./MyProfile.css";
 
 const NO_ATTENDANCE = { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0 };
 
-// Turns "2012-03-05" into "5 March 2012". UTC is set so the day
-// can't shift by one depending on the browser's time zone.
-const formatDate = (isoDate) =>
-  isoDate &&
-  new Date(isoDate).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
-// "Class teacher, Grade 7", "Administrator", or the class of a student
-const roleLine = (profile) => {
-  if (profile.role === "ADMIN") return "Administrator";
+// "Class teacher, Grade 7", "Teacher", or the class of a student
+const roleLine = (profile, t) => {
   if (profile.role === "TEACHER") {
     const classes = profile.class_teacher_of;
-    return classes.length ? `Class teacher, ${classes.join(", ")}` : "Teacher";
+    return classes.length
+      ? t("profile.classTeacher", { classes: classes.join(", ") })
+      : t("account.teacher");
   }
   return profile.school_class
     ? [profile.school_class, profile.academic_year].filter(Boolean).join(", ")
-    : "Not in a class yet";
+    : t("profile.notInClass");
 };
 
+const genderOf = (gender, t) =>
+  gender && t(`profile.genders.${gender.toLowerCase()}`, { defaultValue: gender });
+
+// The office types it in, so anything but the common ones stays as it is
+const relationshipOf = ({ relationship }, t) =>
+  t(`profile.relationships.${relationship.toLowerCase()}`, { defaultValue: relationship });
+
 function Teaches({ rows }) {
+  const { t } = useTranslation();
   return (
     <section className="ui-card has-rows sp-half">
-      <h2 className="ui-heading">Teaches</h2>
+      <h2 className="ui-heading">{t("profile.teaches")}</h2>
       {rows.length === 0 ? (
-        <p className="ui-empty">No classes yet.</p>
+        <p className="ui-empty">{t("profile.noClasses")}</p>
       ) : (
         <dl className="ui-facts">
           {rows.map((row) => (
@@ -52,9 +53,10 @@ function Teaches({ rows }) {
   );
 }
 
-function MyProfile() {
+function OwnProfile() {
+  const { t } = useTranslation();
   const [profile, setProfile] = useState(null);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -65,7 +67,7 @@ function MyProfile() {
         if (active) setProfile(response.data);
       })
       .catch((err) => {
-        if (active) setError("Your profile didn’t load");
+        if (active) setFailed(true);
         console.error(err);
       });
 
@@ -77,12 +79,12 @@ function MyProfile() {
   if (!profile) {
     return (
       <div className="ui-page is-narrow">
-        {error ? (
+        {failed ? (
           <div className="ui-message" role="alert">
-            <h2>{error}</h2>
+            <h2>{t("profile.failed")}</h2>
           </div>
         ) : (
-          <PageSkeleton label="Loading profile" cards={[[300, 300], 160]} />
+          <PageSkeleton label={t("profile.loading")} cards={[[300, 300], 160]} />
         )}
       </div>
     );
@@ -97,17 +99,17 @@ function MyProfile() {
   const isStudent = profile.role === "STUDENT";
 
   const details = [
-    isStudent && ["Admission number", profile.admission_number],
-    ["Username", profile.username],
-    ...(profile.role === "TEACHER"
-      ? [
-          ["Email", profile.email],
-          ["Phone", profile.phone_number],
-        ]
-      : []),
-    ["Gender", profile.gender],
-    ["Date of birth", formatDate(profile.date_of_birth)],
-    ["Residence", profile.residence],
+    isStudent && [t("profile.admissionNumber"), profile.admission_number],
+    [t("signIn.username"), profile.username],
+    ...(isStudent
+      ? []
+      : [
+          [t("profile.email"), profile.email],
+          [t("profile.phone"), profile.phone_number],
+        ]),
+    [t("profile.gender"), genderOf(profile.gender, t)],
+    [t("profile.dateOfBirth"), profile.date_of_birth && formatDateLong(profile.date_of_birth)],
+    [t("profile.residence"), profile.residence],
   ].filter(Boolean);
 
   return (
@@ -116,19 +118,19 @@ function MyProfile() {
         <Avatar name={profile.full_name} photo={profile.photo} size="huge" />
         <div>
           <h1 className="ui-title">{profile.full_name}</h1>
-          <p className="ui-sub">{roleLine(profile)}</p>
+          <p className="ui-sub">{roleLine(profile, t)}</p>
         </div>
       </header>
 
       <div className="ui-stack">
         <div className="ui-row">
           <section className="ui-card has-rows sp-half">
-            <h2 className="ui-heading">Details</h2>
+            <h2 className="ui-heading">{t("profile.details")}</h2>
             <dl className="ui-facts">
               {details.map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
-                  <dd>{value || <span className="sp-missing">Not given</span>}</dd>
+                  <dd>{value || <span className="sp-missing">{t("profile.notGiven")}</span>}</dd>
                 </div>
               ))}
             </dl>
@@ -139,17 +141,17 @@ function MyProfile() {
           {isStudent && (
             <section className="ui-card sp-half sp-attendance">
               <h2 className="ui-heading">
-                Attendance
-                {totalRecorded > 0 && <span>{plural(totalRecorded, "day")}</span>}
+                {t("nav.attendance")}
+                {totalRecorded > 0 && <span>{t("common.day", { count: totalRecorded })}</span>}
               </h2>
               {totalRecorded === 0 ? (
-                <p className="ui-empty">No attendance recorded yet.</p>
+                <p className="ui-empty">{t("profile.noAttendance")}</p>
               ) : (
                 <AttendanceRing
                   counts={counts}
                   total={totalRecorded}
                   value={`${Math.round((attended / totalRecorded) * 100)}%`}
-                  caption="in school"
+                  caption={t("attendance.inSchool")}
                 />
               )}
             </section>
@@ -158,9 +160,9 @@ function MyProfile() {
 
         {isStudent && (
           <section className="ui-card has-rows">
-            <h2 className="ui-heading">Guardians</h2>
+            <h2 className="ui-heading">{t("profile.guardians")}</h2>
             {guardians.length === 0 ? (
-              <p className="ui-empty">No guardians added yet.</p>
+              <p className="ui-empty">{t("profile.noGuardians")}</p>
             ) : (
               <ul className="ui-list">
                 {guardians.map((guardian, index) => (
@@ -170,7 +172,7 @@ function MyProfile() {
                       <p>
                         <b>{guardian.name}</b>
                         <span className="ui-soft">
-                          {[guardian.relationship, guardian.phone_number, guardian.email]
+                          {[relationshipOf(guardian, t), guardian.phone_number, guardian.email]
                             .filter(Boolean)
                             .join(", ")}
                         </span>
@@ -180,7 +182,7 @@ function MyProfile() {
                           <a
                             className="ui-icon-button"
                             href={`tel:${guardian.phone_number}`}
-                            aria-label={`Call ${guardian.name}`}
+                            aria-label={t("profile.call", { name: guardian.name })}
                           >
                             <Phone size={18} aria-hidden="true" />
                           </a>
@@ -189,7 +191,7 @@ function MyProfile() {
                           <a
                             className="ui-icon-button"
                             href={`mailto:${guardian.email}`}
-                            aria-label={`Email ${guardian.name}`}
+                            aria-label={t("profile.emailTo", { name: guardian.name })}
                           >
                             <Mail size={18} aria-hidden="true" />
                           </a>
@@ -205,6 +207,12 @@ function MyProfile() {
       </div>
     </div>
   );
+}
+
+// An administrator has nothing of a student or teacher to show
+function MyProfile() {
+  const { user } = useOutletContext();
+  return user?.role === "ADMIN" ? <AdminProfile /> : <OwnProfile />;
 }
 
 export default MyProfile;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import i18next from "i18next";
 import api from "../../../api/axios";
 import { errorMessage } from "./examHelpers";
 
@@ -22,7 +23,7 @@ function useExamResult({ examId, releasedAt, enabled = true, onError }) {
       })
       .catch((requestError) => {
         if (active) {
-          onError(errorMessage(requestError, "Couldn't load examination results."));
+          onError(errorMessage(requestError, i18next.t("exams.resultsFailed")));
         }
       });
     return () => {

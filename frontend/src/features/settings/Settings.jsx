@@ -2,18 +2,24 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   ArrowDownToLine,
-  ChevronRight,
   FileText,
   Lock,
   MonitorSmartphone,
   Settings2,
   Shield,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import { version } from "../../../package.json";
-import { plural } from "../../utils/format";
+import {
+  keepsPreferences as savedChoice,
+  savePreference,
+  setKeepsPreferences as saveChoice,
+} from "../../utils/preferences";
 import { retryPause } from "../../utils/retry";
+import { downloadTranscript } from "../exams/downloadTranscript";
 import { CookiesSheet, SessionsSheet } from "./SettingsSheets";
+import { Group, Row } from "./SettingsRows";
 import ThemePicker from "./ThemePicker";
 import "./Settings.css";
 
@@ -39,48 +45,63 @@ const glyph = (path) =>
 const Question = glyph("M9 9.2a3 3 0 1 1 5 2.3c-1.2.9-2 1.4-2 2.7M12 17.8v.1");
 const Letter = glyph("M12 11v6M12 7.2v.1");
 
-// Without an "onOpen" the row has nothing to open yet, so it can't be pressed.
-function Row({ label, Icon, tone, value, isPlain = false, onOpen }) {
-  const Tag = onOpen ? "button" : "div";
-  return (
-    <Tag className="set-row" type={onOpen && "button"} onClick={onOpen}>
-      <span className={`set-icon ${tone}`}>
-        <Icon size={19} strokeWidth={2} aria-hidden="true" />
-      </span>
-      <span className="set-cell">
-        <span className="set-label">{label}</span>
-        {value && <span className="ui-soft">{value}</span>}
-        {!isPlain && (
-          <ChevronRight
-            className="set-chevron"
-            size={16}
-            strokeWidth={2.4}
-            aria-hidden="true"
-          />
-        )}
-      </span>
-    </Tag>
-  );
-}
+// For a student. The office allows it when they move to another school.
+function TranscriptRow() {
+  const { t } = useTranslation();
+  const [student, setStudent] = useState(null);
+  const [state, setState] = useState(""); // "", "busy" or "failed"
 
-function Group({ title, children }) {
+  useEffect(() => {
+    let isCurrent = true;
+    api
+      .get("/profile/me/")
+      .then(({ data }) => isCurrent && setStudent(data))
+      .catch(() => {}); // it stays closed
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const download = async () => {
+    if (state === "busy") return;
+    setState("busy");
+    try {
+      await downloadTranscript(student.id);
+      setState("");
+    } catch (error) {
+      // It was stopped after this page opened
+      if (error.response?.status === 403) setStudent({ ...student, transcript: null });
+      setState("failed");
+    }
+  };
+
+  let value = t("settings.askOffice");
+  if (!student) value = "";
+  else if (student.transcript)
+    value = { "": "PDF", busy: t("settings.preparing"), failed: t("common.tryAgain") }[state];
+
   return (
-    <section>
-      <h2>{title}</h2>
-      <div className="set-card">{children}</div>
-    </section>
+    <Row
+      label={t(student?.transcript ? "settings.downloadTranscript" : "settings.transcript")}
+      Icon={ArrowDownToLine}
+      tone="is-green"
+      value={value && <span role="status">{value}</span>}
+      isPlain
+      onOpen={student?.transcript ? download : undefined}
+    />
   );
 }
 
 function Settings() {
-  const { theme, onThemeChange, onChangePassword, onLogout } = useOutletContext();
+  const { t } = useTranslation();
+  const { user, theme, onThemeChange, onChangePassword, onLogout } = useOutletContext();
   // Which sheet is open: "sessions", "cookies" or null
   const [sheet, setSheet] = useState(null);
   const [devices, setDevices] = useState(null);
   const [problem, setProblem] = useState(false);
   // Goes up to ask the server for the devices again
   const [asked, setAsked] = useState(0);
-  const [keepsPreferences, setKeepsPreferences] = useState(true);
+  const [keepsPreferences, setKeepsPreferences] = useState(savedChoice);
   const closeSheet = () => setSheet(null);
 
   useEffect(() => {
@@ -107,57 +128,57 @@ function Settings() {
 
   return (
     <div className="ui-page set-page ui-enter">
-      <h1 className="ui-title">Settings and privacy</h1>
+      <h1 className="ui-title">{t("account.settings")}</h1>
 
       <div className="set-groups">
-        <Group title="Appearance">
+        <Group title={t("settings.appearance")}>
           <ThemePicker theme={theme} onChange={onThemeChange} />
         </Group>
 
-        <Group title="Account">
+        <Group title={t("settings.account")}>
           <Row
-            label="Active sessions"
+            label={t("settings.sessions")}
             Icon={MonitorSmartphone}
             tone="is-blue"
-            value={devices && plural(devices.length, "device")}
+            value={devices && t("settings.device", { count: devices.length })}
             onOpen={() => {
               setSheet("sessions");
               loadDevices(); // another device may have signed in since
             }}
           />
           <Row
-            label="Change password"
+            label={t("account.changePassword")}
             Icon={Lock}
             tone="is-grey"
             onOpen={onChangePassword}
           />
         </Group>
 
-        <Group title="Privacy and data">
+        <Group title={t("settings.privacyAndData")}>
+          {user?.role === "STUDENT" && <TranscriptRow />}
           <Row
-            label="Download academic transcript"
-            Icon={ArrowDownToLine}
-            tone="is-green"
-            value="PDF"
-            isPlain
-          />
-          <Row
-            label="Cookie and storage preferences"
+            label={t("settings.cookiePreferences")}
             Icon={Settings2}
             tone="is-orange"
             onOpen={() => setSheet("cookies")}
           />
         </Group>
 
-        <Group title="Support and about">
-          <Row label="Help center" Icon={Question} tone="is-blue" />
-          <Row label="Privacy policy" Icon={Shield} tone="is-indigo" />
-          <Row label="Terms of service" Icon={FileText} tone="is-grey" />
-          <Row label="App version" Icon={Letter} tone="is-grey" value={version.replace("-", " ")} isPlain />
+        <Group title={t("settings.support")}>
+          <Row label={t("settings.helpCenter")} Icon={Question} tone="is-blue" to="/help" />
+          <Row label={t("account.privacy")} Icon={Shield} tone="is-indigo" to="/privacy" />
+          <Row label={t("account.terms")} Icon={FileText} tone="is-grey" to="/terms" />
+          <Row
+            label={t("settings.version")}
+            Icon={Letter}
+            tone="is-grey"
+            value={version.replace("-", " ")}
+            isPlain
+          />
         </Group>
 
         <button type="button" className="set-card set-danger" onClick={onLogout}>
-          Sign out
+          {t("settings.signOut")}
         </button>
       </div>
 
@@ -173,7 +194,11 @@ function Settings() {
       {sheet === "cookies" && (
         <CookiesSheet
           keepsPreferences={keepsPreferences}
-          onChange={setKeepsPreferences}
+          onChange={(keeps) => {
+            saveChoice(keeps);
+            savePreference("theme", theme);
+            setKeepsPreferences(keeps);
+          }}
           onClose={closeSheet}
         />
       )}

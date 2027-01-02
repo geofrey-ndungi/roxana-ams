@@ -1,0 +1,720 @@
+{
+  "nav": {
+    "label": "Menyu kuu",
+    "dashboard": "Dashibodi",
+    "schoolManagement": "Usimamizi wa shule",
+    "dailyOperations": "Shughuli za kila siku",
+    "mySchool": "Shule yangu",
+    "myProfile": "Wasifu wangu",
+    "students": "Wanafunzi",
+    "newStudent": "Mwanafunzi mpya",
+    "teachers": "Walimu",
+    "classes": "Madarasa",
+    "subjects": "Masomo",
+    "academicYears": "Miaka ya masomo",
+    "attendance": "Mahudhurio",
+    "timetable": "Ratiba",
+    "examinations": "Mitihani",
+    "results": "Matokeo",
+    "reportCards": "Kadi za ripoti",
+    "analytics": "Uchambuzi",
+    "announcements": "Matangazo",
+    "library": "Maktaba",
+    "help": "Msaada",
+    "home": "Mwanzo",
+    "soon": "Hivi karibuni",
+    "comingSoon": "{{name}} (hivi karibuni)",
+    "newCount": "Mapya {{count}}",
+    "openMenu": "Fungua menyu",
+    "openMenuWithNews_one": "Fungua menyu, tangazo jipya {{count}}",
+    "openMenuWithNews_other": "Fungua menyu, matangazo mapya {{count}}",
+    "closeMenu": "Funga menyu",
+    "expand": "Panua menyu",
+    "collapse": "Kunja menyu"
+  },
+  "account": {
+    "label": "Akaunti yako",
+    "profile": "Wasifu",
+    "changePassword": "Badilisha nenosiri",
+    "settings": "Mipangilio na faragha",
+    "permissions": "Ruhusa",
+    "terms": "Masharti ya huduma",
+    "privacy": "Sera ya faragha",
+    "logOut": "Toka",
+    "administrator": "Msimamizi",
+    "teacher": "Mwalimu",
+    "classTeacher": "Mwalimu wa darasa",
+    "noClass": "Bado huna darasa",
+    "passwordChanged": "Nenosiri limebadilishwa. Vifaa vingine vimeondolewa"
+  },
+  "bar": {
+    "academicYear": "Mwaka wa masomo {{year}}",
+    "language": "Lugha: {{name}}",
+    "languageNotSaved": "Lugha haikuhifadhiwa kwenye akaunti yako",
+    "signedInAs": "Umeingia kama {{name}}"
+  },
+  "search": {
+    "search": "Tafuta",
+    "forAdmin": "Tafuta wanafunzi, walimu, madarasa na kurasa",
+    "forTeacher": "Tafuta wanafunzi wako na kurasa",
+    "clear": "Futa utafutaji",
+    "found": "Yaliyopatikana",
+    "count_one": "Limepatikana {{count}}",
+    "count_other": "Yamepatikana {{count}}",
+    "none": "Hakuna kilichopatikana",
+    "failed": "Utafutaji umeshindikana",
+    "pages": "Kurasa",
+    "noClass": "Hana darasa",
+    "noResultsYet": "Bado hana matokeo",
+    "examResults": "Matokeo ya mitihani",
+    "examAnalytics": "Uchambuzi wa mitihani"
+  },
+  "signIn": {
+    "title": "Ingia",
+    "subtitle": "Mfumo wa Usimamizi wa Masomo",
+    "username": "Jina la mtumiaji",
+    "password": "Nenosiri",
+    "show": "Onyesha",
+    "hide": "Ficha",
+    "showPassword": "Onyesha nenosiri",
+    "hidePassword": "Ficha nenosiri",
+    "button": "Ingia",
+    "busy": "Inaingia…",
+    "forgot": "Umesahau nenosiri?",
+    "wrong": "Jina la mtumiaji au nenosiri si sahihi.",
+    "offline": "Imeshindwa kuingia. Angalia mtandao wako kisha ujaribu tena.",
+    "timedOut": "Muda wako umeisha. Tafadhali ingia tena.",
+    "passwordChanged": "Nenosiri lako lilibadilishwa. Tafadhali ingia tena.",
+    "sessionEnded": "Kifaa hiki kiliondolewa. Tafadhali ingia tena."
+  },
+  "idle": {
+    "title": "Bado upo?",
+    "text_one": "Utaondolewa baada ya sekunde {{count}}.",
+    "text_other": "Utaondolewa baada ya sekunde {{count}}.",
+    "signOut": "Toka",
+    "stay": "Endelea"
+  },
+  "footer": "© {{year}} Roxana School. Haki zote zimehifadhiwa.",
+  "notFound": {
+    "title": "Ukurasa haupatikani",
+    "goBack": "Rudi"
+  },
+  "common": {
+    "loadingPage": "Inafungua ukurasa",
+    "search": "Tafuta",
+    "nothingFound": "Hakuna kilichopatikana",
+    "selectOption": "Chagua moja",
+    "options": "Chaguo za {{name}}",
+    "close": "Funga",
+    "cancel": "Ghairi",
+    "back": "Rudi",
+    "print": "Chapisha",
+    "download": "Pakua",
+    "edit": "Hariri",
+    "delete": "Futa",
+    "deleting": "Inafuta",
+    "tryAgain": "Jaribu tena",
+    "checkConnection": "Angalia mtandao wako kisha ujaribu tena",
+    "seeAll": "Ona yote",
+    "open": "Fungua",
+    "optional": "Si lazima",
+    "day_one": "Siku {{count}}",
+    "day_other": "Siku {{count}}",
+    "class": "Darasa",
+    "student": "Mwanafunzi",
+    "teacher": "Mwalimu"
+  },
+  "dates": {
+    "weekdays": {
+      "1": "Jtt",
+      "2": "Jnn",
+      "3": "Jtn",
+      "4": "Alh",
+      "5": "Ijm",
+      "6": "Jmo",
+      "0": "Jpl"
+    },
+    "now": "sasa hivi",
+    "todayAt": "leo, {{time}}",
+    "yesterday": "jana",
+    "activeNow": "inatumika sasa",
+    "yesterdayAt": "jana, {{time}}"
+  },
+  "home": {
+    "loading": "Inafungua dashibodi",
+    "failed": "Dashibodi haikufunguka",
+    "side": "Matangazo na mahudhurio",
+    "lessons": "Vipindi",
+    "lessonsToday": "Vipindi vya leo",
+    "lessonsOfDay": "Vipindi vya {{day}}",
+    "lessonsOn": "Vipindi vya {{date}}",
+    "time": "{{start}} – {{end}}",
+    "now": "Sasa",
+    "next": "Kinachofuata",
+    "noTimetable": "Ratiba yako bado haijawa tayari",
+    "latestResults": "Matokeo ya karibuni",
+    "best": "Bora zaidi",
+    "needsWork": "Ongeza bidii",
+    "lowest": "Ya chini zaidi",
+    "meansThisYear": "Wastani wa alama mwaka huu",
+    "noResults": "Bado hakuna matokeo",
+    "thisTerm": "muhula huu",
+    "inTerm": "katika {{term}}",
+    "daysAbsent": "Siku za kukosa",
+    "daysLate": "Siku za kuchelewa",
+    "daysExcused": "Siku za ruhusa",
+    "noAttendance": "Hakuna mahudhurio muhula huu"
+  },
+  "attendance": {
+    "title": "Mahudhurio yangu",
+    "loading": "Inafungua mahudhurio yako",
+    "failed": "Mahudhurio yako hayakufunguka.",
+    "none": "Bado hakuna mahudhurio",
+    "inSchool": "shuleni",
+    "PRESENT": "Kuwepo",
+    "LATE": "Kuchelewa",
+    "EXCUSED": "Ruhusa",
+    "ABSENT": "Kukosa",
+    "NONE": "Haijajazwa",
+    "term": "Muhula",
+    "rate": "Mahudhurio",
+    "daysPresent": "Siku za kuwepo",
+    "daysAbsent": "Siku za kukosa",
+    "daysLate": "Siku za kuchelewa",
+    "daysExcused": "Siku za ruhusa",
+    "everyDay": "Kila siku",
+    "absentAndLate": "Kukosa na kuchelewa",
+    "noDays": "Hakuna",
+    "thisYear": "Mwaka huu",
+    "inYear": "Mihula ya {{year}}"
+  },
+  "exams": {
+    "accountFailed": "Akaunti yako haikufunguka",
+    "refresh": "Fungua ukurasa upya ujaribu tena.",
+    "loadFailed": "Mitihani haikufunguka.",
+    "resultsFailed": "Matokeo ya mtihani hayakufunguka.",
+    "loading": "Inafungua matokeo",
+    "exam": "Mtihani",
+    "searchExams": "Tafuta mitihani",
+    "noMarks": "Bado hakuna alama",
+    "noResults": "Bado hakuna matokeo",
+    "mean": "Wastani wa alama",
+    "level": "Kiwango",
+    "totalPoints": "Jumla ya pointi",
+    "meanPoints": "Wastani wa pointi",
+    "learningAreas": "Masomo",
+    "learningArea": "Somo",
+    "examMark": "Alama",
+    "mark": "Alama",
+    "marks": "Alama",
+    "points": "Pointi",
+    "absent": "Hakuwepo",
+    "levelsMeaning": "Maana ya viwango",
+    "range": "{{from}} hadi {{to}}",
+    "levels": {
+      "EE": "Kuzidi",
+      "ME": "Kufikia",
+      "AE": "Kukaribia",
+      "BE": "Chini"
+    },
+    "myMarks": "Alama zangu katika kila somo",
+    "myMeanThisYear": "Wastani wangu mwaka huu",
+    "myMean": "Wastani wangu",
+    "thisExam": "Mtihani huu",
+    "lastExam": "Mtihani uliopita",
+    "classAverage": "Wastani wa darasa",
+    "showClassAverage": "Onyesha wastani wa darasa",
+    "comment": "Maoni ya mwalimu wako wa darasa",
+    "noComment": "Bado hakuna maoni"
+  },
+  "reportCards": {
+    "title": "Kadi za ripoti",
+    "card": "Kadi ya ripoti",
+    "loading": "Inafungua kadi ya ripoti",
+    "none": "Bado hakuna kadi za ripoti",
+    "noStudents": "Hakuna wanafunzi",
+    "preview": "Tazama kadi ya ripoti",
+    "download": "Pakua kadi ya ripoti",
+    "loadFailed": "Kadi hii ya ripoti haikufunguka.",
+    "createFailed": "Kadi ya ripoti haikutengenezwa. Tafadhali jaribu tena.",
+    "downloadFailed": "Kadi ya ripoti haikupakuliwa. Tafadhali jaribu tena.",
+    "listFailed": "Kadi zako za ripoti hazikufunguka"
+  },
+  "timetable": {
+    "title": "Ratiba",
+    "loading": "Inafungua ratiba",
+    "failed": "Ratiba yako haikufunguka.",
+    "noTerm": "Bado hakuna muhula uliowekwa",
+    "noClass": "Bado huna darasa",
+    "noPeriods": "Siku ya shule bado haijapangwa",
+    "noLessons": "Bado hakuna vipindi vya {{term}}",
+    "lessonsAWeek_one": "Kipindi {{count}} kwa wiki",
+    "lessonsAWeek_other": "Vipindi {{count}} kwa wiki",
+    "inClasses_one": "katika darasa {{count}}",
+    "inClasses_other": "katika madarasa {{count}}",
+    "emptySlot": "{{day}} {{period}}: wazi. Ongeza kipindi",
+    "editSlot": "{{day}} {{period}}: {{subject}}. Hariri"
+  },
+  "printing": {
+    "title": "Chapisha ratiba",
+    "pdf": "PDF ya ratiba",
+    "pdfPreview": "Mwonekano wa ratiba",
+    "create": "Tengeneza PDF",
+    "creating": "Inatengeneza…",
+    "newTab": "Fungua ukurasa mpya",
+    "preview": "Mwonekano: {{what}}",
+    "blackAndWhite": "nyeusi na nyeupe",
+    "noLessons": "Bado hakuna vipindi",
+    "nothing": "Bado hakuna vipindi vya kuchapisha.",
+    "failed": "PDF haikutengenezwa. Tafadhali jaribu tena.",
+    "pageOf": "Ukurasa wa 1 kati ya {{count}}",
+    "what": "Cha kuchapisha",
+    "oneClass": "Darasa moja",
+    "allClasses": "Madarasa yote",
+    "oneTeacher": "Mwalimu mmoja",
+    "allTeachers": "Walimu wote",
+    "noClasses": "Bado hakuna madarasa",
+    "noTeachers": "Bado hakuna walimu",
+    "page": "Ukurasa",
+    "paper": "Karatasi",
+    "direction": "Mwelekeo",
+    "landscape": "Mlalo",
+    "portrait": "Wima",
+    "colours": "Rangi",
+    "colour": "Rangi",
+    "black": "Nyeusi",
+    "show": "Onyesha",
+    "logo": "Nembo ya shule",
+    "teacherNames": "Majina ya walimu",
+    "rooms": "Vyumba",
+    "joinDoubles": "Unganisha vipindi viwili",
+    "datePrinted": "Tarehe ya kuchapishwa",
+    "words": "Maneno kwenye ukurasa",
+    "pageTitle": "Kichwa",
+    "schoolName": "Jina la shule",
+    "footerNote": "Tanbihi"
+  },
+  "announcements": {
+    "title": "Matangazo",
+    "all": "Matangazo yote",
+    "allShort": "Yote",
+    "loading": "Inafungua matangazo",
+    "failed": "Matangazo hayakufunguka",
+    "none": "Bado hakuna matangazo",
+    "new": "Tangazo jipya",
+    "search": "Tafuta matangazo",
+    "noResults": "Hakuna kilichopatikana",
+    "showOlder": "Onyesha ya zamani",
+    "pinned": "Limebandikwa",
+    "pin": "Bandika juu",
+    "unpin": "Bandua",
+    "didPin": "Limebandikwa juu",
+    "didUnpin": "Limebanduliwa",
+    "didDelete": "Limefutwa",
+    "gone": "Tangazo hilo halipo tena",
+    "fileFailed": "Faili haikufunguka. Jaribu tena",
+    "isNew": "Jipya",
+    "you": "Wewe",
+    "office": "Ofisi ya shule",
+    "to": "Kwa {{who}}",
+    "fromTo": "{{from}} kwa {{who}}",
+    "by": "na {{name}}",
+    "edited": "limehaririwa",
+    "readBy": "Wamesoma {{read}} kati ya {{of}}",
+    "until": "Hadi {{date}}",
+    "ended": "Liliisha {{date}}",
+    "endedLater": "liliisha {{date}}",
+    "deletedClass": "Darasa lililofutwa",
+    "audience": {
+      "EVERYONE": "Wote",
+      "TEACHERS": "Walimu",
+      "STUDENTS": "Wanafunzi"
+    },
+    "deleteTitle": "Ufute tangazo hili?",
+    "deleteForAll": "Hakuna atakayeliona tena.",
+    "deleteForClass": "Darasa lako halitaliona tena."
+  },
+  "profile": {
+    "loading": "Inafungua wasifu",
+    "failed": "Wasifu wako haukufunguka",
+    "details": "Maelezo",
+    "admissionNumber": "Namba ya usajili",
+    "email": "Barua pepe",
+    "phone": "Simu",
+    "gender": "Jinsia",
+    "genders": {
+      "male": "Kiume",
+      "female": "Kike"
+    },
+    "dateOfBirth": "Tarehe ya kuzaliwa",
+    "residence": "Makazi",
+    "notGiven": "Haijajazwa",
+    "notInClass": "Bado huna darasa",
+    "classTeacher": "Mwalimu wa darasa, {{classes}}",
+    "teaches": "Anafundisha",
+    "noClasses": "Bado hakuna madarasa.",
+    "noAttendance": "Bado hakuna mahudhurio.",
+    "guardians": "Wazazi na walezi",
+    "noGuardians": "Bado hakuna mzazi au mlezi.",
+    "relationships": {
+      "mother": "Mama",
+      "father": "Baba",
+      "parent": "Mzazi",
+      "guardian": "Mlezi"
+    },
+    "call": "Mpigie {{name}}",
+    "emailTo": "Mwandikie {{name}}",
+    "edit": "Hariri wasifu",
+    "add": "Ongeza",
+    "addThat": "Ongeza: {{name}}",
+    "recentWork": "Kazi za hivi karibuni",
+    "noWork": "Bado hakuna",
+    "sentTo": "Tangazo kwa {{name}}",
+    "classCount_one": "Darasa {{count}}",
+    "classCount_other": "Madarasa {{count}}",
+    "manage": "Dhibiti",
+    "thisOne": "kifaa hiki",
+    "password": "Nenosiri",
+    "change": "Badilisha",
+    "partFailed": "Hii haikufunguka."
+  },
+  "settings": {
+    "appearance": "Mwonekano",
+    "light": "Mwanga",
+    "dark": "Giza",
+    "account": "Akaunti",
+    "sessions": "Vifaa vilivyoingia",
+    "device_one": "Kifaa {{count}}",
+    "device_other": "Vifaa {{count}}",
+    "privacyAndData": "Faragha na data",
+    "cookiePreferences": "Mapendeleo ya vidakuzi na hifadhi",
+    "support": "Msaada na kuhusu",
+    "helpCenter": "Kituo cha msaada",
+    "version": "Toleo la programu",
+    "signOut": "Toka",
+    "done": "Tayari",
+    "transcript": "Nakala ya matokeo",
+    "downloadTranscript": "Pakua nakala ya matokeo",
+    "askOffice": "Uliza ofisi ya shule",
+    "preparing": "Inatayarisha",
+    "devicesFailed": "Vifaa vyako havikufunguka",
+    "devicesLoading": "Inafungua vifaa vyako",
+    "thisDevice": "Kifaa hiki",
+    "signOutDevice": "Ondoa",
+    "signOutThat": "Ondoa {{device}}, {{detail}}",
+    "signingOut": "Inaondoa",
+    "signOutOthers": "Ondoa vifaa vingine vyote",
+    "signOutFailed": "Hakikuondolewa. Angalia mtandao wako kisha ujaribu tena",
+    "cookies": "Vidakuzi na hifadhi",
+    "needed": "Muhimu",
+    "neededText": "Hukuweka ukiwa umeingia",
+    "alwaysOn": "Daima",
+    "preferences": "Mapendeleo",
+    "preferencesText": "Hukumbuka mwonekano na menyu yako"
+  },
+  "password": {
+    "current": "La sasa",
+    "new": "Jipya",
+    "again": "Jipya tena",
+    "required": "Lazima",
+    "atLeast": "Angalau herufi 8",
+    "tooShort": "Tumia angalau herufi 8",
+    "different": "Nenosiri jipya halilingani",
+    "failed": "Halikubadilishwa. Angalia mtandao wako kisha ujaribu tena",
+    "change": "Badilisha",
+    "changing": "Inabadilisha"
+  },
+  "help": {
+    "search": "Tafuta maswali",
+    "none": "Hakuna swali lililopatikana. Uliza ofisi ya shule.",
+    "openPage": "Fungua {{page}}",
+    "office": "Ofisi ya shule",
+    "call": "Piga simu",
+    "about": "Kuhusu",
+    "pages": {
+      "newTeacher": "Mwalimu mpya",
+      "enroll": "Andikisha wanafunzi"
+    },
+    "groups": {
+      "signingIn": "Kuingia",
+      "account": "Akaunti yako",
+      "results": "Matokeo na kadi za ripoti",
+      "schoolDays": "Siku za shule",
+      "attendance": "Mahudhurio",
+      "marks": "Alama za mtihani",
+      "reportCards": "Kadi za ripoti",
+      "timetable": "Ratiba",
+      "people": "Wanafunzi na walimu",
+      "examinations": "Mitihani",
+      "schoolYear": "Mwaka wa shule"
+    },
+    "questions": {
+      "results": {
+        "question": "Matokeo yangu yako wapi?",
+        "answer": [
+          "Fungua Mitihani, kisha Matokeo, na uchague mtihani juu. Mtihani huonekana tu baada ya shule kutoa matokeo yake."
+        ]
+      },
+      "report-card": {
+        "question": "Nitapakuaje kadi yangu ya ripoti?",
+        "answer": [
+          "Fungua Mitihani, kisha Kadi za ripoti, chagua mtihani na ubonyeze Pakua. Ni PDF unayoweza kuchapisha au kutuma."
+        ]
+      },
+      "transcript": {
+        "question": "Nitapataje nakala yangu ya matokeo?",
+        "answer": [
+          "Nakala ya matokeo ina matokeo ya miaka yako yote. Shule huwapa wanafunzi wanaohamia shule nyingine ambao wamekamilisha kila kitu.",
+          "Ofisi ikisharuhusu, unaweza kuipakua kwenye Mipangilio na faragha."
+        ]
+      },
+      "wrong-mark": {
+        "question": "Mojawapo ya alama zangu si sahihi",
+        "answer": [
+          "Zungumza na mwalimu wa somo hilo, au mwalimu wako wa darasa."
+        ]
+      },
+      "wrong-attendance": {
+        "question": "Mahudhurio yangu si sahihi",
+        "answer": [
+          "Mwambie mwalimu wako wa darasa ni siku gani. Anaweza kuyasahihisha."
+        ]
+      },
+      "wrong-details": {
+        "question": "Jina langu, namba ya simu au mzazi si sahihi",
+        "answer": [
+          "Omba ofisi ya shule ibadilishe. Unaweza kuona walicho nacho kwenye Wasifu wangu."
+        ]
+      },
+      "change-password": {
+        "question": "Nitabadilishaje nenosiri langu?",
+        "answer": [
+          "Fungua Mipangilio na faragha, kisha uchague Badilisha nenosiri. Unahitaji nenosiri lako la sasa. Vifaa vingine vyote vitaondolewa."
+        ]
+      },
+      "other-devices": {
+        "question": "Akaunti yangu bado iko wazi kwenye kifaa kingine",
+        "answer": [
+          "Fungua Mipangilio na faragha, kisha uchague Vifaa vilivyoingia. Ondoa vifaa usivyovitumia au usivyovijua. Kama kuna usichokijua, badilisha nenosiri lako pia."
+        ]
+      },
+      "dark-mode": {
+        "question": "Nitawashaje mwonekano wa giza?",
+        "answer": [
+          "Chagua Giza chini ya Mwonekano kwenye Mipangilio na faragha."
+        ]
+      },
+      "forgot-password": {
+        "question": "Nimesahau nenosiri langu",
+        "answer": [
+          "Omba jipya katika ofisi ya shule. Wanaweza kulitengeneza ukisubiri.",
+          "Ukishaingia nalo, chagua lako mwenyewe kwenye Mipangilio na faragha, Badilisha nenosiri."
+        ]
+      },
+      "username": {
+        "question": "Jina langu la mtumiaji ni lipi?",
+        "answer": [
+          "Kwa kawaida ni jina lako la kwanza na la mwisho likiwa na nukta katikati, kama amani.kamau. Ofisi ya shule inaweza kukutafutia."
+        ]
+      },
+      "too-many-tries": {
+        "question": "Inasema nimejaribu mara nyingi mno",
+        "answer": [
+          "Subiri dakika 15 kisha ujaribu tena. Kama hukumbuki nenosiri lako, omba jipya katika ofisi ya shule. Linafanya kazi mara moja."
+        ]
+      },
+      "signed-out": {
+        "question": "Kwa nini niliondolewa?",
+        "answer": [
+          "Unaondolewa baada ya dakika 15 bila kufanya chochote, ili mtu mwingine asitumie akaunti yako kwenye kompyuta uliyoiacha wazi. Pia hutokea nenosiri lako likibadilishwa."
+        ]
+      },
+      "mark-attendance": {
+        "question": "Nitajazaje mahudhurio?",
+        "answer": [
+          "Fungua Mahudhurio. Kila mtu anaanza kama Kuwepo, kwa hiyo badilisha tu wanafunzi waliochelewa, wenye ruhusa au waliokosa, kisha ubonyeze Hifadhi.",
+          "Kwa mwanafunzi mwenye ruhusa unaweza kuandika sababu."
+        ]
+      },
+      "correct-attendance": {
+        "question": "Nitasahihishaje siku iliyopita?",
+        "answer": [
+          "Rudi nyuma kwa mishale, au bonyeza tarehe kuchagua siku. Fanya mabadiliko kisha ubonyeze Sasisha. Siku ambazo hazijafika haziwezi kujazwa, na hakuna shule Jumamosi na Jumapili."
+        ]
+      },
+      "enter-marks": {
+        "question": "Nitaingizaje alama?",
+        "answer": [
+          "Fungua Mitihani, kisha Matokeo, na uchague darasa na somo lako. Alama huhifadhiwa unapoandika.",
+          "Ukimaliza, bonyeza Wasilisha alama, ili ofisi ijue ziko tayari."
+        ]
+      },
+      "absent-from-exam": {
+        "question": "Mwanafunzi alikosa mtihani",
+        "answer": [
+          "Bonyeza Hakuwepo kando ya jina lake. Hapati alama, haihesabiwi kwenye wastani wake, na kadi yake ya ripoti inasema Absent."
+        ]
+      },
+      "change-submitted-marks": {
+        "question": "Niliwasilisha alama isiyo sahihi",
+        "answer": [
+          "Bonyeza Badilisha alama, sahihisha kisha uwasilishe tena. Matokeo yakishatolewa huwezi kuzibadilisha tena, kwa hiyo iambie ofisi ya shule."
+        ]
+      },
+      "comments": {
+        "question": "Nitaandikaje maoni?",
+        "answer": [
+          "Fungua Mitihani, kisha Kadi za ripoti, na uchague mwanafunzi. Maoni huhifadhiwa unapoandika. Chagua Bila maoni juu ya orodha kuona waliobaki."
+        ]
+      },
+      "print-cards": {
+        "question": "Nitachapishaje kadi za ripoti?",
+        "answer": [
+          "Bonyeza Chapisha zote kwa darasa lote. Kwa mwanafunzi mmoja, mchague, bonyeza Tazama kisha Chapisha."
+        ]
+      },
+      "wrong-lesson": {
+        "question": "Kipindi kwenye ratiba yangu si sahihi",
+        "answer": [
+          "Iambie ofisi ya shule. Ni wao tu wanaoweza kubadilisha ratiba."
+        ]
+      },
+      "add-student": {
+        "question": "Nitaongezaje mwanafunzi mpya?",
+        "answer": [
+          "Fungua Mwanafunzi mpya na ujaze fomu. Mwishoni unapata jina la mtumiaji na nenosiri la mwanafunzi. Andika nenosiri mahali, kwa sababu linaonyeshwa mara moja tu."
+        ]
+      },
+      "add-teacher": {
+        "question": "Nitaongezaje mwalimu mpya?",
+        "answer": [
+          "Fungua Walimu na ubonyeze Mwalimu mpya. Unaweza kuchagua darasa na masomo yake papo hapo. Andika nenosiri mahali, kwa sababu linaonyeshwa mara moja tu."
+        ]
+      },
+      "reset-password": {
+        "question": "Mtu amesahau nenosiri lake",
+        "answer": [
+          "Fungua wasifu wake na ubonyeze Weka nenosiri jipya. Mpe hilo jipya. Anaondolewa kwenye vifaa vyote, na nenosiri la zamani linaacha kufanya kazi."
+        ]
+      },
+      "enroll": {
+        "question": "Nitahamishaje wanafunzi kwenda darasa linalofuata?",
+        "answer": [
+          "Fungua Wanafunzi na ubonyeze Andikisha wanafunzi. Chagua darasa la mwaka uliopita na umburute kila mwanafunzi hadi linalofuata, au hamisha darasa lote kwa kitufe kimoja. Hakuna kinachobadilika hadi ubonyeze Hifadhi."
+        ]
+      },
+      "give-transcript": {
+        "question": "Mwanafunzi anahamia shule nyingine",
+        "answer": [
+          "Fungua wasifu wake. Chini ya Nakala ya matokeo unaweza kuipakua, kuichapisha na kuipiga muhuri. Kama amekamilisha kila kitu, unaweza pia kumruhusu aipakue mwenyewe."
+        ]
+      },
+      "new-exam": {
+        "question": "Nitaongezaje mtihani?",
+        "answer": [
+          "Fungua Mitihani, kisha Matokeo, na ubonyeze Mtihani mpya. Walimu wake wanaweza kisha kuingiza alama."
+        ]
+      },
+      "release": {
+        "question": "Wanafunzi wataonaje matokeo yao?",
+        "answer": [
+          "Fungua mtihani na ubonyeze Toa matokeo. Kabla ya hapo, wanafunzi hawaoni chochote. Hapo pia unachagua kama kila mwanafunzi ataona nafasi yake darasani."
+        ]
+      },
+      "new-year": {
+        "question": "Nitaongezaje mwaka wa shule unaofuata?",
+        "answer": [
+          "Fungua Miaka ya masomo na ubonyeze Mwaka mpya. Jaza tarehe za mwaka na mihula yake mitatu. Programu inahamia mwaka mpya yenyewe siku yake ya kwanza."
+        ]
+      },
+      "announcement": {
+        "question": "Nitamwambiaje kila mtu jambo fulani?",
+        "answer": [
+          "Fungua Matangazo na uandike jipya. Linaweza kwenda kwa wote, walimu, wanafunzi au madarasa fulani. Libandike, au lipe siku ya mwisho, kama watakaojiunga baadaye wanapaswa kuliona pia."
+        ]
+      }
+    }
+  },
+  "legal": {
+    "draft": "Rasimu, bado haijaidhinishwa na shule"
+  },
+  "privacy": {
+    "keeps": {
+      "title": "Shule inahifadhi nini",
+      "items": [
+        "<b>Wanafunzi:</b> jina, jina la mtumiaji, namba ya usajili, darasa, jinsia, tarehe ya kuzaliwa, eneo la nyumbani, namba ya simu na picha.",
+        "<b>Wazazi na walezi:</b> jina, uhusiano na mwanafunzi, namba ya simu na barua pepe.",
+        "<b>Walimu:</b> jina, jina la mtumiaji, jinsia, tarehe ya kuzaliwa, eneo la nyumbani, namba ya simu, barua pepe, picha, na madarasa na masomo wanayofundisha.",
+        "<b>Rekodi za shule:</b> mahudhurio pamoja na sababu ya siku ya ruhusa, alama za mitihani, na maoni kwenye kadi za ripoti.",
+        "<b>Matangazo:</b> yale ambayo kila mtu amesoma.",
+        "<b>Kuingia:</b> aina ya kifaa na kivinjari, na wakati kilipotumika mwisho. Baada ya nenosiri lisilo sahihi, anwani ya intaneti hukumbukwa kwa dakika 15."
+      ]
+    },
+    "uses": {
+      "title": "Inatumika kwa nini",
+      "text": "Kuendesha shule: madarasa na ratiba, mahudhurio, mitihani na kadi za ripoti, na kumfikia mzazi au mlezi. Haiuzwi wala haitumiki kwa matangazo ya biashara."
+    },
+    "sees": {
+      "title": "Nani anaweza kuiona",
+      "items": [
+        "<b>Mwanafunzi</b> anaona maelezo, mahudhurio, matokeo na kadi zake za ripoti. Shule ikitoa mtihani pamoja na nafasi, anaona pia nafasi yake, lakini si majina au alama za wengine.",
+        "<b>Mwalimu wa darasa</b> anaona majina, picha, mahudhurio na matokeo ya darasa lake.",
+        "<b>Mwalimu wa somo</b> anaona majina ya wanafunzi anaowafundisha, na alama za somo lake.",
+        "<b>Ofisi ya shule</b> inaona yote yaliyo hapo juu. Ni ofisi tu inayoona siku ya kuzaliwa, eneo la nyumbani na wazazi au walezi wa watu wengine.",
+        "<b>Hakuna mtu</b> anayeweza kusoma nenosiri, hata ofisi. Wanaweza tu kutengeneza jipya."
+      ]
+    },
+    "device": {
+      "title": "Kinachohifadhiwa kwenye kifaa chako",
+      "text": "Programu huhifadhi kwenye kivinjari chako kwamba umeingia, mwonekano wako na machaguo mengine machache. Unaweza kuzima machaguo hayo kwenye Mipangilio na faragha, Mapendeleo ya vidakuzi na hifadhi. Hakuna vidakuzi vinavyokufuata kwenye tovuti nyingine."
+    },
+    "howLong": {
+      "title": "Inahifadhiwa kwa muda gani",
+      "text": "Shule bado haijaamua rekodi zitahifadhiwa kwa muda gani baada ya mwanafunzi au mwalimu kuondoka."
+    },
+    "asks": {
+      "title": "Unachoweza kuomba",
+      "text": "Unaweza kuomba kuona kile shule inachohifadhi kukuhusu wewe au mtoto wako, kisahihishwe, au kifutwe. Huenda shule ikahitaji kuweka baadhi ya rekodi, na itakuambia ikiwa ni hivyo.",
+      "contact": "Piga simu <phone>{{phone}}</phone> au andika kwa <email>{{email}}</email>. Usiporidhika na jibu, unaweza kulalamika kwa Ofisi ya Kamishna wa Ulinzi wa Data ya Kenya."
+    }
+  },
+  "terms": {
+    "who": {
+      "title": "Nani anaweza kuitumia",
+      "text": "Wanafunzi, walimu na wafanyakazi wa Roxana School, kwa akaunti waliyopewa na shule."
+    },
+    "account": {
+      "title": "Akaunti yako",
+      "items": [
+        "Usimwambie mtu nenosiri lako, na ubadilishe lile la kwanza ulilopewa.",
+        "Toka kwenye kompyuta inayotumiwa na watu wengine pia.",
+        "Iambie ofisi ya shule ukidhani mtu mwingine ametumia akaunti yako."
+      ]
+    },
+    "notAllowed": {
+      "title": "Kisichoruhusiwa",
+      "items": [
+        "Kutumia akaunti ya mtu mwingine, au kumruhusu mtu atumie yako.",
+        "Kujaribu kuona au kubadilisha rekodi ambazo huna haki ya kuziona au kuzibadilisha.",
+        "Kusambaza maelezo, matokeo au picha za watu wengine.",
+        "Kubadilisha kadi ya ripoti au nakala ya matokeo baada ya kuipakua."
+      ]
+    },
+    "documents": {
+      "title": "Matokeo na hati",
+      "text": "Programu inaonyesha alama ambazo shule imetoa. Kama kuna isiyo sahihi, iambie shule na itaangaliwa. Kadi ya ripoti au nakala ya matokeo ni rasmi shule ikishaitia sahihi na muhuri."
+    },
+    "closed": {
+      "title": "Akaunti inapofungwa",
+      "text": "Shule inaweza kufunga akaunti mtu anapoondoka, au sheria hizi zinapovunjwa."
+    },
+    "down": {
+      "title": "Programu isipofanya kazi",
+      "text": "Programu inaweza kusimama kwa muda, kwa mfano inapoboreshwa. Ofisi ya shule bado inaweza kukusaidia wakati huo."
+    },
+    "changes": {
+      "title": "Mabadiliko",
+      "text": "Shule inaweza kubadilisha masharti haya, na itakuambia kwa tangazo kwenye programu."
+    }
+  }
+}

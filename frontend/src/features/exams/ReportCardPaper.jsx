@@ -52,7 +52,9 @@ function ReportCardPaper({ exam, student }) {
       <h3>Class teacher’s comment</h3>
       <p>{student.comment}</p>
       <footer>
-        <span>{exam.class_teacher}, class teacher</span>
+        <span>
+          {exam.class_teacher ? `${exam.class_teacher}, class teacher` : "Class teacher"}
+        </span>
         <span>Head teacher</span>
       </footer>
     </div>

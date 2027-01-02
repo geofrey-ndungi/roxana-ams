@@ -2,14 +2,14 @@
 .ns-bar {
   position: sticky;
   z-index: 2;
-  top: 0;
+  top: var(--bar);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px 32px;
-  margin: -16px -40px 0;
-  padding: 14px 40px 18px;
+  margin: -20px calc(-1 * var(--edge)) 0;
+  padding: 14px var(--edge) 18px;
   background: var(--page);
 }
 

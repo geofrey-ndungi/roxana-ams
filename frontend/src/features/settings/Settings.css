@@ -52,14 +52,15 @@
   color: inherit;
   font: inherit;
   text-align: left;
+  text-decoration: none;
 }
 
-button.set-row {
+:is(a, button).set-row {
   cursor: pointer;
   transition: background-color 140ms ease;
 }
 
-button.set-row:active {
+:is(a, button).set-row:active {
   background: var(--track);
 }
 
@@ -230,7 +231,7 @@ button.set-row:active {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  button.set-row:hover,
+  :is(a, button).set-row:hover,
   .set-danger:hover {
     background: var(--card-hover);
   }

@@ -15,7 +15,7 @@ import {
   RowBones,
   SaveState,
 } from "../ExamPanes";
-import { examName } from "../examAnalytics";
+import { examOptions } from "../examAnalytics";
 import useOpenItem from "../useOpenItem";
 import MarkSheet from "./MarkSheet";
 import Rankings from "./Rankings";
@@ -33,7 +33,8 @@ const nameOf = (paper) => `${paper.subject_name}, ${paper.exam.class_name}`;
 const toGroups = (examinations) =>
   groupExaminations(examinations.filter((exam) => exam.subjects.length)).map((group) => ({
     key: group.key,
-    name: examName(group.title, group.term),
+    title: group.title,
+    termLabel: group.term,
     papers: group.exams
       .flatMap((exam) => exam.subjects.map((subject) => ({ ...subject, exam })))
       .sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
@@ -235,7 +236,8 @@ function TeacherResults() {
                   isSmall
                   label="Examination"
                   value={group.key}
-                  options={groups.map(({ key, name }) => ({ value: key, label: name }))}
+                  search="Search exams"
+                  options={examOptions(groups.map((item) => ({ ...item, value: item.key })))}
                   onChange={(key) => {
                     setGroupKey(key);
                     clear();

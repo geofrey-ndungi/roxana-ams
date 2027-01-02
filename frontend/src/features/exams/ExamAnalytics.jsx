@@ -1,14 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartColumn } from "lucide-react";
 import { flushSync } from "react-dom";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import SearchField from "../../components/SearchField";
-import { examName, isMissing, mark, oneDecimal } from "./examAnalytics";
+import {
+  examName,
+  examOptionsOf,
+  isMissing,
+  levelGroup,
+  mark,
+  oneDecimal,
+  rankedIn,
+} from "./examAnalytics";
 import ExamLineChart from "./ExamLineChart";
-import ExamStudentReport from "./ExamStudentReport";
+import ExamStudentReport, { StudentSkeleton } from "./ExamStudentReport";
+import { LevelBar, LevelNames } from "./LevelBar";
 import useMovingRows from "./useMovingRows";
 import "./ExamAnalytics.css";
 
@@ -21,17 +30,14 @@ const PLACES = ["1st", "2nd", "3rd"];
 
 // Grades 7-9 split each level in two (EE1, EE2...), so levels are matched on
 // their first two letters.
-const LEVELS = [
-  { code: "BE", name: "Below" },
-  { code: "AE", name: "Approaching" },
-  { code: "ME", name: "Meeting" },
-  { code: "EE", name: "Exceeding" },
-];
-
-const countLevel = (subject, code) =>
-  subject.grade_distribution
-    .filter((item) => item.grade.startsWith(code))
-    .reduce((sum, item) => sum + item.students, 0);
+const countLevels = (subject) => {
+  const counts = {};
+  subject.grade_distribution.forEach(({ grade, students }) => {
+    const level = levelGroup(grade);
+    counts[level] = (counts[level] ?? 0) + students;
+  });
+  return counts;
+};
 
 const byAverage = (subjects) =>
   [...subjects].sort((a, b) => b.average_percentage - a.average_percentage);
@@ -64,10 +70,10 @@ function Deviation({ value }) {
   );
 }
 
-function TopStudents({ ranked, positions, onOpen }) {
+function TopStudents({ ranked, positions, where, onOpen }) {
   return (
     <section className="ex-top" aria-labelledby="ex-top-title">
-      <h2 id="ex-top-title">Top students</h2>
+      <h2 id="ex-top-title">Top students{where}</h2>
       <ol>
         {ranked.slice(0, 3).map((student) => (
           <li key={student.id}>
@@ -305,31 +311,6 @@ function StudentMarks({
   );
 }
 
-// How many students are at each level, as one bar
-function Levels({ subject }) {
-  return (
-    <div className="ex-levels">
-      {LEVELS.map(({ code, name }) => {
-        const count = countLevel(subject, code);
-        return (
-          count > 0 && (
-            <span
-              key={code}
-              className={`is-${code}`}
-              style={{ flexGrow: count }}
-              role="img"
-              aria-label={`${name} ${count}`}
-              title={name}
-            >
-              {count}
-            </span>
-          )
-        );
-      })}
-    </div>
-  );
-}
-
 function LearningAreas({ subjects, hasPrevious, hasLevels }) {
   return (
     <section aria-labelledby="ex-areas-title">
@@ -352,13 +333,7 @@ function LearningAreas({ subjects, hasPrevious, hasLevels }) {
               <th scope="col">Lowest</th>
               {hasLevels && (
                 <th scope="col">
-                  <div className="ex-level-names">
-                    {LEVELS.map(({ code, name }) => (
-                      <span key={code} className={`is-${code}`}>
-                        {name}
-                      </span>
-                    ))}
-                  </div>
+                  <LevelNames />
                 </th>
               )}
             </tr>
@@ -384,7 +359,7 @@ function LearningAreas({ subjects, hasPrevious, hasLevels }) {
                 <td>{mark(subject.lowest_percentage)}</td>
                 {hasLevels && (
                   <td>
-                    <Levels subject={subject} />
+                    <LevelBar counts={countLevels(subject)} />
                   </td>
                 )}
               </tr>
@@ -424,9 +399,12 @@ function Skeleton() {
   );
 }
 
-function ExamAnalytics() {
+// backLink: the admin opens this page for one class, from the one of the whole school
+function ExamAnalytics({ backLink }) {
   const { user } = useOutletContext();
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const [examinations, setExaminations] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [analyticsExamId, setAnalyticsExamId] = useState("");
@@ -532,27 +510,44 @@ function ExamAnalytics() {
   const missing = exam?.released_at ? "Absent" : "–";
 
   if (openStudent && !error) {
+    // In the order of their positions, then the ones without marks
+    const inOrder = [
+      ...ranked,
+      ...analytics.students.filter((student) => isMissing(student.total)),
+    ];
+    const index = inOrder.indexOf(openStudent);
+    // The student and exam change in place, so one step back leaves the student.
+    const change = (changes) =>
+      setParams(
+        { exam: examinationId, student: studentId, ...changes },
+        { replace: true, state }
+      );
+    // The admin can also open a student from the page of the whole school
+    const isFromSchool = Boolean(backLink && state?.fromList);
     return (
-      <div className="ui-page xa-page">
-        <ExamStudentReport
-          key={openStudent.id}
-          student={openStudent}
-          analytics={analytics}
-          exam={exam}
-          shownExamId={analyticsExamId}
-          examinations={examinations}
-          position={{
-            rank: positions.get(openStudent.id),
-            outOf: ranked.length,
-          }}
-          missing={missing}
-          onExamChange={(id) =>
-            setParams({ exam: String(id), student: studentId })
-          }
-          onBack={() => setParams({ exam: examinationId })}
-        />
-      </div>
+      <ExamStudentReport
+        student={openStudent}
+        analytics={analytics}
+        exam={exam}
+        shownExamId={analyticsExamId}
+        examinations={examinations}
+        position={{
+          rank: positions.get(openStudent.id),
+          outOf: ranked.length,
+        }}
+        previous={inOrder[index - 1]}
+        next={inOrder[index + 1]}
+        missing={missing}
+        backLabel={backLink && !isFromSchool ? analytics.class_name : "Exam analytics"}
+        onExamChange={(id) => change({ exam: String(id) })}
+        onStudentChange={(id) => change({ student: String(id) })}
+        onBack={() => (isFromSchool ? navigate(-1) : setParams({ exam: examinationId }))}
+      />
     );
+  }
+
+  if (studentId && !error && (!analytics || isStale) && examinations?.length !== 0) {
+    return <StudentSkeleton />;
   }
 
   let content;
@@ -583,7 +578,7 @@ function ExamAnalytics() {
         </h2>
       </section>
     );
-  } else if (!analytics || (studentId && isStale)) {
+  } else if (!analytics) {
     content = <Skeleton />;
   } else if (analytics.subjects.length === 0) {
     const other = examinations
@@ -629,6 +624,7 @@ function ExamAnalytics() {
           <TopStudents
             ranked={ranked}
             positions={positions}
+            where={rankedIn(analytics)}
             onOpen={showStudent}
           />
         </div>
@@ -655,9 +651,12 @@ function ExamAnalytics() {
   }
 
   return (
-    <div className="ui-panes xa-page ex-page" ref={pageRef}>
+    <div key="class" className="ui-panes xa-page ex-page" ref={pageRef}>
       <header className="ex-title">
-        <h1>Exam analytics</h1>
+        <div>
+          {backLink}
+          <h1>{backLink ? exam?.class_name : "Exam analytics"}</h1>
+        </div>
         {examinations?.length > 0 && (
           <div>
             <span className="ui-soft xa-noprint" aria-hidden="true">
@@ -669,10 +668,8 @@ function ExamAnalytics() {
               className="ex-picker"
               label="Exam"
               value={examinationId}
-              options={examinations.map((item) => ({
-                value: String(item.id),
-                label: labelOf(item),
-              }))}
+              search="Search exams"
+              options={examOptionsOf(examinations)}
               onChange={pickExam}
             />
             <button

@@ -19,7 +19,7 @@ import {
   SaveState,
 } from "./ExamPanes";
 import ReportCardPaper from "./ReportCardPaper";
-import { examName, levelGroup, mark, oneDecimal } from "./examAnalytics";
+import { examName, examOptionsOf, levelGroup, mark, oneDecimal } from "./examAnalytics";
 import useMovingRows from "./useMovingRows";
 import useOpenItem from "./useOpenItem";
 import usePrintCards from "./usePrintCards";
@@ -296,7 +296,6 @@ function ClassReportCards() {
     );
   }
 
-  const hasOneClass = new Set(exams.map(({ class_name: name }) => name)).size < 2;
   const isEmpty = exams.length === 0;
 
   return (
@@ -321,12 +320,8 @@ function ClassReportCards() {
                 isSmall
                 label="Exam"
                 value={examId}
-                options={exams.map((one) => ({
-                  value: String(one.id),
-                  label:
-                    examName(one.title, one.term_label) +
-                    (hasOneClass ? "" : `, ${one.class_name}`),
-                }))}
+                search="Search exams"
+                options={examOptionsOf(exams)}
                 onChange={(value) => {
                   leaveStudent();
                   setExamId(value);

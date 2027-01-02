@@ -1,20 +1,22 @@
 import { useState, useEffect } from "react";
 import { Printer } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
+import EmptyPage from "../../components/EmptyPage";
 import TimetableCalendar from "./TimetableCalendar";
-import { plural } from "../../utils/format";
 import PrintTimetableDialog from "./PrintTimetableDialog";
 import { placeLabel } from "./timetable";
 import "./Timetable.css";
 
 function MyTimetable() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isTeacher = user?.role === "TEACHER";
   const isStudent = user?.role === "STUDENT";
 
   const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const [printing, setPrinting] = useState(false);
 
   useEffect(() => {
@@ -25,7 +27,7 @@ function MyTimetable() {
         const response = await api.get("/timetable/me/");
         setData(response.data);
       } catch (err) {
-        setError("Failed to load your timetable.");
+        setFailed(true);
         console.error(err);
       }
     };
@@ -36,11 +38,11 @@ function MyTimetable() {
   // Administrators use the editor, not this page
   if (!isTeacher && !isStudent) return <Navigate to="/" replace />;
 
-  if (error) {
+  if (failed) {
     return (
       <div className="ui-page">
         <div className="ui-message" role="alert">
-          <h2>{error}</h2>
+          <h2>{t("timetable.failed")}</h2>
         </div>
       </div>
     );
@@ -48,7 +50,7 @@ function MyTimetable() {
 
   if (!data) {
     return (
-      <div className="ui-page" role="status" aria-label="Loading timetable">
+      <div className="ui-page" role="status" aria-label={t("timetable.loading")}>
         <div className="ui-header">
           <span className="ui-bone is-title" />
         </div>
@@ -59,30 +61,18 @@ function MyTimetable() {
 
   const { term, school_class: className, periods, lessons } = data;
 
-  // The line under the title
-  const subtitle = [isStudent && (className || "No class yet"), term?.label]
-    .filter(Boolean)
-    .join(", ");
-
   // Why there might be nothing to show
-  let emptyTitle = "";
   let emptyText = "";
-
-  if (!term) {
-    emptyTitle = "No term has been set up yet";
-    emptyText = "The timetable will appear here once the school has set up its terms.";
-  } else if (isStudent && !className) {
-    emptyTitle = "You aren't in a class yet";
-    emptyText = "Your timetable will appear here once you have been enrolled in a class.";
-  } else if (periods.length === 0) {
-    emptyTitle = "The school day hasn't been set up yet";
-    emptyText = "The timetable will appear here once the periods have been added.";
-  } else if (lessons.length === 0) {
-    emptyTitle = `No lessons for ${term.label} yet`;
-    emptyText = isTeacher
-      ? "You haven't been given any lessons in this term."
-      : "Your class timetable hasn't been set up for this term yet.";
+  if (!term) emptyText = t("timetable.noTerm");
+  else if (isStudent && !className) emptyText = t("timetable.noClass");
+  else if (!periods.length) emptyText = t("timetable.noPeriods");
+  else if (!lessons.length) emptyText = t("timetable.noLessons", { term: term.label });
+  if (emptyText) {
+    return <EmptyPage title={t("timetable.title")} icon="calendar" text={emptyText} />;
   }
+
+  // The line under the title
+  const subtitle = [isStudent && className, term.label].filter(Boolean).join(", ");
 
   // A teacher sees which class each lesson is in, a student sees the teacher
   const metaFor = (lesson) =>
@@ -94,44 +84,35 @@ function MyTimetable() {
     <div className="ui-page ui-enter">
       <header className="ui-header">
         <div>
-          <h1 className="ui-title">Timetable</h1>
-          {subtitle && <p className="ui-sub">{subtitle}</p>}
+          <h1 className="ui-title">{t("timetable.title")}</h1>
+          <p className="ui-sub">{subtitle}</p>
         </div>
-        {!emptyTitle && (
-          <div className="ui-actions">
-            <span className="ui-soft">
-              {plural(lessons.length, "lesson")} a week
-              {isTeacher && ` in ${plural(classCount, "class", "classes")}`}
-            </span>
-            <button
-              type="button"
-              className="ui-button is-white"
-              onClick={() => setPrinting(true)}
-            >
-              <Printer size={20} strokeWidth={1.8} aria-hidden="true" />
-              Print
-            </button>
-          </div>
-        )}
+        <div className="ui-actions">
+          <span className="ui-soft">
+            {t("timetable.lessonsAWeek", { count: lessons.length })}
+            {isTeacher && ` ${t("timetable.inClasses", { count: classCount })}`}
+          </span>
+          <button
+            type="button"
+            className="ui-button is-white"
+            onClick={() => setPrinting(true)}
+          >
+            <Printer size={20} strokeWidth={1.8} aria-hidden="true" />
+            {t("common.print")}
+          </button>
+        </div>
       </header>
 
-      {emptyTitle ? (
-        <div className="ui-message">
-          <h2>{emptyTitle}</h2>
-          <p>{emptyText}</p>
-        </div>
-      ) : (
-        <section className="ui-card tt-card">
-          <TimetableCalendar periods={periods} lessons={lessons} metaFor={metaFor} />
-        </section>
-      )}
+      <section className="ui-card tt-card">
+        <TimetableCalendar periods={periods} lessons={lessons} metaFor={metaFor} />
+      </section>
 
       {printing && (
         <PrintTimetableDialog
           mode={isTeacher ? "teacher" : "student"}
           periods={periods}
           lessons={lessons}
-          termLabel={term ? term.label : ""}
+          termLabel={term.label}
           ownerName={isTeacher ? user.full_name : className}
           onClose={() => setPrinting(false)}
         />

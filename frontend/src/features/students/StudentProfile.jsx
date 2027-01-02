@@ -11,6 +11,7 @@ import { formatDate, plural } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
 import { shortTitle } from "../exams/results/examHelpers";
 import EditStudentDialog from "./EditStudentDialog";
+import TranscriptCard from "./TranscriptCard";
 import "./StudentProfile.css";
 
 const EXAMS_SHOWN = 5;
@@ -266,6 +267,16 @@ function StudentProfile() {
         <div className="st-column is-wide">
           <Attendance counts={student.attendance} />
           <ExamResults exams={student.exams} />
+          <TranscriptCard
+            student={student}
+            onChange={(transcript) =>
+              setLoaded((current) =>
+                current.id === studentId && current.student
+                  ? { ...current, student: { ...current.student, transcript } }
+                  : current,
+              )
+            }
+          />
         </div>
       </div>
 

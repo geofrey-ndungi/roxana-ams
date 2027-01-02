@@ -27,6 +27,7 @@ from .models import (
     Attendance,
     Enrollment,
     Examination,
+    ExaminationAbsence,
     ExaminationMark,
     ExaminationSubject,
     Lesson,
@@ -143,6 +144,67 @@ class WorkspaceSearchTests(TestCase):
         self.assertEqual(response.data["teachers"], [])
         self.assertEqual(response.data["classes"], [])
 
+    def test_teacher_finds_students_of_a_class_from_the_subjects_page(self):
+        subject = Subject.objects.create(name="Music", code="MUS")
+        SubjectClass.objects.create(
+            subject=subject, school_class=self.school_class, teacher=self.other_teacher
+        )
+        self.client.force_authenticate(self.other_teacher)
+
+        students = self.client.get("/api/workspace-search/?q=Jordan").data["students"]
+
+        self.assertEqual([student["id"] for student in students], [self.student.id])
+        self.assertEqual(students[0]["class_name"], "Jordan Class")
+        self.assertFalse(students[0]["in_own_class"])
+
+    def test_teacher_gets_only_released_results_to_open(self):
+        term = Term.objects.create(
+            name="Term 1",
+            academic_year=self.year,
+            start_date=date(2026, 1, 5),
+            end_date=date(2026, 4, 5),
+        )
+        exam = Examination.objects.create(
+            title="Opener",
+            term=term,
+            school_class=self.school_class,
+            created_by=self.admin,
+        )
+        paper = ExaminationSubject.objects.create(
+            examination=exam,
+            subject=Subject.objects.create(name="Music", code="MUS"),
+            teacher=self.teacher,
+        )
+        enrollment = Enrollment.objects.get(student=self.student)
+        ExaminationMark.objects.create(
+            examination_subject=paper, enrollment=enrollment, score=70
+        )
+        self.client.force_authenticate(self.teacher)
+        url = "/api/workspace-search/?q=Jordan"
+
+        student = self.client.get(url).data["students"][0]
+        self.assertIsNone(student["examination"])
+        self.assertTrue(student["in_own_class"])
+
+        exam.released_at = timezone.now()
+        exam.save()
+        student = self.client.get(url).data["students"][0]
+        self.assertEqual(student["examination"], exam.id)
+        self.assertEqual(student["enrollment"], enrollment.id)
+
+    def test_names_that_start_with_the_letters_come_first(self):
+        User.objects.create_user(
+            username="abel-major", password="x", role="TEACHER", first_name="Abel", last_name="Major"
+        )
+        self.client.force_authenticate(self.admin)
+
+        # One letter is enough, and "Abel Major" only has the j inside
+        teachers = self.client.get("/api/workspace-search/?q=j").data["teachers"]
+
+        self.assertEqual(
+            [teacher["name"] for teacher in teachers], ["Jordan Teacher", "Abel Major"]
+        )
+
     def test_student_cannot_use_workspace_search(self):
         self.client.force_authenticate(self.student)
 
@@ -241,6 +303,38 @@ class StudentDirectoryTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["id"], self.student.id)
         self.assertEqual(response.data["full_name"], "Alex Student")
+
+    def test_only_an_administrator_changes_their_own_profile(self):
+        url = "/api/profile/me/"
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch(
+            url,
+            {
+                "first_name": "Grace", "last_name": "Office", "email": "office@example.com",
+                "phone_number": "0712 345 678",
+                "role": "STUDENT", "username": "other", "is_superuser": True,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["full_name"], "Grace Office")
+        self.assertEqual(response.data["email"], "office@example.com")
+        username = self.admin.username
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.first_name, "Grace")
+        # Nothing but their details
+        self.assertEqual((self.admin.role, self.admin.username), ("ADMIN", username))
+        self.assertFalse(self.admin.is_superuser)
+        response = self.client.patch(url, {"email": "office"}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+        for user in (self.teacher, self.student):
+            with self.subTest(role=user.role):
+                self.client.force_authenticate(user)
+                response = self.client.patch(url, {"first_name": "New"}, format="json")
+                self.assertEqual(response.status_code, 403)
+                user.refresh_from_db()
+                self.assertNotEqual(user.first_name, "New")
 
     def test_everyone_gets_the_school_year_that_has_started(self):
         AcademicYear.objects.all().update(
@@ -1179,10 +1273,9 @@ class ExaminationReleaseWorkflowTests(TestCase):
         students_by_id = {
             student["student_id"]: student for student in response.data["students"]
         }
-        self.assertTrue(
-            students_by_id[self.student_one.id]["photo"].endswith(
-                self.student_one.photo.url
-            )
+        self.assertIn(
+            f"/api/photos/{self.student_one.id}/?code=",
+            students_by_id[self.student_one.id]["photo"],
         )
         self.assertIsNone(students_by_id[self.student_two.id]["photo"])
 
@@ -1664,6 +1757,182 @@ class ExaminationReleaseWorkflowTests(TestCase):
             row = self.client.get(f"/api/report-cards/{exam}/").data["students"][0]
             self.assertEqual(row["subjects"][0]["last"], last)
 
+    def _school_exam(self, title, scores, released=True, term=None, school_class=None):
+        """scores: [(subject, [(enrollment, score out of 100), ...]), ...]"""
+        exam = Examination.objects.create(
+            title=title,
+            term=term or self.term,
+            school_class=school_class or self.school_class,
+            created_by=self.admin,
+            released_at=timezone.now() if released else None,
+        )
+        for subject, marks in scores:
+            paper = ExaminationSubject.objects.create(
+                examination=exam, subject=subject, teacher=self.math_teacher
+            )
+            for enrollment, score in marks:
+                ExaminationMark.objects.create(
+                    examination_subject=paper, enrollment=enrollment, score=score
+                )
+        return exam
+
+    def _school(self, exam):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(
+            "/api/examination-analytics/school/", {"examination": exam.id}
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.data
+
+    def test_an_exams_subjects_are_in_alphabetical_order(self):
+        Examination.objects.all().delete()
+        art = Subject.objects.create(name="Agriculture")
+        # Made in the opposite order, and each with a different number of marks
+        self._school_exam(
+            "Order",
+            [(self.science, []), (self.math, [(self.enrollment_one, 60)]), (art, [])],
+        )
+        self.client.force_authenticate(self.admin)
+        subjects = self.client.get("/api/examinations/").data[0]["subjects"]
+        names = [subject["subject_name"] for subject in subjects]
+        self.assertEqual(names, sorted(names))
+        self.assertEqual([subject["student_count"] for subject in subjects], [0, 1, 0])
+
+    def test_school_analytics_puts_the_classes_of_one_exam_together(self):
+        Examination.objects.all().delete()
+        one, two = self.enrollment_one, self.enrollment_two
+        other_class = SchoolClass.objects.create(name="Grade 9")
+        other = Enrollment.objects.create(
+            student=User.objects.create_user("other", role="STUDENT", gender="FEMALE"),
+            school_class=other_class,
+            academic_year=one.academic_year,
+        )
+        self._school_exam("First", [(self.math, [(one, 60), (two, 40)])])
+        self._school_exam("First", [(self.math, [(other, 50)])], school_class=other_class)
+        self._school_exam("Hidden", [(self.math, [(one, 1)])], released=False)
+        last = self._school_exam(
+            "Last", [(self.math, [(one, 90), (two, 50)]), (self.science, [(one, 70)])]
+        )
+        self._school_exam(
+            "Last", [(self.math, [(other, 20)]), (self.science, [])], school_class=other_class
+        )
+
+        data = self._school(last)
+        self.assertEqual([row["title"] for row in data["sittings"]], ["First", "Last"])
+        # The mean of every student's mean: 80, 50 and 20
+        self.assertEqual([row["mean"] for row in data["sittings"]], [50.0, 50.0])
+        self.assertEqual((data["current"], data["sat"], data["student_count"]), (1, 3, 3))
+        self.assertEqual(data["levels"], {"BE": 1, "AE": 1, "ME": 0, "EE": 1})
+        first, second = data["classes"]
+        self.assertEqual((first["mean"], first["previous"]), (65.0, 50.0))
+        self.assertEqual(first["moves"], {"up": 2, "same": 0, "down": 0})
+        math, science = first["areas"]
+        self.assertEqual((math["mean"], math["previous"]), (70.0, 50.0))
+        self.assertEqual(math["trend"], [50.0, 70.0])
+        self.assertIsNone(science["previous"])
+        # Set for this class, but nobody has a mark
+        self.assertIsNone(second["areas"][1]["mean"])
+        self.assertEqual(second["moves"], {"up": 0, "same": 0, "down": 1})
+        self.assertEqual(data["support"][0]["id"], other.id)
+        # Only the subject sat both times: 20 now, 50 before
+        self.assertEqual(data["support"][0]["change"], -30.0)
+        self.assertEqual(first["top"]["id"], one.id)
+
+    def test_school_analytics_follows_the_students_into_the_next_year(self):
+        Examination.objects.all().delete()
+        one = self.enrollment_one
+        start = self.term.end_date + timedelta(days=300)
+        next_year = AcademicYear.objects.create(
+            year=one.academic_year.year + 1,
+            start_date=start,
+            end_date=start + timedelta(days=300),
+        )
+        term = Term.objects.create(
+            academic_year=next_year,
+            name="TERM_1",
+            start_date=start,
+            end_date=start + timedelta(days=60),
+        )
+        next_class = SchoolClass.objects.create(name="Grade 9")
+        moved = Enrollment.objects.create(
+            student=one.student, school_class=next_class, academic_year=next_year
+        )
+        self._school_exam("Final", [(self.math, [(one, 80), (self.enrollment_two, 20)])])
+        exam = self._school_exam(
+            "Opener", [(self.math, [(moved, 70)])], term=term, school_class=next_class
+        )
+        row = self._school(exam)["classes"][0]
+        # This student's own mark last year, not the one of who was in Grade 9 then
+        self.assertEqual((row["previous"], row["areas"][0]["previous"]), (80.0, 80.0))
+
+    def test_school_analytics_are_for_the_admin(self):
+        url = "/api/examination-analytics/school/"
+        for user in (self.math_teacher, self.student_one):
+            self.client.force_authenticate(user)
+            response = self.client.get(url, {"examination": self.examination_id})
+            self.assertEqual(response.status_code, 403)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get(url).status_code, 400)
+        self.assertEqual(self.client.get(url, {"examination": 999999}).status_code, 404)
+        # An exam without marks doesn't break it
+        data = self.client.get(url, {"examination": self.examination_id}).data
+        self.assertEqual((data["sat"], data["sittings"][data["current"]]["mean"]), (0, None))
+
+    def _taught(self, user, exam):
+        self.client.force_authenticate(user)
+        return self.client.get(
+            "/api/examination-analytics/teacher/", {"examination": exam.id}
+        )
+
+    def test_teacher_analytics_have_their_papers_and_only_the_mean_of_the_others(self):
+        Examination.objects.all().delete()
+        one, two = self.enrollment_one, self.enrollment_two
+        self._school_exam("First", [(self.math, [(one, 60)]), (self.science, [(one, 20)])])
+        hidden = self._school_exam("Hidden", [(self.math, [(one, 1)])], released=False)
+        exam = self._school_exam(
+            "Second", [(self.math, [(one, 80), (two, 40)]), (self.science, [(one, 50)])]
+        )
+        other_class = SchoolClass.objects.create(name="Grade 6")
+        # The same exam in a class whose results are not released yet
+        self._school_exam("Second", [(self.math, [])], released=False, school_class=other_class)
+        ExaminationSubject.objects.filter(subject=self.science).update(
+            teacher=self.science_teacher
+        )
+
+        data = self._taught(self.math_teacher, exam).data
+        self.assertEqual([row["title"] for row in data["sittings"]], ["First", "Second"])
+        self.assertEqual(data["current"], 1)
+        (paper,) = data["papers"]
+        self.assertEqual((paper["examination"], paper["subject"]), (exam.id, self.math.id))
+        self.assertEqual(paper["trend"], [60.0, 60.0])
+        # First: (60 + 20) / 2. Second: (80 + 50) / 2 and 40
+        self.assertEqual(paper["class_trend"], [40.0, 52.5])
+        students = {row["id"]: row for row in paper["students"]}
+        self.assertEqual(students[one.id]["trend"], [60.0, 80.0])
+        self.assertEqual(students[two.id]["trend"], [None, 40.0])
+        self.assertTrue(students[one.id]["grade"])
+        # Nothing of each student's other learning areas
+        self.assertEqual(
+            set(students[one.id]), {"id", "name", "photo", "trend", "grade"}
+        )
+
+        # From the first exam, the second is still on the chart
+        first = Examination.objects.get(title="First")
+        self.assertEqual(self._taught(self.math_teacher, first).data["current"], 0)
+        self.assertEqual(self._taught(self.math_teacher, hidden).status_code, 403)
+
+    def test_teacher_analytics_are_for_who_teaches_there(self):
+        Examination.objects.all().delete()
+        exam = self._school_exam("Final", [(self.math, [(self.enrollment_one, 60)])])
+        for user in (self.science_teacher, self.admin, self.student_one):
+            self.assertEqual(self._taught(user, exam).status_code, 403)
+        # A released exam that nobody sat doesn't break it
+        empty = self._school_exam("Empty", [(self.math, [])])
+        data = self._taught(self.math_teacher, empty).data
+        self.assertIsNone(data["papers"][0]["trend"][data["current"]])
+        response = self.client.get("/api/examination-analytics/teacher/")
+        self.assertEqual(response.status_code, 400)
+
     def test_exam_analytics_lists_students_and_deviation_from_previous_exam(self):
         self.school_class.class_teacher = self.math_teacher
         self.school_class.save(update_fields=["class_teacher"])
@@ -1721,7 +1990,9 @@ class ExaminationReleaseWorkflowTests(TestCase):
             students[one.id]["marks"], {self.math.id: 70.0, self.science.id: 90.0}
         )
         self.assertEqual(set(students[one.id]["grades"]), {self.math.id, self.science.id})
-        self.assertTrue(students[one.id]["photo"].endswith("photos/student-one.jpg"))
+        self.assertIn(
+            f"/api/photos/{one.student_id}/?code=", students[one.id]["photo"]
+        )
         self.assertIsNone(students[two.id]["photo"])
         self.assertEqual(students[one.id]["total"], 160.0)
         self.assertEqual(students[one.id]["mean"], 80.0)
@@ -1729,10 +2000,16 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual(students[two.id]["marks"], {self.math.id: 50.0})
         self.assertIsNone(students[two.id]["deviation"])
         self.assertEqual(data["subjects"][0]["previous_average_percentage"], 60.0)
+        self.assertEqual(
+            students[one.id]["previous"], {self.math.id: 60.0, self.science.id: 80.0}
+        )
+        self.assertEqual(data["levels"][0]["grade"][:2], "EE")
+        self.assertFalse(data["is_partial"])
 
         # Another subject teacher sees only their own.
         data, students = students_seen_by(self.science_teacher, second)
         self.assertEqual([row["name"] for row in data["subjects"]], ["Science"])
+        self.assertTrue(data["is_partial"])
         self.assertEqual(students[one.id]["marks"], {self.science.id: 90.0})
         self.assertEqual(students[one.id]["total"], 90.0)
         self.assertEqual(students[one.id]["deviation"], 10.0)
@@ -1753,6 +2030,9 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual([exam["title"] for exam in exams], ["First", "Second"])
         self.assertEqual([exam["mean"] for exam in exams], [70.0, 80.0])
         self.assertEqual([exam["total"] for exam in exams], [140.0, 160.0])
+        # Beside the class: the other student only had 50 in mathematics
+        self.assertEqual(exams[1]["class_marks"], {self.math.id: 60.0, self.science.id: 90.0})
+        self.assertEqual(exams[1]["class_mean"], 65.0)
         self.assertEqual(
             set(exams[0]["grades"]), {self.math.id, self.science.id}
         )
@@ -1765,10 +2045,21 @@ class ExaminationReleaseWorkflowTests(TestCase):
         self.assertEqual(exams[0]["marks"], {self.math.id: 50.0})
         self.assertEqual(set(exams[0]["subjects"]), {self.math.id, self.science.id})
 
+        # Only the admin also sees the exams that are not released yet.
+        Examination.objects.filter(pk=second.pk).update(released_at=None)
+        exams = year_seen_by(self.math_teacher, first, one.id).data["exams"]
+        self.assertEqual([exam["title"] for exam in exams], ["First"])
+        exams = year_seen_by(self.admin, first, one.id).data["exams"]
+        self.assertEqual(
+            [exam["title"] for exam in exams], ["First", "Not released", "Second"]
+        )
+        Examination.objects.filter(pk=second.pk).update(released_at=timezone.now())
+
         # The same limits apply to one student as to the class.
         exams = year_seen_by(self.science_teacher, second, one.id).data["exams"]
         self.assertEqual([exam["marks"] for exam in exams],
                          [{self.science.id: 80.0}, {self.science.id: 90.0}])
+        self.assertEqual(exams[1]["class_marks"], {self.science.id: 90.0})
         self.assertEqual(year_seen_by(self.math_teacher, second, 999999).status_code, 404)
         self.assertEqual(year_seen_by(self.math_teacher, second, "x").status_code, 400)
         self.assertEqual(year_seen_by(self.student_one, second, one.id).status_code, 403)
@@ -2067,6 +2358,28 @@ class AnnouncementTests(TestCase):
         )
         self.assertEqual(response.status_code, status, response.data)
         return response.data
+
+    def test_an_administrator_sees_their_own_recent_work(self):
+        url = "/api/profile/activity/"
+        self.assertEqual(self.as_user(self.boss).get(url).data, [])
+        term = Term.objects.create(
+            academic_year=self.year, name="TERM_1",
+            start_date=date(2026, 1, 5), end_date=date(2026, 4, 3),
+        )
+        for school_class in (self.six, self.five):
+            Examination.objects.create(
+                title="Final", term=term, school_class=school_class, created_by=self.boss
+            )
+        self.send(self.boss)
+        Examination.objects.create(
+            title="Other", term=term, school_class=self.five, created_by=self.person("b2", "ADMIN")
+        )
+        items = self.as_user(self.boss).get(url).data
+        self.assertEqual([item["title"] for item in items], ["Trip", "Final"])
+        self.assertEqual(items[1]["term_label"], "Term 1 2026")
+        self.assertEqual(items[1]["classes"], ["Grade 5", "Grade 6"])
+        for user in (self.teacher, self.ann):
+            self.assertEqual(self.as_user(user).get(url).status_code, 403)
 
     def titles(self, user):
         items = self.as_user(user).get("/api/announcements/").data["items"]
@@ -2367,6 +2680,16 @@ class AttendanceYearTests(TestCase):
                 self.assertEqual(
                     [item["id"] for item in response.data], [self.enrollments[year].id]
                 )
+
+    def test_the_list_has_the_photos(self):
+        student = self.enrollments[2025].student
+        student.photo = "photos/me.jpg"
+        student.save()
+        photos = {
+            row["student"]: row["photo"] for row in self.client.get("/api/enrollments/").data
+        }
+        self.assertIn(f"/api/photos/{student.pk}/?code=", photos[student.pk])
+        self.assertIsNone(photos[self.enrollments[2026].student_id])
 
     def test_a_wrong_date_is_refused(self):
         response = self.client.get("/api/enrollments/", {"date": "16 October"})
@@ -2725,6 +3048,63 @@ class StudentDashboardTests(TestCase):
         )
         self.assertIsNone(self.get(2027, 1, 4)["attendance"])
 
+    def test_attendance_by_term(self):
+        url = "/api/student/attendance/"
+        self.assertEqual(self.client.get(url).data["terms"], [])
+        for number, day, status in [
+            (2026, date(2026, 7, 1), "ABSENT"),
+            (2026, date(2026, 8, 12), "ABSENT"),  # between two terms
+            (2026, date(2026, 10, 1), "PRESENT"),
+            (2026, date(2026, 10, 2), "LATE"),
+            (2026, date(2026, 10, 5), "ABSENT"),
+            (2026, date(2026, 10, 6), "EXCUSED"),
+            (2027, date(2027, 1, 5), "PRESENT"),
+        ]:
+            Attendance.objects.create(
+                enrollment=self.enrollments[number], date=day, status=status,
+                reason="Sick" if status == "EXCUSED" else "",
+            )
+        mate = Enrollment.objects.create(
+            student=self.mate, academic_year=self.enrollments[2026].academic_year,
+            school_class=self.grade5,
+        )
+        Attendance.objects.create(enrollment=mate, date=date(2026, 10, 7), status="ABSENT")
+
+        with patch("django.utils.timezone.localdate", return_value=date(2027, 1, 8)):
+            terms = self.client.get(url).data["terms"]
+        self.assertEqual(
+            [(t["name"], t["year"], t["school_class"], t["rate"], len(t["days"])) for t in terms],
+            [
+                ("Term 1", 2027, "Grade 6", 100.0, 1),
+                ("Term 3", 2026, "Grade 5", 50.0, 4),
+                ("Term 2", 2026, "Grade 5", 0.0, 1),
+            ],
+        )
+        self.assertEqual(
+            terms[1]["counts"], {"PRESENT": 1, "ABSENT": 1, "LATE": 1, "EXCUSED": 1}
+        )
+        self.assertEqual(
+            terms[1]["days"][-1],
+            {"date": date(2026, 10, 6), "status": "EXCUSED", "reason": "Sick"},
+        )
+
+    def test_report_cards_are_the_released_exams_they_sat(self):
+        url = "/api/student/report-cards/"
+        self.assertEqual(self.client.get(url).data, [])
+        term = (2026, "TERM_3")
+        self.exam("Old", (2026, "TERM_2"), {self.math: 20})
+        self.exam("New", term, {self.math: 35, self.cre: 25})
+        self.exam("Secret", term, {self.math: 45}, released=False)
+        cards = self.client.get(url).data
+        self.assertEqual([(c["title"], c["mean"]) for c in cards], [("New", 60.0), ("Old", 40.0)])
+        self.assertEqual(len({c["id"] for c in cards}), 2)
+
+    def test_only_students_have_these_pages(self):
+        self.client.force_authenticate(self.teacher)
+        for page in ("attendance", "report-cards"):
+            with self.subTest(page=page):
+                self.assertEqual(self.client.get(f"/api/student/{page}/").status_code, 403)
+
 
 class SubjectsTests(TestCase):
     """The Subjects page: classes and teachers of a subject, in step with the timetable."""
@@ -2809,6 +3189,46 @@ class SubjectsTests(TestCase):
         edited = self.save("Music and dance", [self.five], music)
         self.assertEqual(edited.status_code, 200)
         self.assertEqual([row["teacher_name"] for row in edited.data["classes"]], ["Paul"])
+
+    def new_exam(self, term, school_class):
+        return self.client.post(
+            "/api/examinations/",
+            {"title": "Half-term", "term": term.pk, "school_classes": [school_class.pk]},
+            format="json",
+        )
+
+    def papers(self):
+        return dict(ExaminationSubject.objects.values_list("subject__name", "teacher__first_name"))
+
+    def test_an_exam_needs_teachers_but_no_timetable(self):
+        refused = self.new_exam(self.later, self.five)
+        self.assertEqual(
+            refused.data["detail"],
+            "Choose who teaches in Grade 5 on the Subjects page first.",
+        )
+        self.maths.taught_in.create(school_class=self.five, teacher=self.ruth)
+        music = Subject.objects.create(name="Music")
+        music.taught_in.create(school_class=self.five)  # nobody teaches it yet
+        self.assertEqual(self.new_exam(self.later, self.five).status_code, 201)
+        self.assertEqual(self.papers(), {"Mathematics": "Ruth"})
+
+    def test_an_exam_goes_to_the_teacher_on_the_subjects_page(self):
+        self.lesson(self.five, self.paul)
+        self.lesson(self.five, self.ruth, day=2)
+        self.maths.taught_in.update(teacher=None)
+        refused = self.new_exam(self.now, self.five)
+        self.assertIn("Choose one on the Subjects page", refused.data["detail"])
+        self.maths.taught_in.update(teacher=self.ruth)
+        self.assertEqual(self.new_exam(self.now, self.five).status_code, 201)
+        self.assertEqual(self.papers(), {"Mathematics": "Ruth"})
+
+    def test_an_exam_of_a_past_term_follows_its_own_timetable(self):
+        self.maths.taught_in.create(school_class=self.five, teacher=self.ruth)
+        refused = self.new_exam(self.past, self.five)
+        self.assertEqual(refused.data["detail"], "Grade 5 has no timetable for that term.")
+        self.lesson(self.five, self.paul, term=self.past)
+        self.assertEqual(self.new_exam(self.past, self.five).status_code, 201)
+        self.assertEqual(self.papers(), {"Mathematics": "Paul"})
 
     def test_editing_keeps_the_code(self):
         self.assertEqual(self.save("Maths", [self.five], self.maths).status_code, 200)
@@ -3196,3 +3616,105 @@ class AdminSiteTests(TestCase):
         for number in range(2, 7):
             self.add(number)
         self.assertEqual({path: self.queries(path) for path in paths}, before)
+
+
+class TranscriptTests(TestCase):
+    def setUp(self):
+        self.boss = self.person("boss", "ADMIN")
+        self.teacher = self.person("teach", "TEACHER")
+        self.ann = self.person("ann", "STUDENT")
+        self.ben = self.person("ben", "STUDENT")
+        self.math = Subject.objects.create(name="Mathematics", code="M")
+        self.art = Subject.objects.create(name="Art", code="A")
+        self.exam(2025, "Grade 4", "Opener", {self.math: 90, self.art: 60})
+        self.exam(2026, "Grade 5", "Opener", {self.math: 50})
+        self.exam(2026, "Grade 5", "Final", {self.math: 70, self.art: None})
+        self.exam(2026, "Grade 5", "Secret", {self.math: 10}, is_released=False)
+
+    def person(self, username, role):
+        return User.objects.create_user(username, password="pw", role=role)
+
+    def exam(self, year, class_name, title, scores, is_released=True):
+        """A score of None means that Ann was absent."""
+        year, _ = AcademicYear.objects.get_or_create(
+            year=year, defaults={"start_date": date(year, 1, 1), "end_date": date(year, 12, 31)}
+        )
+        term, _ = Term.objects.get_or_create(
+            academic_year=year, name="TERM_1",
+            defaults={"start_date": year.start_date, "end_date": date(year.year, 4, 1)},
+        )
+        school_class, _ = SchoolClass.objects.get_or_create(name=class_name)
+        exam = Examination.objects.create(
+            title=title, term=term, school_class=school_class, created_by=self.boss,
+            released_at=timezone.now() if is_released else None,
+        )
+        ann, ben = [
+            Enrollment.objects.get_or_create(
+                student=student, academic_year=year, defaults={"school_class": school_class}
+            )[0]
+            for student in [self.ann, self.ben]
+        ]
+        for subject, score in scores.items():
+            paper = ExaminationSubject.objects.create(
+                examination=exam, subject=subject, teacher=self.teacher
+            )
+            ExaminationMark.objects.create(examination_subject=paper, enrollment=ben, score=1)
+            if score is None:
+                ExaminationAbsence.objects.create(examination_subject=paper, enrollment=ann)
+            else:
+                ExaminationMark.objects.create(
+                    examination_subject=paper, enrollment=ann, score=score
+                )
+
+    def ask(self, user, method="get", student=None, release=False):
+        client = APIClient()
+        if user:
+            client.force_authenticate(user)
+        path = f"/api/students/{(student or self.ann).pk}/transcript/"
+        return getattr(client, method)(path + ("release/" if release else ""))
+
+    def test_has_every_released_exam_of_all_years(self):
+        terms = self.ask(self.boss).data["terms"]
+        self.assertEqual(
+            [(t["year"], t["class_name"], t["name"], t["exams"]) for t in terms],
+            [
+                (2025, "Grade 4", "Term 1", ["Opener"]),
+                (2026, "Grade 5", "Term 1", ["Opener", "Final"]),
+            ],
+        )
+        art, math = terms[1]["subjects"]
+        self.assertEqual((art["name"], art["results"]), ("Art", [None, "absent"]))
+        self.assertEqual([r["percentage"] for r in math["results"]], [50, 70])
+        self.assertEqual(terms[0]["means"][0]["percentage"], 75)
+        self.assertEqual(terms[1]["means"][1]["percentage"], 70)  # not counting Art
+
+    def test_a_student_only_gets_their_own_and_only_when_allowed(self):
+        self.assertEqual(self.ask(self.ann).status_code, 403)
+        allowed = self.ask(self.boss, "put", release=True)
+        self.assertEqual(allowed.data["allowed_by"], "boss")
+        self.assertEqual(self.ask(self.ann).status_code, 200)
+        self.assertEqual(self.ask(self.ann, student=self.ben).status_code, 403)
+        self.assertEqual(self.ask(self.ben, student=self.ann).status_code, 403)
+        self.assertEqual(self.ask(self.ben).status_code, 403)
+
+        profile = APIClient()
+        profile.force_authenticate(self.ann)
+        self.assertTrue(profile.get("/api/profile/me/").data["transcript"])
+        # Once more keeps who allowed it first
+        again = self.ask(self.boss, "put", release=True)
+        self.assertEqual(again.data["allowed_at"], allowed.data["allowed_at"])
+        self.assertEqual(self.ask(self.boss, "delete", release=True).status_code, 204)
+        self.assertEqual(self.ask(self.ann).status_code, 403)
+        self.assertIsNone(profile.get("/api/profile/me/").data["transcript"])
+
+    def test_only_the_office_can_allow_it(self):
+        for method in ["put", "delete"]:
+            self.assertEqual(self.ask(None, method, release=True).status_code, 401)
+            for user in [self.ann, self.teacher]:
+                self.assertEqual(self.ask(user, method, release=True).status_code, 403)
+        self.assertEqual(self.ask(None).status_code, 401)
+        self.assertEqual(self.ask(self.teacher).status_code, 403)
+        self.assertEqual(self.ask(self.boss, student=self.teacher).status_code, 404)
+        self.assertEqual(
+            self.ask(self.boss, "put", student=self.teacher, release=True).status_code, 404
+        )

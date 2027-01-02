@@ -1,31 +1,31 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  ChevronLeft,
-  Minus,
-  Printer,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import {
+  average,
+  examOptionsOf,
   isMissing,
   levelGroup,
   mark,
   oneDecimal,
+  rankedIn,
   withoutSharedStart,
   withoutTerm,
 } from "./examAnalytics";
-import StudentMeanChart from "./StudentMeanChart";
+import ExamLineChart from "./ExamLineChart";
+import Trend from "./Trend";
 import "./ExamStudentReport.css";
 
 // Keeps the skeleton up long enough to be seen, so a quick answer from the
 // server doesn't make it flicker.
-const SKELETON_MS = 700;
+const SKELETON_MS = 500;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const MEAN = "mean";
 const round = (value) => Math.round(value * 10) / 10;
+const shortTerm = (label) => label.replace(/\s*\d{4}$/, "");
 
 // Gives each exam the name it goes by inside its own term: "Final"
 const withNames = (exams) => {
@@ -35,61 +35,165 @@ const withNames = (exams) => {
   return exams.map((exam, index) => ({ ...exam, name: names[index] }));
 };
 
-function Comparison({ student, subject, missing, index }) {
-  const value = student.marks[subject.id];
-  const average = subject.average_percentage;
-  const gap = isMissing(value) ? null : round(value - average);
+/** The exams of this student's year, or undefined while they load. The students next to
+    them are loaded too, so going from one to the other doesn't wait. */
+function useYear(examId, studentId, neighbourIds) {
+  const [years, setYears] = useState({});
+  const [failures, setFailures] = useState({});
+  const asked = useRef(new Set());
+  const isFirst = useRef(true);
+  const neighbours = neighbourIds.filter(Boolean).join();
 
+  useEffect(() => {
+    const load = (id) => {
+      const key = `${examId}-${id}`;
+      if (asked.current.has(key)) return Promise.resolve();
+      asked.current.add(key);
+      const pause = isFirst.current ? SKELETON_MS : 0;
+      isFirst.current = false;
+      return Promise.all([
+        api.get("/examination-analytics/", { params: { examination: examId, student: id } }),
+        wait(pause),
+      ])
+        .then(([{ data }]) => {
+          setYears((current) => ({ ...current, [id]: withNames(data.exams) }));
+          setFailures((current) => ({ ...current, [id]: false }));
+        })
+        .catch(() => {
+          asked.current.delete(key);
+          setFailures((current) => ({ ...current, [id]: true }));
+        });
+    };
+    load(studentId).then(() => neighbours.split(",").filter(Boolean).forEach(load));
+  }, [examId, studentId, neighbours]);
+
+  return { exams: years[studentId], failed: Boolean(failures[studentId]) };
+}
+
+function Level({ grade }) {
+  return grade ? <span className={`xr-level is-${levelGroup(grade)}`}>{grade}</span> : null;
+}
+
+function Facts({ student, position, analytics, missing }) {
+  const { levels, subjects } = analytics;
+  const isOne = subjects.length === 1;
+  const hasMean = !isMissing(student.mean);
+  const count = Object.keys(student.marks).length;
+  const facts = [
+    isOne
+      ? ["Mark", hasMean ? mark(student.mean) : missing]
+      : ["Mean", hasMean ? oneDecimal(student.mean) : missing],
+  ];
+  if (hasMean && levels.length) {
+    const level = levels.find(({ minimum }) => student.mean >= minimum) ?? levels.at(-1);
+    facts.push(["Level", <Level key="level" grade={level.grade} />]);
+  }
+  if (hasMean) {
+    facts.push([`Position${rankedIn(analytics)}`, `${position.rank} of ${position.outOf}`]);
+  }
+  if (hasMean && !isMissing(student.points)) {
+    facts.push(["Points", `${student.points} of ${count * levels[0].points}`]);
+  }
+  if (!isMissing(student.deviation)) {
+    facts.push([
+      "Change",
+      <Trend key="change" change={round(student.deviation)} digits={1} size={24} />,
+    ]);
+  }
   return (
-    <li style={{ "--i": index }}>
-      <span className="xr-subject">{subject.name}</span>
-      <span className="xr-bar" aria-hidden="true">
-        <i style={{ width: `${value ?? 0}%` }} />
-        <b style={{ left: `calc(${average}% - 1.5px)` }} />
-      </span>
-      <strong className={gap === null ? "is-missing" : undefined}>
-        {gap === null ? missing : mark(value)}
-      </strong>
-      <span className={`xr-gap ${gap < 0 ? "xa-down" : ""}`}>
-        {gap !== null &&
-          `${gap < 0 ? "−" : gap > 0 ? "+" : ""}${oneDecimal(Math.abs(gap))}`}
-      </span>
-      <span className="ui-hidden">Class mean {oneDecimal(average)}</span>
-    </li>
+    <dl className="xr-facts">
+      {facts.map(([name, value]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-// How far the mean moved since the exam before
-function Change({ value }) {
-  const change = round(value);
-  const [Icon, tone, word] =
-    change > 0
-      ? [TrendingUp, "is-up", "Up"]
-      : change < 0
-        ? [TrendingDown, "is-down", "Down"]
-        : [Minus, "", "No change"];
-  return (
-    <span className={`xr-change ${tone}`}>
-      <Icon size={26} strokeWidth={2.2} aria-hidden="true" />
-      <span className="ui-hidden">{word} </span>
-      {change !== 0 && oneDecimal(Math.abs(change))}
-    </span>
-  );
-}
-
-function YearTable({ exams, subjects, missing }) {
-  const hasTotals = subjects.length > 1;
-  const columns = subjects.length + (hasTotals ? 2 : 0);
-
+// What the student has in each learning area, beside the class. Pressing one shows it
+// in the chart.
+function Areas({ rows, hasLevels, hasPrevious, hasChart, missing, area, onPick }) {
+  const Row = hasChart ? "button" : "div";
   return (
     <section
-      className="ui-card has-rows xr-all"
-      aria-busy={!exams}
-      aria-labelledby="xr-year-title"
+      className={`xr-areas ${hasLevels ? "" : "no-levels"} ${hasPrevious ? "" : "no-change"}`}
+      aria-labelledby="xr-areas-title"
     >
-      <h2 className="ui-heading" id="xr-year-title">
-        All exams this year
-      </h2>
+      <div className="ex-head">
+        <h2 id="xr-areas-title">Learning areas</h2>
+        <span className="xr-key" aria-hidden="true">
+          <i />
+          Class mean
+        </span>
+      </div>
+      <div className="xr-area xr-area-heads" aria-hidden="true">
+        <span>Learning area</span>
+        <span>Mark</span>
+        {hasLevels && <span>Level</span>}
+        {hasPrevious && <span>Change</span>}
+        <span className="xr-bar-head">Compared with the class</span>
+      </div>
+      <ul>
+        {rows.map((row, index) => {
+          const gap = isMissing(row.value) ? null : round(round(row.value) - round(row.average));
+          return (
+            <li key={row.key} style={{ "--i": index }}>
+              <Row
+                className={`xr-area ${row.key === MEAN ? "is-mean" : ""}`}
+                {...(hasChart && {
+                  type: "button",
+                  "aria-pressed": area === row.key,
+                  onClick: () => onPick(row.key),
+                })}
+              >
+                <span>{row.name}</span>
+                <b className={gap === null ? "is-missing" : undefined}>
+                  {gap === null ? missing : row.text}
+                </b>
+                {hasLevels && (
+                  <span>
+                    <Level grade={row.grade} />
+                  </span>
+                )}
+                {hasPrevious && (
+                  <span>
+                    {row.change !== null && (
+                      <Trend
+                        change={row.change}
+                        digits={row.key !== MEAN && Number.isInteger(row.change) ? 0 : 1}
+                      />
+                    )}
+                  </span>
+                )}
+                <span className="xr-bar" aria-hidden="true">
+                  <i style={{ transform: `scaleX(${(row.value ?? 0) / 100})` }} />
+                  <b style={{ left: `calc(${row.average}% - 1.5px)` }} />
+                </span>
+                <span className={`xr-gap ${gap < 0 ? "xa-down" : ""}`}>
+                  {gap !== null &&
+                    (gap === 0
+                      ? "Same"
+                      : `${oneDecimal(Math.abs(gap))} ${gap < 0 ? "below" : "above"}`)}
+                  {gap !== null && <span className="ui-hidden"> the class mean</span>}
+                </span>
+              </Row>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function YearTable({ exams, subjects, selectedId, missing, canOpen, onPick }) {
+  const hasTotals = subjects.length > 1;
+  return (
+    <section aria-labelledby="xr-year-title">
+      <div className="ex-head">
+        <h2 id="xr-year-title">All exams this year</h2>
+      </div>
       <div
         className="ui-table-wrap"
         tabIndex={0}
@@ -98,73 +202,115 @@ function YearTable({ exams, subjects, missing }) {
       >
         <table
           className="ui-table xr-year"
-          style={{ "--xr-min": `${150 + columns * 82}px` }}
+          style={{ "--xr-min": `${190 + (subjects.length + (hasTotals ? 2 : 0)) * 82}px` }}
         >
           <thead>
             <tr>
               <th scope="col">Exam</th>
-              {hasTotals && (
-                <>
-                  <th scope="col">Mean</th>
-                  <th scope="col">Total</th>
-                </>
-              )}
               {subjects.map((subject) => (
                 <th key={subject.id} scope="col">
                   {subject.name}
                 </th>
               ))}
+              {hasTotals && (
+                <>
+                  <th scope="col">Total</th>
+                  <th scope="col">Mean</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
-            {!exams &&
-              [0, 1, 2].map((row) => (
-                <tr key={row} aria-hidden="true">
-                  <th>
-                    <span className="ui-bone" />
+            {[...exams].reverse().map((exam) => {
+              const isOn = String(exam.id) === selectedId;
+              const name = (
+                <>
+                  {exam.name} <small>{shortTerm(exam.term_label)}</small>
+                </>
+              );
+              return (
+                <tr key={exam.id} className={isOn ? "is-on" : undefined}>
+                  <th scope="row">
+                    {canOpen(exam.id) ? (
+                      <button
+                        type="button"
+                        aria-pressed={isOn}
+                        onClick={() => !isOn && onPick(exam.id)}
+                      >
+                        {name}
+                      </button>
+                    ) : (
+                      name
+                    )}
                   </th>
-                  {Array.from({ length: columns }, (_, index) => (
-                    <td key={index}>
-                      <span className="ui-bone" />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            {[...(exams ?? [])].reverse().map((exam) => (
-              <tr key={exam.id}>
-                <th scope="row">
-                  {exam.name}
-                  <small>{exam.term_label}</small>
-                </th>
-                {hasTotals && (
-                  <>
-                    <td className="xa-strong">{oneDecimal(exam.mean)}</td>
-                    <td>{mark(exam.total)}</td>
-                  </>
-                )}
-                {subjects.map((subject) => {
-                  const value = exam.marks[subject.id];
-                  if (isMissing(value)) {
+                  {subjects.map((subject) => {
+                    const value = exam.marks[subject.id];
+                    if (isMissing(value)) {
+                      return (
+                        <td key={subject.id} className="xa-soft">
+                          {exam.subjects.includes(subject.id) ? missing : "–"}
+                        </td>
+                      );
+                    }
+                    const isLow = levelGroup(exam.grades[subject.id] ?? "") === "BE";
                     return (
-                      <td key={subject.id} className="xa-soft">
-                        {exam.subjects.includes(subject.id) ? missing : "–"}
+                      <td key={subject.id} className={isLow ? "xr-low" : undefined}>
+                        {mark(value)}
                       </td>
                     );
-                  }
-                  const isLow =
-                    levelGroup(exam.grades[subject.id] ?? "") === "BE";
-                  return (
-                    <td key={subject.id} className={isLow ? "xr-low" : undefined}>
-                      {mark(value)}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+                  })}
+                  {hasTotals && (
+                    <>
+                      <td className="xa-soft">{mark(exam.total)}</td>
+                      <td className="xa-strong">{oneDecimal(exam.mean)}</td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
     </section>
+  );
+}
+
+export function StudentSkeleton() {
+  const bone = (width, height, margin) => (
+    <span className="ui-bone" style={{ width, height, margin }} />
+  );
+  return (
+    <div className="ui-panes xa-page ex-page" role="status" aria-label="Loading student">
+      <div className="ex-title xr-title">
+        <div>
+          <span className="ui-bone xr-photo" />
+          <div>
+            {bone(180, 20)}
+            {bone(70, 12, "10px 0 0")}
+          </div>
+        </div>
+      </div>
+      <div className="xr-facts">
+        {[1, 2, 3, 4].map((fact) => (
+          <div key={fact}>
+            {bone(56, 12)}
+            {bone(76, 22, "10px 0 0")}
+          </div>
+        ))}
+      </div>
+      <div className="ex-row">
+        <div className="ex-bones">
+          {bone(130, 16, "0 0 32px")}
+          {[96, 90, 94, 88, 92, 86].map((width) => (
+            <span key={width}>{bone(`${width}%`, 14, "0 0 30px")}</span>
+          ))}
+        </div>
+        <div className="ex-bones xr-chart">
+          {bone(150, 16)}
+          {bone("100%", 300, "24px 0 0")}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -177,165 +323,206 @@ function ExamStudentReport({
   shownExamId,
   examinations,
   position,
+  previous,
+  next,
   missing,
+  backLabel,
   onExamChange,
+  onStudentChange,
   onBack,
 }) {
-  const [exams, setExams] = useState(null);
-  const [error, setError] = useState("");
-  const rootRef = useRef(null);
+  const [picked, setPicked] = useState(MEAN);
+  // Which way the name comes in: from the side of the button that was pressed
+  const [direction, setDirection] = useState(0);
   const headingRef = useRef(null);
-  const { subjects } = analytics;
-  const isStale = String(exam.id) !== shownExamId;
+  const { subjects, levels } = analytics;
+  const examId = String(exam.id);
+  const isStale = examId !== shownExamId;
+  const { exams, failed } = useYear(shownExamId, student.id, [next?.id, previous?.id]);
 
   useEffect(() => {
-    rootRef.current.scrollIntoView({ block: "start" });
     headingRef.current.focus({ preventScroll: true });
   }, []);
 
-  const hasLoaded = useRef(false);
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      api.get("/examination-analytics/", {
-        params: { examination: shownExamId, student: student.id },
-      }),
-      wait(hasLoaded.current ? 0 : SKELETON_MS),
-    ])
-      .then(([response]) => {
-        if (!active) return;
-        hasLoaded.current = true;
-        setExams(withNames(response.data.exams));
-        setError("");
-      })
-      .catch((requestError) => {
-        if (active) {
-          setError(
-            requestError.response?.data?.detail ||
-              "Couldn't load the other exams this year."
-          );
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [shownExamId, student.id]);
-
   // An exam from a class they have left may belong to another teacher.
   const canOpen = (id) => examinations.some((item) => item.id === id);
-  const chosen = exams?.some((item) => item.id === exam.id)
-    ? []
-    : withNames([exam]);
-  const options = [
-    ...chosen,
+  const isListed = exams?.some((item) => item.id === exam.id);
+  const options = examOptionsOf([
+    ...(isListed ? [] : withNames([exam])),
     ...[...(exams ?? [])].reverse().filter((item) => canOpen(item.id)),
-  ].map((item) => ({
-    value: String(item.id),
-    label: [...new Set([item.name, item.term_label])].join(", "),
-  }));
+  ]);
 
+  // With one learning area, its mark is the mean
+  const first = subjects.length === 1 ? subjects[0].id : MEAN;
+  const area = subjects.some(({ id }) => id === picked) ? picked : first;
+  const areaName = subjects.find(({ id }) => id === area)?.name;
+  const hasPrevious = !isMissing(student.deviation);
+  const hasLevels = levels.length > 0;
   const hasMean = !isMissing(student.mean);
 
-  return (
-    <div className="xa-report" ref={rootRef}>
-      <button type="button" className="ui-link ui-back xa-noprint" onClick={onBack}>
-        <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-        Students
-      </button>
+  const rows = subjects.map((subject) => {
+    const value = student.marks[subject.id];
+    const before = student.previous[subject.id];
+    return {
+      key: subject.id,
+      name: subject.name,
+      value,
+      text: isMissing(value) ? "" : mark(value),
+      grade: student.grades[subject.id],
+      average: subject.average_percentage,
+      change:
+        isMissing(value) || isMissing(before) ? null : round(round(value) - round(before)),
+    };
+  });
+  if (subjects.length > 1 && hasMean) {
+    rows.push({
+      key: MEAN,
+      name: "Mean",
+      value: student.mean,
+      text: oneDecimal(student.mean),
+      grade: levels.find(({ minimum }) => student.mean >= minimum)?.grade,
+      average: average(
+        analytics.students.map(({ mean }) => mean).filter((mean) => !isMissing(mean))
+      ),
+      change: hasPrevious ? round(student.deviation) : null,
+    });
+  }
 
-      <header className="ui-identity xr-head">
-        <Avatar name={student.name} photo={student.photo} size="huge" />
-        <div>
-          <h1 className="ui-title" ref={headingRef} tabIndex={-1}>
-            {student.name}
-          </h1>
-          <p className="ui-sub">
-            {analytics.class_name}
-            {hasMean && `, position ${position.rank} of ${position.outOf}`}
-          </p>
+  const items = (exams ?? [])
+    .map((item) => ({
+      key: String(item.id),
+      label: (
+        <>
+          {item.name}
+          <span>{shortTerm(item.term_label)}</span>
+        </>
+      ),
+      value: area === MEAN ? item.mean : item.marks[area],
+      previous: area === MEAN ? item.class_mean : item.class_marks[area],
+    }))
+    .filter(({ value }) => !isMissing(value));
+  const isWhole = area !== MEAN && items.every(({ value }) => Number.isInteger(value));
+  // One exam is not a line yet, and the table would only repeat it
+  const hasYear = exams?.length > 1;
+
+  const go = (to, way) => {
+    if (!to) return;
+    setDirection(way);
+    onStudentChange(to.id);
+  };
+
+  return (
+    <div className="ui-panes xa-page ex-page xr-page">
+      <header className="ex-title xr-title">
+        <div className="xr-who">
+          <button type="button" className="ui-link ui-back xa-noprint" onClick={onBack}>
+            <ChevronLeft size={18} strokeWidth={2.2} aria-hidden="true" />
+            {backLabel}
+          </button>
+          <div key={student.id} className="xr-name" style={{ "--from": `${direction * 14}px` }}>
+            <Avatar name={student.name} photo={student.photo} size="medium" />
+            <div>
+              <h1 ref={headingRef} tabIndex={-1}>
+                {student.name}
+              </h1>
+              <p className="ui-soft">{analytics.class_name}</p>
+            </div>
+          </div>
+          <span className="ui-hidden" aria-live="polite">
+            {direction !== 0 && student.name}
+          </span>
         </div>
-        <span className="ui-actions">
+        <div>
+          <div className="xr-steps xa-noprint">
+            <button
+              type="button"
+              aria-label="Previous student"
+              title={previous?.name}
+              aria-disabled={!previous}
+              onClick={() => go(previous, -1)}
+            >
+              <ChevronLeft size={18} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next student"
+              title={next?.name}
+              aria-disabled={!next}
+              onClick={() => go(next, 1)}
+            >
+              <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          </div>
           <CustomDropdown
+            isSmall
             fits
-            className="xr-picker"
+            className="ex-picker"
             label="Exam"
-            value={String(exam.id)}
+            value={examId}
+            search="Search exams"
             options={options}
             onChange={onExamChange}
           />
           <button
             type="button"
-            className="ui-button is-white xa-noprint"
+            className="ui-button is-beside-new xa-noprint"
             onClick={() => window.print()}
           >
-            <Printer size={20} strokeWidth={1.8} aria-hidden="true" />
             Print
           </button>
-        </span>
+        </div>
       </header>
 
-      <div className={`ui-stack ${isStale ? "is-stale" : ""}`} aria-busy={isStale}>
-        <div className="ui-row">
-          <section className="ui-card xr-compare" aria-labelledby="xr-compare-title">
-            <div className="ui-card-head">
-              <h2 className="ui-heading" id="xr-compare-title">
-                Compared with the class
-              </h2>
-              <div className="xc-key" aria-hidden="true">
-                <span>
-                  <i className="xr-key-student" />
-                  {student.name.split(" ")[0]}
-                </span>
-                <span>
-                  <i className="xr-key-class" />
-                  Class mean
-                </span>
-              </div>
+      <div className={`ex-content ${isStale ? "is-stale" : ""}`} aria-busy={isStale}>
+        <Facts student={student} position={position} analytics={analytics} missing={missing} />
+        <div className="ex-row">
+          <Areas
+            rows={rows}
+            hasLevels={hasLevels}
+            hasPrevious={hasPrevious}
+            hasChart={hasYear}
+            missing={missing}
+            area={area}
+            onPick={setPicked}
+          />
+          {!exams && !failed && (
+            <div className="ex-bones xr-chart" role="status" aria-label="Loading the other exams">
+              <span className="ui-bone" style={{ width: 150, height: 16 }} />
+              <span className="ui-bone" style={{ height: 300, marginTop: 24 }} />
             </div>
-            <ul>
-              {subjects.map((subject, index) => (
-                <Comparison
-                  key={subject.id}
-                  index={index}
-                  student={student}
-                  subject={subject}
-                  missing={missing}
-                />
-              ))}
-            </ul>
-          </section>
-
-          <section className="ui-card xr-mean" aria-labelledby="xr-mean-title">
-            <div className="ui-card-head">
-              <h2 className="ui-heading" id="xr-mean-title">
-                Mean marks
-              </h2>
-            </div>
-            <p className="xr-mean-now">
-              <strong>{hasMean ? oneDecimal(student.mean) : "–"}</strong>
-              {!isMissing(student.deviation) && <Change value={student.deviation} />}
+          )}
+          {failed && !exams && (
+            <p className="xr-chart xr-failed" role="alert">
+              The other exams didn’t load
             </p>
-            {!exams && !error && (
-              <span className="ui-bone xr-chart-bone" aria-hidden="true" />
-            )}
-            {exams?.length > 1 && (
-              <StudentMeanChart
-                exams={exams}
-                selectedId={shownExamId}
-                canOpen={canOpen}
-                onSelect={onExamChange}
-              />
-            )}
-          </section>
+          )}
+          {hasYear && (
+            <div className="xr-chart">
+              {items.length > 0 ? (
+                <ExamLineChart
+                  title={`${areaName ?? "Mean"} this year`}
+                  names={[student.name.split(" ")[0], "Class mean"]}
+                  items={items}
+                  selected={examId}
+                  height={300}
+                  columnWidth={72}
+                  digits={isWhole ? 0 : 1}
+                />
+              ) : (
+                <p className="xr-failed">No marks in {areaName} this year</p>
+              )}
+            </div>
+          )}
         </div>
-
-        {error && (
-          <p className="ui-notice is-error" role="alert">
-            {error}
-          </p>
-        )}
-        {(exams ? exams.length > 0 : !error) && (
-          <YearTable exams={exams} subjects={subjects} missing={missing} />
+        {hasYear && (
+          <YearTable
+            exams={exams}
+            subjects={subjects}
+            selectedId={examId}
+            missing={missing}
+            canOpen={canOpen}
+            onPick={onExamChange}
+          />
         )}
       </div>
     </div>

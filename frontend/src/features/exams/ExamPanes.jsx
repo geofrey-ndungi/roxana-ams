@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ChevronLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import "../announcements/Announcements.css";
 import "./ExamPanes.css";
 
@@ -71,11 +72,12 @@ export function EmptyPane({ title }) {
 }
 
 export function PaneProblem({ title, onRetry }) {
+  const { t } = useTranslation();
   return (
     <div className="an-none" role="alert">
       <h2>{title}</h2>
       <button type="button" className="ui-button is-small" onClick={onRetry}>
-        Try again
+        {t("common.tryAgain")}
       </button>
     </div>
   );

@@ -1,0 +1,608 @@
+/* Exam analytics for someone who teaches a learning area: their classes on the left and
+   the open one on the right. The rows and headings are those of ExamAnalytics.css. */
+
+.ta-page {
+  font-size: 14px;
+}
+
+.ta-page .an-list {
+  flex-basis: 280px;
+}
+
+.ta-page .an-head {
+  box-sizing: border-box;
+  height: 76px;
+}
+
+.ta-page .an-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ta-page .an-row > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.ta-page .an-title {
+  font-weight: 600;
+}
+
+.ta-page .ex-page {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.ta-page .ex-title {
+  min-height: 76px;
+  padding-block: 12px;
+}
+
+.ta-title.ta-title {
+  display: block;
+}
+
+.ta-title :is(h1, h2) {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+}
+
+.ta-title p {
+  margin: 0;
+}
+
+:is(.ta-page, .ta-sheet) .is-EE {
+  color: var(--success);
+}
+
+:is(.ta-page, .ta-sheet) .is-ME {
+  color: var(--blue);
+}
+
+:is(.ta-page, .ta-sheet) .is-AE {
+  color: var(--waiting);
+}
+
+:is(.ta-page, .ta-sheet) .is-BE {
+  color: var(--danger);
+}
+
+/* The numbers */
+
+.ta-facts {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ta-facts > div {
+  padding: 13px 28px 14px;
+}
+
+.ta-facts > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.ta-facts dt {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ta-facts dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.016em;
+  line-height: 28px;
+}
+
+.ta-facts .xa-trend {
+  gap: 8px;
+  font-weight: 700;
+}
+
+/* Marks, beside the mean in each exam */
+
+.ta-row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ta-row > * + * {
+  border-left: 1px solid var(--line);
+}
+
+.ta-key {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.ta-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 236px;
+  margin: 0;
+  padding: 0 28px 18px;
+  list-style: none;
+  text-align: center;
+}
+
+.ta-bars li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ta-bars b {
+  display: block;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.ta-bars li > span {
+  display: block;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-strong);
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* The lowest level is at the bottom */
+.ta-bar {
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: hidden;
+  border-radius: 7px 7px 0 0;
+}
+
+.ta-bar i {
+  background: color-mix(in srgb, var(--level, var(--accent-ink)) 34%, var(--card));
+  transition: height 320ms var(--ease-out);
+}
+
+@starting-style {
+  .ta-bar i {
+    height: 0 !important;
+  }
+}
+
+.ta-bar .is-BE {
+  --level: var(--red);
+}
+
+.ta-bar .is-AE {
+  --level: var(--orange);
+}
+
+.ta-bar .is-ME {
+  --level: var(--cyan);
+}
+
+.ta-bar .is-EE {
+  --level: var(--green);
+}
+
+/* Top students */
+
+.ta-top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.ta-top li + li {
+  border-left: 1px solid var(--line);
+}
+
+.ta-top button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 6px 28px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.ta-top button:focus-visible {
+  outline-offset: -3px;
+}
+
+.ta-top .avatar {
+  --size: 44px;
+}
+
+.ta-place {
+  flex: none;
+  width: 12px;
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ta-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.ta-name b {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ta-name > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.ta-top strong {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.016em;
+}
+
+/* Students */
+
+.ta-students.ta-students :is(th, td) {
+  padding: 0 12px;
+}
+
+.ta-students.ta-students :is(th, td):first-child {
+  padding-left: 28px;
+}
+
+.ta-students.ta-students :is(th, td):last-child {
+  padding-right: 28px;
+}
+
+.ta-students thead button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ta-students thead [aria-sort] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ta-students tbody tr {
+  cursor: pointer;
+}
+
+.ta-students .avatar {
+  --size: 32px;
+  font-size: 12px;
+}
+
+.ta-students td > b {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ta-level,
+.ta-students td.is-BE {
+  font-weight: 600;
+}
+
+.ta-line {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.ta-line polyline {
+  fill: none;
+  stroke: var(--accent-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ta-line circle {
+  fill: var(--accent-ink);
+}
+
+/* One student */
+
+.ta-sheet {
+  --sheet-width: 540px;
+}
+
+.ta-sheet-body {
+  padding: 18px 20px 20px;
+  font-size: 15px;
+}
+
+.ta-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.ta-who .avatar {
+  --size: 52px;
+}
+
+.ta-who h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.014em;
+  line-height: 26px;
+}
+
+.ta-sheet table {
+  width: 100%;
+  border-spacing: 0;
+}
+
+.ta-sheet :is(th, td) {
+  height: 48px;
+  padding: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.ta-sheet th {
+  font-weight: 500;
+  text-align: left;
+}
+
+.ta-sheet tr + tr > * {
+  border-top: 1px solid var(--line);
+}
+
+.ta-sheet td:nth-child(3) {
+  width: 52px;
+}
+
+.ta-sheet td:nth-child(4) {
+  width: 60px;
+}
+
+.ta-sheet td b {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ta-sheet-chart {
+  margin-top: 16px;
+  padding: 12px 20px 14px;
+}
+
+.ta-sheet-chart :is(.ex-head, .xc-scroll) {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.ta-sheet-chart .ex-head {
+  padding-top: 2px;
+}
+
+.ta-sheet-chart .xc-scroll {
+  padding-bottom: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ta-top button:hover {
+    background: var(--card-hover);
+  }
+}
+
+@media screen and (max-width: 1300px) {
+  .ta-page .an-list {
+    flex-basis: 232px;
+  }
+
+  .ta-bars {
+    gap: 5px;
+  }
+
+  .ta-bars li > span {
+    font-size: 11px;
+  }
+
+  .ta-top button {
+    gap: 10px;
+    padding: 6px 16px;
+  }
+
+  .ta-top li:first-child button {
+    padding-left: 28px;
+  }
+
+  .ta-top .avatar {
+    --size: 38px;
+  }
+}
+
+@media screen and (max-width: 1100px) {
+  .ta-row > * + * {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .ta-page .ex-title > div:last-child {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .ta-page .ex-title > div:last-child .ta-class {
+    flex-basis: 100%;
+  }
+
+  .ta-page .ex-title > div:last-child .ex-picker {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .ta-facts {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ta-facts > div {
+    padding: 10px 16px 12px;
+  }
+
+  .ta-facts > div + div {
+    border-left: 0;
+  }
+
+  .ta-facts > div:nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+
+  .ta-facts > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .ta-facts > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .ta-bars {
+    gap: 4px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .ta-top {
+    display: block;
+  }
+
+  .ta-top li + li {
+    border-left: 0;
+  }
+
+  .ta-top button,
+  .ta-top li:first-child button {
+    min-height: 60px;
+    padding: 6px 16px;
+  }
+
+  .ta-page .ex-head {
+    align-items: flex-start;
+  }
+
+  /* Four long names: they scroll instead of getting too narrow */
+  .ta-filter {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ta-filter .ui-segments {
+    display: inline-grid;
+    width: max-content;
+  }
+
+  .ta-page .ui-segments button {
+    padding: 0 11px;
+    font-size: 13px;
+  }
+
+  .ta-students .is-extra-column {
+    display: none;
+  }
+
+  .ta-students.ta-students :is(th, td) {
+    padding: 0 6px;
+  }
+
+  .ta-students.ta-students :is(th, td):first-child {
+    padding-left: 16px;
+  }
+
+  .ta-students.ta-students :is(th, td):last-child,
+  .ta-students.ta-students :is(th, td):nth-last-child(-n + 1 of :not(.is-extra-column)) {
+    padding-right: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ta-bar i {
+    transition: none;
+  }
+}
+
+/* On paper, the name of the class instead of the dropdown of a phone */
+.ta-printed {
+  display: none;
+}
+
+@media print {
+  .ta-page,
+  .ta-page .ex-page {
+    display: block;
+  }
+
+  .ta-printed {
+    display: block;
+    font-size: 16px;
+  }
+
+  .ta-row > :first-child:not(:last-child) {
+    padding-right: 20px;
+  }
+
+  .ta-row > * + * {
+    padding-left: 20px;
+  }
+
+  .ta-bars {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .ta-row .xc-chart {
+    min-width: 0 !important;
+  }
+
+  .ta-facts > div:first-child,
+  .ta-top li:first-child button,
+  .ta-students.ta-students :is(th, td):first-child {
+    padding-left: 0;
+  }
+
+  .ta-students.ta-students :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  .ta-students thead button {
+    display: contents;
+  }
+}

@@ -1,0 +1,266 @@
+/* One page from edge to edge, split by hairlines, like the dashboards */
+
+.ap-page {
+  font-size: 14px;
+}
+
+.ap-main,
+.ap-side {
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.ap-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ap-side {
+  flex: 0 0 320px;
+  border-left: 1px solid var(--line);
+}
+
+.ap-page :is(h1, h2, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.ap-page ul {
+  list-style: none;
+}
+
+.ap-page h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  line-height: 22px;
+}
+
+.ap-page small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ap-page strong {
+  font-weight: 500;
+}
+
+/* Who */
+
+.ap-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 28px;
+}
+
+.ap-head .avatar {
+  --size: 72px;
+  flex: none;
+  font-size: 24px;
+}
+
+.ap-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ap-head h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+
+/* Details */
+
+.ap-section {
+  padding: 18px 28px 24px;
+  border-top: 1px solid var(--line);
+}
+
+.ap-page .ap-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px 28px;
+  margin-top: 14px;
+}
+
+.ap-details dt {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ap-details dd {
+  margin-top: 1px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.ap-details .ui-link {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* Recent work */
+
+.ap-work {
+  padding: 18px 0 12px;
+  border-top: 1px solid var(--line);
+}
+
+.ap-work h2 {
+  padding: 0 28px 8px;
+}
+
+.ap-work a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 7px 28px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.app-main .ap-work a:focus-visible {
+  outline-offset: -3px;
+}
+
+.ap-work svg {
+  flex: none;
+  color: var(--blue);
+}
+
+.ap-work a > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.ap-work strong,
+.ap-work small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-work time {
+  flex: none;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.ap-page .ap-none {
+  padding: 4px 28px 14px;
+  color: var(--soft);
+}
+
+.ap-bones {
+  padding: 4px 28px 14px;
+}
+
+.ap-bone {
+  display: block;
+  height: 16px;
+  margin: 14px 0 24px;
+}
+
+/* Sign-ins */
+
+.ap-side section {
+  padding: 8px 20px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ap-side header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.ap-side header .ui-link {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.ap-side li {
+  padding: 6px 0 8px;
+}
+
+.ap-side .ap-none {
+  padding-inline: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ap-work a:hover {
+    background: var(--card-hover);
+  }
+}
+
+/* The details would have no room, so the side goes below */
+@media (max-width: 1100px) {
+  .ap-page {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .ap-main,
+  .ap-side {
+    overflow: visible;
+  }
+
+  .ap-side {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .ap-side section {
+    padding-inline: 28px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ap-page {
+    overflow: visible;
+  }
+
+  .ap-head,
+  .ap-section,
+  .ap-side section,
+  .ap-work a,
+  .ap-work h2,
+  .ap-main .ap-none,
+  .ap-bones {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .ap-head {
+    gap: 14px;
+  }
+
+  .ap-head .avatar {
+    --size: 60px;
+    font-size: 20px;
+  }
+
+  .ap-head h1 {
+    font-size: 21px;
+    line-height: 26px;
+  }
+
+  .ap-page .ap-details {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}

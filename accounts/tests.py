@@ -1,11 +1,16 @@
+import shutil
+import tempfile
 from datetime import timedelta
+from io import BytesIO
 from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.admin.models import LogEntry
 from django.core.cache import cache
-from django.test import TestCase
+from django.core.files.base import ContentFile
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
+from PIL import Image
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -270,6 +275,38 @@ class ResetPasswordTests(TestCase):
         self.assertEqual(self.login("faith", password).status_code, 200)
 
 
+class LanguageTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("amani", password=OLD)
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+
+    def choose(self, language):
+        return self.client.patch("/api/me/", {"language": language}, format="json")
+
+    def test_the_choice_is_kept_in_the_account(self):
+        self.assertEqual(self.client.get("/api/profile/me/").data["language"], "en")
+        self.assertEqual(self.choose("sw").status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.language, "sw")
+        self.assertEqual(self.client.get("/api/profile/me/").data["language"], "sw")
+
+    def test_only_a_language_that_the_app_has(self):
+        for language in ("fr", "", None, ["sw"]):
+            self.assertEqual(self.choose(language).status_code, 400)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.language, "en")
+
+    def test_nothing_else_can_be_changed(self):
+        self.client.patch("/api/me/", {"language": "sw", "role": "ADMIN"}, format="json")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.role, "STUDENT")
+
+    def test_signed_out(self):
+        answer = APIClient().patch("/api/me/", {"language": "sw"}, format="json")
+        self.assertEqual(answer.status_code, 401)
+
+
 class SessionTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -305,6 +342,19 @@ class SessionTests(TestCase):
         response = device.get("/api/me/sessions/")
         self.assertEqual(response.status_code, 200)
         return response.json()
+
+    def test_last_login_is_saved_only_after_the_right_password(self):
+        student = User.objects.create_user(username="ana", password="Right-pass-1")
+        login = {"username": "ana", "password": "wrong"}
+
+        self.assertEqual(APIClient().post("/api/token/", login).status_code, 401)
+        student.refresh_from_db()
+        self.assertIsNone(student.last_login)
+
+        login["password"] = "Right-pass-1"
+        self.assertEqual(APIClient().post("/api/token/", login).status_code, 200)
+        student.refresh_from_db()
+        self.assertIsNotNone(student.last_login)
 
     def test_lists_your_own_devices_with_this_one_first(self):
         here = self.login()
@@ -414,3 +464,113 @@ class SessionTests(TestCase):
         device.refresh = str(token)
         device.credentials(HTTP_AUTHORIZATION=f"Bearer {token.access_token}")
         self.assertFalse(self.works(device))
+
+
+class PhotoTests(TestCase):
+    """A photo opens only for the person who got its address, while signed in."""
+
+    def setUp(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        media = override_settings(MEDIA_ROOT=folder)
+        media.enable()
+        self.addCleanup(media.disable)
+
+        self.boss = User.objects.create_user("boss", password=OLD, role="ADMIN")
+        self.amani = User.objects.create_user("amani", password=OLD, role="STUDENT")
+        self.zawadi = User.objects.create_user("zawadi", password=OLD, role="STUDENT")
+        for user, color in ((self.amani, "red"), (self.zawadi, "blue")):
+            self.give_photo(user, color)
+
+    def give_photo(self, user, color):
+        picture = BytesIO()
+        Image.new("RGB", (8, 8), color).save(picture, "PNG")
+        user.photo.save("me.png", ContentFile(picture.getvalue()))
+        return picture.getvalue()
+
+    def as_user(self, user):
+        device = APIClient()
+        device.force_authenticate(user)
+        return device
+
+    def address(self, viewer, owner):
+        response = self.as_user(viewer).get(f"/api/students/{owner.pk}/profile/")
+        return response.data["photo"]
+
+    def test_opens_for_the_person_who_got_the_address(self):
+        picture = self.give_photo(self.amani, "green")
+        response = self.as_user(self.boss).get(self.address(self.boss, self.amani))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertEqual(response["Cache-Control"], "private, no-cache")
+        self.assertEqual(b"".join(response.streaming_content), picture)
+
+    def test_does_not_open_without_signing_in(self):
+        self.assertEqual(APIClient().get(self.address(self.boss, self.amani)).status_code, 401)
+
+    def test_signing_out_closes_it(self):
+        device = APIClient()
+        tokens = device.post(
+            "/api/token/", {"username": "boss", "password": OLD}, format="json"
+        ).json()
+        device.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
+        address = self.address(self.boss, self.amani)
+        opened = device.get(address)
+        self.assertEqual(opened.status_code, 200)
+        opened.close()
+        device.post("/api/logout/", {"refresh": tokens["refresh"]}, format="json")
+        self.assertEqual(device.get(address).status_code, 401)
+
+    def test_an_address_does_not_work_for_anyone_else(self):
+        address = self.address(self.boss, self.amani)
+        self.assertEqual(self.as_user(self.zawadi).get(address).status_code, 404)
+
+    def test_changing_the_number_does_not_show_another_photo(self):
+        own = self.as_user(self.amani).get("/api/profile/me/").data["photo"]
+        other = own.replace(f"/photos/{self.amani.pk}/", f"/photos/{self.zawadi.pk}/")
+        self.assertNotEqual(own, other)
+        device = self.as_user(self.amani)
+        for address in (other, other.split("?")[0], other.split("?")[0] + "?code=\u00e9"):
+            self.assertEqual(device.get(address).status_code, 404)
+
+    def test_an_old_address_stops_when_the_photo_changes_or_goes(self):
+        old = self.address(self.boss, self.amani)
+        self.give_photo(self.amani, "green")
+        new = self.address(self.boss, self.amani)
+        self.assertEqual(self.as_user(self.boss).get(old).status_code, 404)
+        self.amani.photo = ""
+        self.amani.save()
+        self.assertEqual(self.as_user(self.boss).get(new).status_code, 404)
+        self.assertIsNone(self.address(self.boss, self.amani))
+
+    def test_a_photo_the_browser_already_has_is_not_sent_again(self):
+        device = self.as_user(self.boss)
+        address = self.address(self.boss, self.amani)
+        first = device.get(address)
+        first.close()
+        again = device.get(address, HTTP_IF_NONE_MATCH=first["ETag"])
+        self.assertEqual(again.status_code, 304)
+
+    def test_a_missing_file_is_not_found(self):
+        address = self.address(self.boss, self.amani)
+        self.amani.photo.storage.delete(self.amani.photo.name)
+        self.assertEqual(self.as_user(self.boss).get(address).status_code, 404)
+
+    def test_the_file_itself_is_only_for_the_django_admin(self):
+        path = self.amani.photo.url
+        browser = Client()
+        self.assertEqual(browser.get(path).status_code, 404)
+        browser.force_login(self.zawadi)
+        self.assertEqual(browser.get(path).status_code, 404)
+
+        # Staff without the right to see users: only their own photo
+        staff = User.objects.create_user("staff", password=OLD, is_staff=True)
+        self.give_photo(staff, "black")
+        browser.force_login(staff)
+        self.assertEqual(browser.get(path).status_code, 404)
+        self.assertEqual(browser.get(staff.photo.url).status_code, 200)
+
+        browser.force_login(User.objects.create_superuser("root", password=OLD))
+        self.assertEqual(browser.get(path).status_code, 200)
+        self.assertEqual(browser.get("/media/../manage.py").status_code // 100, 4)
+        self.assertEqual(browser.get("/media/photos/").status_code, 404)

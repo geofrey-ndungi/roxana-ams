@@ -1,0 +1,720 @@
+{
+  "nav": {
+    "label": "Main navigation",
+    "dashboard": "Dashboard",
+    "schoolManagement": "School management",
+    "dailyOperations": "Daily operations",
+    "mySchool": "My School",
+    "myProfile": "My Profile",
+    "students": "Students",
+    "newStudent": "New student",
+    "teachers": "Teachers",
+    "classes": "Classes",
+    "subjects": "Subjects",
+    "academicYears": "Academic years",
+    "attendance": "Attendance",
+    "timetable": "Timetable",
+    "examinations": "Examinations",
+    "results": "Results",
+    "reportCards": "Report cards",
+    "analytics": "Analytics",
+    "announcements": "Announcements",
+    "library": "Library",
+    "help": "Help",
+    "home": "Home",
+    "soon": "Soon",
+    "comingSoon": "{{name}} (coming soon)",
+    "newCount": "{{count}} new",
+    "openMenu": "Open menu",
+    "openMenuWithNews_one": "Open menu, {{count}} new announcement",
+    "openMenuWithNews_other": "Open menu, {{count}} new announcements",
+    "closeMenu": "Close menu",
+    "expand": "Expand sidebar",
+    "collapse": "Collapse sidebar"
+  },
+  "account": {
+    "label": "Your account",
+    "profile": "Profile",
+    "changePassword": "Change password",
+    "settings": "Settings and privacy",
+    "permissions": "Permissions",
+    "terms": "Terms of service",
+    "privacy": "Privacy policy",
+    "logOut": "Log out",
+    "administrator": "Administrator",
+    "teacher": "Teacher",
+    "classTeacher": "Class Teacher",
+    "noClass": "No class yet",
+    "passwordChanged": "Password changed. Other devices are signed out"
+  },
+  "bar": {
+    "academicYear": "Academic year {{year}}",
+    "language": "Language: {{name}}",
+    "languageNotSaved": "The language wasn’t saved to your account",
+    "signedInAs": "Signed in as {{name}}"
+  },
+  "search": {
+    "search": "Search",
+    "forAdmin": "Search students, teachers, classes and pages",
+    "forTeacher": "Search your students and pages",
+    "clear": "Clear search",
+    "found": "Results",
+    "count_one": "{{count}} result",
+    "count_other": "{{count}} results",
+    "none": "No results",
+    "failed": "Search didn’t load",
+    "pages": "Pages",
+    "noClass": "No class",
+    "noResultsYet": "No results yet",
+    "examResults": "Examination results",
+    "examAnalytics": "Exam analytics"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "subtitle": "Academic Management System",
+    "username": "Username",
+    "password": "Password",
+    "show": "Show",
+    "hide": "Hide",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "button": "Sign in",
+    "busy": "Signing in…",
+    "forgot": "Forgot password?",
+    "wrong": "Invalid username or password.",
+    "offline": "Unable to sign in. Check your connection and try again.",
+    "timedOut": "Your session has timed out. Please sign in again.",
+    "passwordChanged": "Your password was changed. Please sign in again.",
+    "sessionEnded": "This device was signed out. Please sign in again."
+  },
+  "idle": {
+    "title": "Are you still there?",
+    "text_one": "You’ll be signed out in {{count}} second.",
+    "text_other": "You’ll be signed out in {{count}} seconds.",
+    "signOut": "Sign out",
+    "stay": "Stay signed in"
+  },
+  "footer": "© {{year}} Roxana School. All rights reserved.",
+  "notFound": {
+    "title": "Page not found",
+    "goBack": "Go back"
+  },
+  "common": {
+    "loadingPage": "Loading page",
+    "search": "Search",
+    "nothingFound": "Nothing found",
+    "selectOption": "Select an option",
+    "options": "{{name}} options",
+    "close": "Close",
+    "cancel": "Cancel",
+    "back": "Back",
+    "print": "Print",
+    "download": "Download",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleting": "Deleting",
+    "tryAgain": "Try again",
+    "checkConnection": "Check your connection and try again",
+    "seeAll": "See all",
+    "open": "Open",
+    "optional": "Optional",
+    "day_one": "{{count}} day",
+    "day_other": "{{count}} days",
+    "class": "Class",
+    "student": "Student",
+    "teacher": "Teacher"
+  },
+  "dates": {
+    "weekdays": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "0": "Sun"
+    },
+    "now": "now",
+    "todayAt": "today at {{time}}",
+    "yesterday": "yesterday",
+    "activeNow": "active now",
+    "yesterdayAt": "yesterday at {{time}}"
+  },
+  "home": {
+    "loading": "Loading dashboard",
+    "failed": "The dashboard didn’t load",
+    "side": "Announcements and attendance",
+    "lessons": "Lessons",
+    "lessonsToday": "Lessons today",
+    "lessonsOfDay": "{{day}}’s lessons",
+    "lessonsOn": "Lessons on {{date}}",
+    "time": "{{start}} to {{end}}",
+    "now": "Now",
+    "next": "Next",
+    "noTimetable": "Your timetable isn’t ready yet",
+    "latestResults": "Latest results",
+    "best": "Best",
+    "needsWork": "Needs work",
+    "lowest": "Lowest",
+    "meansThisYear": "Mean marks this year",
+    "noResults": "No results yet",
+    "thisTerm": "this term",
+    "inTerm": "in {{term}}",
+    "daysAbsent": "Days absent",
+    "daysLate": "Days late",
+    "daysExcused": "Days excused",
+    "noAttendance": "No attendance this term"
+  },
+  "attendance": {
+    "title": "My attendance",
+    "loading": "Loading your attendance",
+    "failed": "Failed to load your attendance.",
+    "none": "No attendance yet",
+    "inSchool": "in school",
+    "PRESENT": "Present",
+    "LATE": "Late",
+    "EXCUSED": "Excused",
+    "ABSENT": "Absent",
+    "NONE": "Not marked",
+    "term": "Term",
+    "rate": "Attendance",
+    "daysPresent": "Days present",
+    "daysAbsent": "Days absent",
+    "daysLate": "Days late",
+    "daysExcused": "Days excused",
+    "everyDay": "Every day",
+    "absentAndLate": "Absent and late",
+    "noDays": "None",
+    "thisYear": "This year",
+    "inYear": "Terms in {{year}}"
+  },
+  "exams": {
+    "accountFailed": "Your account didn’t load",
+    "refresh": "Refresh the page to try again.",
+    "loadFailed": "Couldn't load examinations.",
+    "resultsFailed": "Couldn't load examination results.",
+    "loading": "Loading results",
+    "exam": "Exam",
+    "searchExams": "Search exams",
+    "noMarks": "No marks yet",
+    "noResults": "No results yet",
+    "mean": "Mean marks",
+    "level": "Level",
+    "totalPoints": "Total points",
+    "meanPoints": "Mean points",
+    "learningAreas": "Learning areas",
+    "learningArea": "Learning area",
+    "examMark": "Exam mark",
+    "mark": "Mark",
+    "marks": "Marks",
+    "points": "Points",
+    "absent": "Absent",
+    "levelsMeaning": "What the levels mean",
+    "range": "{{from}} to {{to}}",
+    "levels": {
+      "EE": "Exceeding",
+      "ME": "Meeting",
+      "AE": "Approaching",
+      "BE": "Below"
+    },
+    "myMarks": "My marks in each learning area",
+    "myMeanThisYear": "My mean this year",
+    "myMean": "My mean",
+    "thisExam": "This exam",
+    "lastExam": "Last exam",
+    "classAverage": "Class average",
+    "showClassAverage": "Show class average",
+    "comment": "Comment from your class teacher",
+    "noComment": "No comment yet"
+  },
+  "reportCards": {
+    "title": "Report cards",
+    "card": "Report card",
+    "loading": "Loading report card",
+    "none": "No report cards yet",
+    "noStudents": "No students",
+    "preview": "Preview report card",
+    "download": "Download report card",
+    "loadFailed": "Couldn't load this report card.",
+    "createFailed": "Couldn't create the report card. Please try again.",
+    "downloadFailed": "Couldn't download the report card. Please try again.",
+    "listFailed": "Your report cards didn't load"
+  },
+  "timetable": {
+    "title": "Timetable",
+    "loading": "Loading timetable",
+    "failed": "Failed to load your timetable.",
+    "noTerm": "No term has been set up yet",
+    "noClass": "You aren't in a class yet",
+    "noPeriods": "The school day hasn't been set up yet",
+    "noLessons": "No lessons for {{term}} yet",
+    "lessonsAWeek_one": "{{count}} lesson a week",
+    "lessonsAWeek_other": "{{count}} lessons a week",
+    "inClasses_one": "in {{count}} class",
+    "inClasses_other": "in {{count}} classes",
+    "emptySlot": "{{day}} {{period}}: empty. Add a lesson",
+    "editSlot": "{{day}} {{period}}: {{subject}}. Edit"
+  },
+  "printing": {
+    "title": "Print timetable",
+    "pdf": "Timetable PDF",
+    "pdfPreview": "Timetable preview",
+    "create": "Create PDF",
+    "creating": "Creating…",
+    "newTab": "Open in new tab",
+    "preview": "Preview: {{what}}",
+    "blackAndWhite": "black and white",
+    "noLessons": "No lessons yet",
+    "nothing": "There are no lessons to print yet.",
+    "failed": "Couldn't create the PDF. Please try again.",
+    "pageOf": "Page 1 of {{count}}",
+    "what": "What to print",
+    "oneClass": "One class",
+    "allClasses": "All classes",
+    "oneTeacher": "One teacher",
+    "allTeachers": "All teachers",
+    "noClasses": "No classes yet",
+    "noTeachers": "No teachers yet",
+    "page": "Page",
+    "paper": "Paper",
+    "direction": "Direction",
+    "landscape": "Landscape",
+    "portrait": "Portrait",
+    "colours": "Colours",
+    "colour": "Colour",
+    "black": "Black",
+    "show": "Show",
+    "logo": "School logo",
+    "teacherNames": "Teacher names",
+    "rooms": "Rooms",
+    "joinDoubles": "Join double lessons",
+    "datePrinted": "Date printed",
+    "words": "Words on the page",
+    "pageTitle": "Title",
+    "schoolName": "School name",
+    "footerNote": "Footer note"
+  },
+  "announcements": {
+    "title": "Announcements",
+    "all": "All announcements",
+    "allShort": "All",
+    "loading": "Loading announcements",
+    "failed": "Announcements didn’t load",
+    "none": "No announcements yet",
+    "new": "New announcement",
+    "search": "Search announcements",
+    "noResults": "No results",
+    "showOlder": "Show older",
+    "pinned": "Pinned",
+    "pin": "Pin to top",
+    "unpin": "Unpin",
+    "didPin": "Pinned to the top",
+    "didUnpin": "Unpinned",
+    "didDelete": "Deleted",
+    "gone": "That announcement is not here any more",
+    "fileFailed": "The file didn’t open. Try again",
+    "isNew": "New",
+    "you": "You",
+    "office": "School office",
+    "to": "To {{who}}",
+    "fromTo": "{{from}} to {{who}}",
+    "by": "by {{name}}",
+    "edited": "edited",
+    "readBy": "Read by {{read}} of {{of}}",
+    "until": "Until {{date}}",
+    "ended": "Ended {{date}}",
+    "endedLater": "ended {{date}}",
+    "deletedClass": "A deleted class",
+    "audience": {
+      "EVERYONE": "Everyone",
+      "TEACHERS": "Teachers",
+      "STUDENTS": "Students"
+    },
+    "deleteTitle": "Delete this announcement?",
+    "deleteForAll": "Nobody will see it any more.",
+    "deleteForClass": "Your class will not see it any more."
+  },
+  "profile": {
+    "loading": "Loading profile",
+    "failed": "Your profile didn’t load",
+    "details": "Details",
+    "admissionNumber": "Admission number",
+    "email": "Email",
+    "phone": "Phone",
+    "gender": "Gender",
+    "genders": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "dateOfBirth": "Date of birth",
+    "residence": "Residence",
+    "notGiven": "Not given",
+    "notInClass": "Not in a class yet",
+    "classTeacher": "Class teacher, {{classes}}",
+    "teaches": "Teaches",
+    "noClasses": "No classes yet.",
+    "noAttendance": "No attendance recorded yet.",
+    "guardians": "Guardians",
+    "noGuardians": "No guardians added yet.",
+    "relationships": {
+      "mother": "Mother",
+      "father": "Father",
+      "parent": "Parent",
+      "guardian": "Guardian"
+    },
+    "call": "Call {{name}}",
+    "emailTo": "Email {{name}}",
+    "edit": "Edit profile",
+    "add": "Add",
+    "addThat": "Add: {{name}}",
+    "recentWork": "Recent work",
+    "noWork": "Nothing yet",
+    "sentTo": "Announcement to {{name}}",
+    "classCount_one": "{{count}} class",
+    "classCount_other": "{{count}} classes",
+    "manage": "Manage",
+    "thisOne": "this device",
+    "password": "Password",
+    "change": "Change",
+    "partFailed": "This didn’t load."
+  },
+  "settings": {
+    "appearance": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "account": "Account",
+    "sessions": "Active sessions",
+    "device_one": "{{count}} device",
+    "device_other": "{{count}} devices",
+    "privacyAndData": "Privacy and data",
+    "cookiePreferences": "Cookie and storage preferences",
+    "support": "Support and about",
+    "helpCenter": "Help center",
+    "version": "App version",
+    "signOut": "Sign out",
+    "done": "Done",
+    "transcript": "Academic transcript",
+    "downloadTranscript": "Download transcript",
+    "askOffice": "Ask the school office",
+    "preparing": "Preparing",
+    "devicesFailed": "Couldn’t load your devices",
+    "devicesLoading": "Loading your devices",
+    "thisDevice": "This device",
+    "signOutDevice": "Sign out",
+    "signOutThat": "Sign out {{device}}, {{detail}}",
+    "signingOut": "Signing out",
+    "signOutOthers": "Sign out of all other devices",
+    "signOutFailed": "Couldn’t sign it out. Check your connection and try again",
+    "cookies": "Cookies and storage",
+    "needed": "Needed",
+    "neededText": "Keeps you signed in",
+    "alwaysOn": "Always on",
+    "preferences": "Preferences",
+    "preferencesText": "Remembers your theme and menu"
+  },
+  "password": {
+    "current": "Current",
+    "new": "New",
+    "again": "New again",
+    "required": "Required",
+    "atLeast": "At least 8 characters",
+    "tooShort": "Use at least 8 characters",
+    "different": "The new passwords don’t match",
+    "failed": "Couldn’t change it. Check your connection and try again",
+    "change": "Change",
+    "changing": "Changing"
+  },
+  "help": {
+    "search": "Search the questions",
+    "none": "No questions found. Ask the school office.",
+    "openPage": "Open {{page}}",
+    "office": "School office",
+    "call": "Call",
+    "about": "About",
+    "pages": {
+      "newTeacher": "New teacher",
+      "enroll": "Enroll students"
+    },
+    "groups": {
+      "signingIn": "Signing in",
+      "account": "Your account",
+      "results": "Results and report cards",
+      "schoolDays": "School days",
+      "attendance": "Attendance",
+      "marks": "Exam marks",
+      "reportCards": "Report cards",
+      "timetable": "Timetable",
+      "people": "Students and teachers",
+      "examinations": "Examinations",
+      "schoolYear": "The school year"
+    },
+    "questions": {
+      "results": {
+        "question": "Where are my results?",
+        "answer": [
+          "Open Examinations, then Results, and choose the exam at the top. An exam is only there after the school has released its results."
+        ]
+      },
+      "report-card": {
+        "question": "How do I download my report card?",
+        "answer": [
+          "Open Examinations, then Report cards, choose the exam and press Download. It is a PDF that you can print or send."
+        ]
+      },
+      "transcript": {
+        "question": "How do I get my transcript?",
+        "answer": [
+          "A transcript has the results of all your years. The school gives it to students who are moving to another school and have cleared.",
+          "When the office has allowed it, you can download it under Settings and privacy."
+        ]
+      },
+      "wrong-mark": {
+        "question": "One of my marks is wrong",
+        "answer": [
+          "Talk to the teacher of that subject, or to your class teacher."
+        ]
+      },
+      "wrong-attendance": {
+        "question": "My attendance is wrong",
+        "answer": [
+          "Tell your class teacher which day it is. They can correct it."
+        ]
+      },
+      "wrong-details": {
+        "question": "My name, phone number or guardian is wrong",
+        "answer": [
+          "Ask the school office to change it. You can see what they have under My Profile."
+        ]
+      },
+      "change-password": {
+        "question": "How do I change my password?",
+        "answer": [
+          "Open Settings and privacy and choose Change password. You need your current password. Every other device is signed out."
+        ]
+      },
+      "other-devices": {
+        "question": "I am still signed in on another device",
+        "answer": [
+          "Open Settings and privacy and choose Active sessions. Sign out the devices you don’t use or don’t know. If you don’t know one, change your password too."
+        ]
+      },
+      "dark-mode": {
+        "question": "How do I turn on dark mode?",
+        "answer": [
+          "Choose Dark under Appearance in Settings and privacy."
+        ]
+      },
+      "forgot-password": {
+        "question": "I forgot my password",
+        "answer": [
+          "Ask the school office for a new one. They can make it while you wait.",
+          "After you sign in with it, choose your own under Settings and privacy, Change password."
+        ]
+      },
+      "username": {
+        "question": "What is my username?",
+        "answer": [
+          "It is usually your first and last name with a dot between them, like amani.kamau. The school office can look it up for you."
+        ]
+      },
+      "too-many-tries": {
+        "question": "It says “Too many wrong tries”",
+        "answer": [
+          "Wait 15 minutes and try again. If you don’t remember your password, ask the school office for a new one. It works straight away."
+        ]
+      },
+      "signed-out": {
+        "question": "Why was I signed out?",
+        "answer": [
+          "You are signed out after 15 minutes without doing anything, so nobody else can use your account on a computer you left open. It also happens when your password is changed."
+        ]
+      },
+      "mark-attendance": {
+        "question": "How do I mark attendance?",
+        "answer": [
+          "Open Attendance. Everyone starts as Present, so only change the students who are late, excused or absent, and press Save.",
+          "For an excused student you can write the reason."
+        ]
+      },
+      "correct-attendance": {
+        "question": "How do I correct an earlier day?",
+        "answer": [
+          "Go back with the arrows, or press the date to choose a day. Make the change and press Update. Days that haven’t come yet can’t be marked, and there is no school on Saturday and Sunday."
+        ]
+      },
+      "enter-marks": {
+        "question": "How do I enter marks?",
+        "answer": [
+          "Open Examinations, then Results, and choose your class and subject. Marks are saved while you type.",
+          "When you are done, press Submit marks, so the office knows they are ready."
+        ]
+      },
+      "absent-from-exam": {
+        "question": "A student missed the exam",
+        "answer": [
+          "Press Absent next to their name. They get no mark, it doesn’t count in their mean, and their report card says Absent."
+        ]
+      },
+      "change-submitted-marks": {
+        "question": "I submitted a wrong mark",
+        "answer": [
+          "Press Change marks, correct it and submit again. After the results are released you can’t change them anymore, so then tell the school office."
+        ]
+      },
+      "comments": {
+        "question": "How do I write the comments?",
+        "answer": [
+          "Open Examinations, then Report cards, and choose a student. The comment is saved while you type. Choose No comment above the list to see who is left."
+        ]
+      },
+      "print-cards": {
+        "question": "How do I print the report cards?",
+        "answer": [
+          "Press Print all for the whole class. For one student, choose the student, press Preview and then Print."
+        ]
+      },
+      "wrong-lesson": {
+        "question": "A lesson in my timetable is wrong",
+        "answer": [
+          "Tell the school office. Only they can change the timetable."
+        ]
+      },
+      "add-student": {
+        "question": "How do I add a new student?",
+        "answer": [
+          "Open New student and fill in the form. At the end you get a username and a password for the student. Write the password down, because it is only shown once."
+        ]
+      },
+      "add-teacher": {
+        "question": "How do I add a new teacher?",
+        "answer": [
+          "Open Teachers and press New teacher. You can choose their class and subjects right away. Write the password down, because it is only shown once."
+        ]
+      },
+      "reset-password": {
+        "question": "Someone forgot their password",
+        "answer": [
+          "Open their profile and press Reset password. Give them the new one. They are signed out everywhere, and the old password stops working."
+        ]
+      },
+      "enroll": {
+        "question": "How do I move students to their next class?",
+        "answer": [
+          "Open Students and press Enroll students. Choose last year’s class and drag each student to the next one, or move the whole class with one button. Nothing changes until you press Save."
+        ]
+      },
+      "give-transcript": {
+        "question": "A student is moving to another school",
+        "answer": [
+          "Open their profile. Under Transcript you can download it, to print and stamp. If they have cleared, you can also let the student download it."
+        ]
+      },
+      "new-exam": {
+        "question": "How do I add an examination?",
+        "answer": [
+          "Open Examinations, then Results, and press New examination. Its teachers can then enter the marks."
+        ]
+      },
+      "release": {
+        "question": "How do students get to see their results?",
+        "answer": [
+          "Open the examination and press Release results. Before that, students see nothing. You also choose there whether each student sees their own place in the class."
+        ]
+      },
+      "new-year": {
+        "question": "How do I add the next school year?",
+        "answer": [
+          "Open Academic years and press New year. Fill in the dates of the year and its three terms. The app changes to the new year by itself on its first day."
+        ]
+      },
+      "announcement": {
+        "question": "How do I tell everyone something?",
+        "answer": [
+          "Open Announcements and write a new one. It can go to everyone, the teachers, the students or some classes. Pin it, or give it a last day, if people who join later should see it too."
+        ]
+      }
+    }
+  },
+  "legal": {
+    "draft": "Draft, not approved by the school yet"
+  },
+  "privacy": {
+    "keeps": {
+      "title": "What the school keeps",
+      "items": [
+        "<b>Students:</b> name, username, admission number, class, gender, date of birth, home area, phone number and photo.",
+        "<b>Guardians:</b> name, relationship to the student, phone number and email address.",
+        "<b>Teachers:</b> name, username, gender, date of birth, home area, phone number, email address, photo, and the classes and subjects they teach.",
+        "<b>School records:</b> attendance with the reason for an excused day, exam marks, and the comments on report cards.",
+        "<b>Announcements:</b> which ones each person has read.",
+        "<b>Signing in:</b> the kind of device and browser, and when it was last used. After wrong passwords, the internet address is remembered for 15 minutes."
+      ]
+    },
+    "uses": {
+      "title": "What it is used for",
+      "text": "To run the school: classes and timetables, attendance, exams and report cards, and reaching a guardian. It isn’t sold and isn’t used for advertising."
+    },
+    "sees": {
+      "title": "Who can see it",
+      "items": [
+        "<b>A student</b> sees their own details, attendance, results and report cards. If the school releases an exam with rankings, they also see their own place, but not the names or marks of others.",
+        "<b>A class teacher</b> sees the names, photos, attendance and results of their own class.",
+        "<b>A subject teacher</b> sees the names of the students they teach, and the marks in their own subject.",
+        "<b>The school office</b> sees everything above. Only the office sees the birthday, home area and guardians of other people.",
+        "<b>Nobody</b> can read a password, not even the office. They can only make a new one."
+      ]
+    },
+    "device": {
+      "title": "What is saved on your device",
+      "text": "The app saves that you are signed in, your theme and a few other choices in your browser. You can turn the choices off under Settings and privacy, Cookie and storage preferences. There are no cookies that follow you to other websites."
+    },
+    "howLong": {
+      "title": "How long it is kept",
+      "text": "The school still has to decide how long records are kept after a student or a teacher leaves."
+    },
+    "asks": {
+      "title": "What you can ask",
+      "text": "You can ask to see what the school keeps about you or your child, to correct it, or to delete it. The school may need to keep some records, and will tell you if that is so.",
+      "contact": "Call <phone>{{phone}}</phone> or write to <email>{{email}}</email>. If you aren’t happy with the answer, you can complain to Kenya’s Office of the Data Protection Commissioner."
+    }
+  },
+  "terms": {
+    "who": {
+      "title": "Who can use it",
+      "text": "Students, teachers and staff of Roxana School, with the account that the school gave them."
+    },
+    "account": {
+      "title": "Your account",
+      "items": [
+        "Keep your password to yourself, and change the first one you were given.",
+        "Sign out on a computer that other people use too.",
+        "Tell the school office if you think someone else has used your account."
+      ]
+    },
+    "notAllowed": {
+      "title": "What isn’t allowed",
+      "items": [
+        "Using someone else’s account, or letting someone use yours.",
+        "Trying to see or change records that aren’t yours to see or change.",
+        "Sharing the details, results or photos of other people.",
+        "Changing a report card or a transcript after you downloaded it."
+      ]
+    },
+    "documents": {
+      "title": "Results and documents",
+      "text": "The app shows the marks the school has released. If one is wrong, tell the school and it will be looked at. A report card or transcript is official when the school has signed and stamped it."
+    },
+    "closed": {
+      "title": "When an account is closed",
+      "text": "The school can close an account when someone leaves, or when these rules are broken."
+    },
+    "down": {
+      "title": "When the app doesn’t work",
+      "text": "The app can be down for a while, for example for an update. The school office can still help you then."
+    },
+    "changes": {
+      "title": "Changes",
+      "text": "The school can change these terms, and tells you with an announcement in the app."
+    }
+  }
+}

@@ -2,21 +2,23 @@ import { useEffect } from "react";
 import Login from "./features/auth/Login";
 import Subjects from "./features/subjects/Subjects";
 import { Route, Routes, useNavigate } from "react-router-dom";
-import ProtectedRoute from "./layout/ProtectedRoute";
 import AttendanceHome from "./features/attendance/AttendanceHome";
 import StudentProfile from "./features/students/StudentProfile";
 import MyProfile from "./features/students/MyProfile";
 import Settings from "./features/settings/Settings";
-import AppLayout from "./layout/AppLayout";
-import IdleWarning from "./layout/IdleWarning";
+import Help from "./features/help/Help";
+import Privacy from "./features/help/Privacy";
+import Terms from "./features/help/Terms";
 import NotFound from "./layout/NotFound";
+import PageShell from "./layout/PageShell";
+import usePageScroll from "./layout/usePageScroll";
 import RoleHome from "./layout/RoleHome";
 import Dashboard from "./features/dashboard/Dashboard";
 import MyAttendance from "./features/attendance/MyAttendance";
 import TimetableHome from "./features/timetable/TimetableHome";
 import Examinations from "./features/exams/Examinations";
 import ReportCardsHome from "./features/exams/ReportCardsHome";
-import ExamAnalytics from "./features/exams/ExamAnalytics";
+import ExamAnalyticsHome from "./features/exams/ExamAnalyticsHome";
 import NavigationProgress from "./layout/NavigationProgress";
 import Students from "./features/students/Students";
 import AddStudent from "./features/students/AddStudent";
@@ -29,6 +31,7 @@ import AcademicYears from "./features/years/AcademicYears";
 import Announcements from "./features/announcements/Announcements";
 import Classes from "./features/classes/Classes";
 import ClassProfile from "./features/classes/ClassProfile";
+import { forgetPhotos } from "./api/photos";
 import { endSession, watchIdle } from "./utils/session";
 import { startScrollBounce } from "./utils/scrollBounce";
 
@@ -36,9 +39,11 @@ import { startScrollBounce } from "./utils/scrollBounce";
 
 function App() {
   const navigate = useNavigate();
+  usePageScroll();
 
   useEffect(() => {
     const handleSessionExpired = (event) => {
+      forgetPhotos();
       // Navigate to login, passing flags along so Login knows which
       // message to show. None when they pressed Log out in another tab.
       navigate("/login", {
@@ -63,6 +68,7 @@ function App() {
 
   const handleLogout = () => {
     endSession();
+    forgetPhotos();
     navigate("/login"); // when session expired, navigate to /login
   };
 
@@ -73,14 +79,10 @@ function App() {
         <Route path="/login" element={<Login />} />
 
         {/* Pages that share the sidebar / header shell */}
-        <Route
-          element={
-            <ProtectedRoute>
-              <AppLayout onLogout={handleLogout} />
-              <IdleWarning onLogout={handleLogout} />
-            </ProtectedRoute>
-          }
-        >
+        <Route element={<PageShell onLogout={handleLogout} />}>
+          <Route path="/help" element={<Help />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/" element={<RoleHome />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students" element={<Students />} />
@@ -111,7 +113,7 @@ function App() {
             element={<Examinations />}
           />
           <Route path="/examinations/report-cards" element={<ReportCardsHome />} />
-          <Route path="/examinations/analytics" element={<ExamAnalytics />} />
+          <Route path="/examinations/analytics" element={<ExamAnalyticsHome />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

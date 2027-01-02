@@ -1,20 +1,27 @@
+import i18next from "i18next";
+
+// The browser writes the names of days and months in the chosen language
+export const localeFor = (english) => (i18next.language === "en" ? english : i18next.language);
+
 // "2026-10-15" becomes "Thursday, October 15".
 // timeZone "UTC" stops the day from shifting by one in some browsers.
 export const formatDayLong = (iso) =>
-  new Date(iso).toLocaleDateString("en-US", {
+  new Date(iso).toLocaleDateString(localeFor("en-US"), {
     weekday: "long",
     month: "long",
     day: "numeric",
     timeZone: "UTC",
   });
 
+// 1 is "Mon" and 0 is "Sun". Browsers have no short ones in Kiswahili.
+export const shortWeekday = (day) => i18next.t(`dates.weekdays.${day}`);
+
 // "2026-10-15" becomes "Thu"
-export const formatWeekdayShort = (iso) =>
-  new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+export const formatWeekdayShort = (iso) => shortWeekday(new Date(iso).getUTCDay());
 
 // "2026-10-15" becomes "Oct 15"
 export const formatMonthDay = (iso) =>
-  new Date(iso).toLocaleDateString("en-US", {
+  new Date(iso).toLocaleDateString(localeFor("en-US"), {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
@@ -24,22 +31,33 @@ export const formatMonthDay = (iso) =>
 export const formatDayFull = (iso) => {
   const date = new Date(iso);
   const part = (options) =>
-    date.toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+    date.toLocaleDateString(localeFor("en-US"), { ...options, timeZone: "UTC" });
   return `${part({ weekday: "long" })} ${date.getUTCDate()} ${part({ month: "long" })}`;
 };
 
 // "2026-10-15" becomes "15 October", or "15 Oct" with "short"
 export const formatDate = (iso, month = "long") =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
+  new Date(iso).toLocaleDateString(localeFor("en-GB"), { day: "numeric", month, timeZone: "UTC" });
+
+// "2012-03-05" becomes "5 March 2012"
+export const formatDateLong = (iso) =>
+  new Date(iso).toLocaleDateString(localeFor("en-GB"), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
 // A moment in the last day or so: "active now", "today at 09:42" or "yesterday at 18:05"
 export const formatLastSeen = (iso) => {
   const seen = new Date(iso);
   const now = new Date();
   // The server saves it every 2 minutes, so this is a little longer
-  if (now - seen < 5 * 60 * 1000) return "active now";
+  if (now - seen < 5 * 60 * 1000) return i18next.t("dates.activeNow");
   const time = seen.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  return `${seen.getDate() === now.getDate() ? "today" : "yesterday"} at ${time}`;
+  return i18next.t(seen.getDate() === now.getDate() ? "dates.todayAt" : "dates.yesterdayAt", {
+    time,
+  });
 };
 
 // plural(1, "student") gives "1 student", plural(3, "class", "classes") gives "3 classes".

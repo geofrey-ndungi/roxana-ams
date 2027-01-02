@@ -9,7 +9,7 @@
   flex: none;
   width: 100%;
   max-width: 1760px;
-  padding: 16px 40px 44px;
+  padding: 20px var(--edge) 44px;
   color: var(--ink);
   font-size: 15px;
   line-height: 20px;
@@ -28,10 +28,13 @@
   height: 100dvh;
 }
 
-.app-main:has(> .ui-panes) > .workspace-bar {
-  min-height: 68px;
-  padding: 11px 22px 11px 12px;
-  border-bottom: 1px solid var(--line);
+/* Text that is only for screen readers can sit below what a pane shows. Without this
+   it makes the window taller, and then everything scrolls, with the sidebar. */
+@media screen and (min-width: 901px) {
+  .app-main:has(> .ui-panes) {
+    position: relative;
+    overflow: clip;
+  }
 }
 
 .app-main:has(> .ui-panes) > .app-footer {
@@ -67,11 +70,6 @@
   .app-main:has(> .ui-panes) {
     flex: 1;
     height: auto;
-  }
-
-  .app-main:has(> .ui-panes) > .workspace-bar {
-    min-height: 0;
-    padding: 12px;
   }
 }
 
@@ -906,7 +904,7 @@ a.ui-card {
   white-space: nowrap;
 }
 
-/* The fade between the light and dark themes */
+/* The fade to another theme or language */
 ::view-transition-group(root) {
   animation-duration: 150ms;
 }

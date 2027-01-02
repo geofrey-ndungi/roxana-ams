@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { shortWeekday } from "../../utils/format";
 import {
   DAYS,
   PX_PER_MINUTE,
@@ -17,6 +19,7 @@ const EVENT_VERTICAL_INSET = 5;
 //  - the teacher and student pages leave it out, so it is read-only
 // metaFor(lesson) gives the small line under the time (teacher, class, room...)
 function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
+  const { t } = useTranslation();
   // The current time, refreshed every minute, for the red "now" line
   const [now, setNow] = useState(() => new Date());
 
@@ -91,7 +94,7 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
               key={day.value}
               aria-current={day.value === todayDay ? "date" : undefined}
             >
-              <span className="cal-dayname">{day.label.slice(0, 3)}</span>
+              <span className="cal-dayname">{shortWeekday(day.value)}</span>
               <span className="cal-daynum">{dateOf(day.value).getDate()}</span>
             </div>
           ))}
@@ -209,7 +212,10 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
                       style={position}
                       {...buttonProps}
                       {...(clickable
-                        ? { "aria-label": `${day.label} ${period.name}: empty. Add a lesson` }
+                        ? { "aria-label": t("timetable.emptySlot", {
+                              day: shortWeekday(day.value),
+                              period: period.name,
+                            }) }
                         : {})}
                     >
                       <span className="cal-slot-name">{period.name}</span>
@@ -231,7 +237,11 @@ function TimetableCalendar({ periods, lessons, metaFor, onSlotClick }) {
                     }}
                     {...buttonProps}
                     {...(clickable
-                      ? { "aria-label": `${day.label} ${period.name}: ${lesson.subject_name}. Edit` }
+                      ? { "aria-label": t("timetable.editSlot", {
+                            day: shortWeekday(day.value),
+                            period: period.name,
+                            subject: lesson.subject_name,
+                          }) }
                       : {})}
                   >
                     <span className="cal-event-subject">{lesson.subject_name}</span>

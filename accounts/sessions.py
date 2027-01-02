@@ -8,6 +8,7 @@ Django loads this file before its API views, so the views are in views.py.
 import re
 from datetime import timedelta
 
+from django.contrib.auth.models import update_last_login
 from django.utils import timezone
 from rest_framework.exceptions import AuthenticationFailed as LoginFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -112,6 +113,7 @@ class LoginSerializer(TokenObtainSerializer):
             if getattr(request, "too_many_tries", False):
                 raise TooManyTries()
             raise
+        update_last_login(None, self.user)  # Django only does it for its own login page
         return start_session(self.user, request)
 
 

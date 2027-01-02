@@ -1,5 +1,6 @@
 import { Pin } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import RateBar from "../../components/RateBar";
 import { formatWeekdayShort } from "../../utils/format";
 import { formatSent, lineOf, toWhom } from "../announcements/announcement";
@@ -77,12 +78,13 @@ export function LastDays({ days, today, isTodayDone }) {
 
 // The top two. The office sees who each one is for and how many have read it.
 export function News({ items, isOffice = false }) {
+  const { t } = useTranslation();
   return (
     <section className="ov-news">
       <header>
-        <h2>Announcements</h2>
+        <h2>{t("announcements.title")}</h2>
         <Link className="ui-link" to="/announcements">
-          {items.length ? "See all" : "Open"}
+          {t(items.length ? "common.seeAll" : "common.open")}
         </Link>
       </header>
       {items.length ? (
@@ -91,19 +93,23 @@ export function News({ items, isOffice = false }) {
             <span className="ov-item-title">
               <b>{item.title}</b>
               {item.is_pinned && (
-                <Pin size={16} strokeWidth={1.8} role="img" aria-label="Pinned" />
+                <Pin size={16} strokeWidth={1.8} role="img" aria-label={t("announcements.pinned")} />
               )}
             </span>
             <span className={isOffice ? undefined : "ui-soft"}>
-              {isOffice ? `To ${toWhom(item)} · ${formatSent(item.sent_at)}` : item.text}
+              {isOffice
+                ? `${t("announcements.to", { who: toWhom(item) })} · ${formatSent(item.sent_at)}`
+                : item.text}
             </span>
             <small className={item.is_new ? "is-new" : undefined}>
-              {isOffice ? `Read by ${item.read} of ${item.of}` : lineOf(item)}
+              {isOffice
+                ? t("announcements.readBy", { read: item.read, of: item.of })
+                : lineOf(item)}
             </small>
           </Link>
         ))
       ) : (
-        <p className="ui-soft">No announcements yet</p>
+        <p className="ui-soft">{t("announcements.none")}</p>
       )}
     </section>
   );

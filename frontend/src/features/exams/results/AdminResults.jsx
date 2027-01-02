@@ -4,7 +4,6 @@ import api from "../../../api/axios";
 import AlertDialog from "../../../components/AlertDialog";
 import PageSkeleton from "../../../components/PageSkeleton";
 import { plural } from "../../../utils/format";
-import { examName } from "../examAnalytics";
 import AdminClassResults from "./AdminClassResults";
 import AdminExamClasses from "./AdminExamClasses";
 import AdminExamList from "./AdminExamList";
@@ -51,7 +50,6 @@ function AdminResults() {
   // on top of the form, so it is separate.
   const [dialog, setDialog] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
-  const [form, setForm] = useState({ title: "", termId: "", classIds: [] });
   const [editingGroup, setEditingGroup] = useState(null);
   const [includeRankings, setIncludeRankings] = useState(false);
 
@@ -122,28 +120,18 @@ function AdminResults() {
   };
   const openCreateDialog = () => {
     setError("");
-    setForm((current) => ({ ...current, title: "", classIds: [] }));
     setEditingGroup(null);
     setDialog("form");
   };
   const openEditDialog = (group) => {
     setError("");
-    setForm({
-      title: group.title,
-      termId: String(group.exams[0].term),
-      classIds: group.exams.map((exam) => String(exam.school_class)),
-    });
     setEditingGroup(group);
     setDialog("form");
   };
   const openReleaseDialog = (name) => {
+    setError("");
     setIncludeRankings(false);
     setDialog(name);
-  };
-
-  const changeForm = (changes) => {
-    setForm((current) => ({ ...current, ...changes }));
-    if (changes.termId && error === "Select a term.") setError("");
   };
 
   const saveExam = (data, examId) =>
@@ -173,22 +161,7 @@ function AdminResults() {
       }
     );
 
-  const handleSubmitForm = async (event) => {
-    event.preventDefault();
-    if (!form.termId) {
-      setError("Select a term.");
-      return;
-    }
-    if (form.classIds.length === 0) {
-      setError("Select at least one class.");
-      return;
-    }
-
-    const data = {
-      title: form.title,
-      term: Number(form.termId),
-      school_classes: form.classIds.map(Number),
-    };
+  const handleSubmitForm = async (data) => {
     if (!editingGroup) {
       await saveExam(data);
       return;
@@ -243,16 +216,13 @@ function AdminResults() {
       await reload();
     });
 
-  const releaseDialogProps = {
-    includeRankings,
-    onIncludeRankingsChange: setIncludeRankings,
-    error,
-    busy,
-    onClose: () => setDialog(null),
-  };
-  // These dialogs show the error themselves.
-  const isErrorInDialog =
-    dialog === "form" || dialog === "release-class" || confirmation;
+  let toRelease = [];
+  if (dialog === "release-exam" && selectedGroup) toRelease = selectedGroup.exams;
+  if (dialog === "release-class" && classExam) toRelease = [classExam];
+  toRelease = toRelease.filter((exam) => isExamComplete(exam) && !exam.released_at);
+
+  // The dialogs show the error themselves.
+  const isErrorInDialog = dialog || confirmation;
 
   let content;
   if (screen === "list") {
@@ -283,10 +253,7 @@ function AdminResults() {
         onOpenClass={openClass}
         onEdit={openEditDialog}
         onDelete={askDeleteGroup}
-        onRelease={() => {
-          setError("");
-          openReleaseDialog("release-exam");
-        }}
+        onRelease={() => openReleaseDialog("release-exam")}
       />
     );
   } else if (screen === "class" && classExam) {
@@ -327,13 +294,13 @@ function AdminResults() {
 
       {dialog === "form" && (
         <ExamFormDialog
-          isEditing={Boolean(editingGroup)}
-          form={form}
+          group={editingGroup}
+          groups={groups}
           terms={terms}
           classes={classes}
           error={error}
           busy={busy}
-          onChange={changeForm}
+          onChange={() => setError("")}
           onSubmit={handleSubmitForm}
           onClose={closeDialog}
         />
@@ -353,31 +320,15 @@ function AdminResults() {
         />
       )}
 
-      {dialog === "release-exam" && selectedGroup && (
+      {toRelease.length > 0 && (
         <ReleaseDialog
-          {...releaseDialogProps}
-          name={examName(selectedGroup.title, selectedGroup.term)}
-          message={`Students in ${selectedGroup.exams
-            .filter((exam) => !exam.released_at)
-            .map((exam) => exam.class_name)
-            .join(", ")} will see their results.`}
-          onConfirm={() =>
-            releaseExams(
-              selectedGroup.exams.filter(
-                (exam) => isExamComplete(exam) && !exam.released_at
-              )
-            )
-          }
-        />
-      )}
-
-      {dialog === "release-class" && classExam && (
-        <ReleaseDialog
-          {...releaseDialogProps}
-          name={examName(classExam.title, classExam.term_label)}
-          message={`${plural(classExam.student_count, "student")} in ${classExam.class_name} will see their results.`}
-          canRelease={isExamComplete(classExam)}
-          onConfirm={() => releaseExams([classExam])}
+          exams={toRelease}
+          includeRankings={includeRankings}
+          onIncludeRankingsChange={setIncludeRankings}
+          error={error}
+          busy={busy}
+          onConfirm={() => releaseExams(toRelease)}
+          onClose={() => setDialog(null)}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
 import Avatar from "../../../components/Avatar";
 import { formatDayFull } from "../../../utils/format";
@@ -20,19 +21,20 @@ const getDashboard = async () => {
 };
 
 function MyAttendance({ attendance }) {
+  const { t } = useTranslation();
   const days = attendance && [
-    ["Days absent", attendance.absent, "is-absent"],
-    ["Days late", attendance.late, "is-late"],
+    [t("home.daysAbsent"), attendance.absent, "is-absent"],
+    [t("home.daysLate"), attendance.late, "is-late"],
     // Said only when there are some, as they bring the percentage down too
-    ...(attendance.excused ? [["Days excused", attendance.excused, "is-excused"]] : []),
+    ...(attendance.excused ? [[t("home.daysExcused"), attendance.excused, "is-excused"]] : []),
   ];
 
   return (
     <section className="sd-attendance">
       <header>
-        <h2>My attendance</h2>
+        <h2>{t("attendance.title")}</h2>
         <Link className="ui-link" to="/my-attendance">
-          See all
+          {t("common.seeAll")}
         </Link>
       </header>
       {attendance ? (
@@ -40,7 +42,9 @@ function MyAttendance({ attendance }) {
           <p className="ov-rate">
             <b>{percent(attendance.rate)}</b>
             <span className="ui-soft">
-              {attendance.is_over ? `in ${attendance.term}` : "this term"}
+              {attendance.is_over
+                ? t("home.inTerm", { term: attendance.term })
+                : t("home.thisTerm")}
             </span>
           </p>
           <dl className="sd-pairs">
@@ -53,18 +57,19 @@ function MyAttendance({ attendance }) {
           </dl>
         </>
       ) : (
-        <p className="ui-soft">No attendance this term</p>
+        <p className="ui-soft">{t("home.noAttendance")}</p>
       )}
     </section>
   );
 }
 
 function DashboardSkeleton() {
+  const { t } = useTranslation();
   const bone = (width, height, margin = 0) => (
     <span className="ui-bone" style={{ width, height, margin }} />
   );
   return (
-    <div className="ui-panes ov-page" role="status" aria-label="Loading dashboard">
+    <div className="ui-panes ov-page" role="status" aria-label={t("home.loading")}>
       <div className="ov-main">
         <div className="ov-head sd-head">
           <span className="ui-bone avatar is-medium" />
@@ -101,6 +106,7 @@ function DashboardSkeleton() {
 }
 
 function StudentDashboard() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const clock = useSchoolClock();
   const [data, setData] = useState(null);
@@ -130,9 +136,9 @@ function StudentDashboard() {
     return (
       <div className="ui-panes ov-page">
         <div className="ui-message ov-message" role="alert">
-          <h2>The dashboard didn’t load</h2>
+          <h2>{t("home.failed")}</h2>
           <button type="button" className="ui-button is-small" onClick={retry}>
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -148,14 +154,14 @@ function StudentDashboard() {
           <Avatar name={user.full_name} photo={user.photo} size="medium" />
           <div>
             <h1>{user.full_name}</h1>
-            <p className="ui-soft">{user.school_class || "No class yet"}</p>
+            <p className="ui-soft">{user.school_class || t("account.noClass")}</p>
           </div>
           <p className="ui-soft">{formatDayFull(clock.date)}</p>
         </header>
         <Lessons days={data.days} clock={clock} />
         <LatestResults results={data.results} />
       </div>
-      <aside className="ov-side" aria-label="Announcements and attendance">
+      <aside className="ov-side" aria-label={t("home.side")}>
         {data.news && <News items={data.news} />}
         <MyAttendance attendance={data.attendance} />
       </aside>

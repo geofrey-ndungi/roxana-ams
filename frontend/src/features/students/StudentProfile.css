@@ -39,15 +39,36 @@
 }
 
 .st-heading > span,
-.st-heading > a {
+.st-heading > :is(a, button) {
   font-size: 15px;
   letter-spacing: 0;
 }
 
-.st-heading > a {
+.st-heading > :is(a, button) {
   margin-block: -12px;
   padding-block: 12px;
   font-weight: 500;
+}
+
+.st-allow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+
+.st-allow small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.st-problem {
+  padding-bottom: 14px;
+  color: var(--danger);
 }
 
 /* Attendance: one bar for all the days, then the number of each */

@@ -21,6 +21,7 @@ from .school_year import (
 )
 from .subject_teachers import SubjectError, classes_of, marks_to_enter
 from .timetable_copy import CopyError, copy_lessons, list_sources
+from .transcripts import release_of
 from django.db.models import Count, Exists, F, OuterRef, Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -31,6 +32,7 @@ from django.db import IntegrityError, transaction
 from rest_framework.decorators import action
 from accounts.logins import make_password, make_username
 from accounts.models import Guardian, User
+from accounts.photos import photo_url
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError
@@ -716,16 +718,12 @@ def student_profile_data(request, student):
         for guardian in student.guardians.all()
     ]
 
-    photo_url = (
-        request.build_absolute_uri(student.photo.url) if student.photo else None
-    )
-
     return {
         "id": student.id,
         "username": student.username,
         "role": student.role,
         "full_name": student.get_full_name() or student.username,
-        "photo": photo_url,
+        "photo": photo_url(request, student),
         "school_class": enrollment.school_class.name if enrollment else None,
         "school_class_id": enrollment.school_class_id if enrollment else None,
         "academic_year": enrollment.academic_year.year if enrollment else None,
@@ -739,22 +737,44 @@ def student_profile_data(request, student):
 
 
 class MyProfileView(APIView):
-    """Everything the profile page needs for the logged-in user."""
+    """Everything the profile page needs for the logged-in user. Administrators can
+    also change theirs. The office does that for everyone else."""
 
     def get(self, request):
+        return Response(self.data_of(request))
+
+    def patch(self, request):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Ask the school office to change your details."}, status=403
+            )
+        serializer = EditTeacherSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(self.data_of(request))
+
+    def data_of(self, request):
         data = student_profile_data(request, request.user)
         # The one the whole school is in, for the top bar
         year = current_academic_year(timezone.localdate())
         data["school_year"] = year.year if year else None
-        if request.user.role == "TEACHER":
+        data["language"] = request.user.language
+        if request.user.role in ("ADMIN", "TEACHER"):
             data["email"] = request.user.email
             data["phone_number"] = request.user.phone_number
+        if request.user.role == "ADMIN":
+            data["first_name"] = request.user.first_name
+            data["last_name"] = request.user.last_name
+            data["gender_code"] = request.user.gender
+        if request.user.role == "TEACHER":
             # Empty for someone who only teaches subjects, or has just joined
             data["class_teacher_of"] = list(
                 request.user.classes_taught.values_list("name", flat=True)
             )
             data["teaches"] = classes_of(request.user)
-        return Response(data)
+        if request.user.role == "STUDENT":
+            data["transcript"] = release_of(request.user)
+        return data
 
 
 class AdminStudentProfileView(APIView):
@@ -797,6 +817,7 @@ class AdminStudentProfileView(APIView):
                 "last_name": student.last_name,
                 "phone_number": student.phone_number,
                 "gender_code": student.gender,
+                "transcript": release_of(student),
                 # False for someone who hasn't been enrolled this year yet
                 "is_current_class": bool(year) and data["academic_year"] == year.year,
                 "is_past_class": bool(year and data["academic_year"])
@@ -850,11 +871,7 @@ class StudentDirectoryView(APIView):
                         student.get_gender_display() if student.gender else None
                     ),
                     "phone_number": student.phone_number,
-                    "photo": (
-                        request.build_absolute_uri(student.photo.url)
-                        if student.photo
-                        else None
-                    ),
+                    "photo": photo_url(request, student),
                     "class_name": (
                         enrollment.school_class.name if enrollment else None
                     ),
@@ -917,11 +934,7 @@ class StudentDirectoryView(APIView):
                 "name": student.get_full_name(),
                 "username": student.username,
                 "password": password,
-                "photo": (
-                    request.build_absolute_uri(student.photo.url)
-                    if student.photo
-                    else None
-                ),
+                "photo": photo_url(request, student),
                 "class_name": school_class.name if school_class else None,
                 "academic_year": year.year if school_class else None,
             },
@@ -955,7 +968,7 @@ class TeacherDashboardView(APIView):
         base = {
             "first_name": user.first_name or user.username,
             "full_name": user.get_full_name() or user.username,
-            "photo": request.build_absolute_uri(user.photo.url) if user.photo else None,
+            "photo": photo_url(request, user),
             "today": today,
         }
 
@@ -1045,11 +1058,7 @@ class TeacherDashboardView(APIView):
             {
                 "enrollment_id": e.id,
                 "name": e.student.get_full_name() or e.student.username,
-                "photo": (
-                    request.build_absolute_uri(e.student.photo.url)
-                    if e.student.photo
-                    else None
-                ),
+                "photo": photo_url(request, e.student),
                 "status": status_by_enrollment.get(e.id),  # None = not marked
             }
             for e in enrollments
@@ -1403,11 +1412,7 @@ class TeacherListView(APIView):
                     "email": teacher.email,
                     "gender": teacher.get_gender_display() if teacher.gender else None,
                     "phone_number": teacher.phone_number,
-                    "photo": (
-                        request.build_absolute_uri(teacher.photo.url)
-                        if teacher.photo
-                        else None
-                    ),
+                    "photo": photo_url(request, teacher),
                     "class_teacher_classes": classes_by_teacher.get(teacher.pk, []),
                     "is_class_teacher": bool(classes_by_teacher.get(teacher.pk)),
                 }
@@ -1440,11 +1445,7 @@ class TeacherListView(APIView):
                 "name": teacher.get_full_name(),
                 "username": teacher.username,
                 "password": password,
-                "photo": (
-                    request.build_absolute_uri(teacher.photo.url)
-                    if teacher.photo
-                    else None
-                ),
+                "photo": photo_url(request, teacher),
                 "class_teacher_of": list(
                     teacher.classes_taught.values_list("name", flat=True)
                 ),
@@ -1511,11 +1512,7 @@ class TeacherDetailView(APIView):
                 "gender_code": teacher.gender,
                 "residence": teacher.residence,
                 "date_of_birth": teacher.date_of_birth,
-                "photo": (
-                    request.build_absolute_uri(teacher.photo.url)
-                    if teacher.photo
-                    else None
-                ),
+                "photo": photo_url(request, teacher),
                 "class_teacher_classes": class_teacher_classes,
                 "is_class_teacher": bool(class_teacher_classes),
                 "teaching_assignments": teaching_assignments,

@@ -1,0 +1,53 @@
+.ui-panes.empty-page {
+  flex-direction: column;
+}
+
+.empty-page :is(h1, h2, p) {
+  margin: 0;
+}
+
+.empty-page header {
+  padding: 16px 28px;
+}
+
+.empty-page h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+}
+
+.empty-page p {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+/* A little above the middle, which looks more centred than the middle itself */
+.empty-page > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 20px 96px;
+  text-align: center;
+}
+
+.empty-page svg {
+  color: #a1a1a8;
+}
+
+.empty-page h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 26px;
+  text-wrap: balance;
+}
+
+@media (max-width: 900px) {
+  .empty-page header {
+    padding: 16px;
+  }
+}

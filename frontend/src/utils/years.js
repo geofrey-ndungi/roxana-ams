@@ -9,6 +9,10 @@ const byStart = (items) =>
 export const currentOf = (items, today = todayIso()) =>
   byStart(items).findLast((item) => item.start_date <= today) || byStart(items)[0];
 
+// For something new: the term going on, and in a break the next one
+export const upcomingOf = (items, today = todayIso()) =>
+  byStart(items).find((item) => item.end_date >= today) || byStart(items).at(-1);
+
 const dayOf = (iso, options) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
     day: "numeric",

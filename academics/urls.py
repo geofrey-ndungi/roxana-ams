@@ -28,9 +28,14 @@ from .examination_views import (
 )
 from .attendance_views import AdminAttendanceView, AdminClassAttendanceView
 from .announcement_views import AnnouncementViewSet
+from .school_analytics import SchoolAnalyticsView
 from .report_cards import ReportCardsView, ReportCommentView
+from .admin_activity import AdminActivityView
 from .student_dashboard import StudentDashboardView
+from .student_records import StudentAttendanceView, StudentReportCardsView
 from .subject_views import SubjectViewSet
+from .teacher_analytics import TeacherAnalyticsView
+from .transcripts import TranscriptReleaseView, TranscriptView
 from .workspace_search import WorkspaceSearchView
 
 
@@ -99,7 +104,24 @@ urlpatterns = router.urls + [
         ExaminationAnalyticsView.as_view(),
         name="examination-analytics",
     ),
+    path(
+        "examination-analytics/school/",
+        SchoolAnalyticsView.as_view(),
+        name="school-analytics",
+    ),
+    path(
+        "examination-analytics/teacher/",
+        TeacherAnalyticsView.as_view(),
+        name="teacher-analytics",
+    ),
     path("profile/me/", MyProfileView.as_view(), name="my-profile"),
+    path("profile/activity/", AdminActivityView.as_view(), name="admin-activity"),
+    path("students/<int:pk>/transcript/", TranscriptView.as_view(), name="transcript"),
+    path(
+        "students/<int:pk>/transcript/release/",
+        TranscriptReleaseView.as_view(),
+        name="transcript-release",
+    ),
     path(
         "students/<int:pk>/profile/",
         AdminStudentProfileView.as_view(),
@@ -108,6 +130,8 @@ urlpatterns = router.urls + [
     path("teacher/dashboard/", TeacherDashboardView.as_view(), name="teacher-dashboard"),
     path("admin/dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
     path("student/dashboard/", StudentDashboardView.as_view(), name="student-dashboard"),
+    path("student/attendance/", StudentAttendanceView.as_view(), name="student-attendance"),
+    path("student/report-cards/", StudentReportCardsView.as_view(), name="student-report-cards"),
     path("admin/attendance/", AdminAttendanceView.as_view(), name="admin-attendance"),
     path(
         "admin/attendance/classes/<int:pk>/",

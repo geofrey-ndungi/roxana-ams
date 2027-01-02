@@ -2,7 +2,7 @@
 .eb-page {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 68px);
+  height: calc(100dvh - 64px);
   min-height: 600px;
   padding-bottom: 28px;
 }
@@ -313,7 +313,7 @@
 
 @media (max-width: 1023px) {
   .eb-page {
-    height: calc(100dvh - 124px); /* the phone menu bar is there as well */
+    height: calc(100dvh - 120px); /* the phone menu bar is there as well */
   }
 }
 

@@ -56,6 +56,53 @@ def follow_timetable(term, school_class_id, subject_id):
         link.save(update_fields=["teacher"])
 
 
+def exam_teachers(term, school_class):
+    """{subject id: teacher id}: the papers of a new exam, and who marks them.
+
+    The Subjects page says who teaches what now, also before the class has a
+    timetable. For a past term only its own timetable knows.
+    """
+    givers = defaultdict(set)
+    names = {}
+    for subject_id, name, teacher_id in Lesson.objects.filter(
+        term=term, school_class=school_class
+    ).values_list("subject_id", "subject__name", "teacher_id"):
+        givers[subject_id].add(teacher_id)
+        names[subject_id] = name
+
+    is_past = term.end_date < timezone.localdate()
+    teachers = {}
+    if not is_past:
+        teachers = dict(
+            SubjectClass.objects.filter(
+                school_class=school_class,
+                teacher__is_active=True,
+                teacher__role="TEACHER",
+            ).values_list("subject_id", "teacher_id")
+        )
+    for subject_id, people in givers.items():
+        if subject_id in teachers:
+            continue
+        if len(people) > 1:
+            raise SubjectError(
+                f"{names[subject_id]} in {school_class.name} has more than one teacher. "
+                + (
+                    "Keep one in the timetable of that term."
+                    if is_past
+                    else "Choose one on the Subjects page."
+                )
+            )
+        teachers[subject_id] = next(iter(people))
+
+    if not teachers:
+        raise SubjectError(
+            f"{school_class.name} has no timetable for that term."
+            if is_past
+            else f"Choose who teaches in {school_class.name} on the Subjects page first."
+        )
+    return teachers
+
+
 def describe_subjects(subjects):
     """What the Subjects page shows about each subject."""
     subjects = list(subjects)

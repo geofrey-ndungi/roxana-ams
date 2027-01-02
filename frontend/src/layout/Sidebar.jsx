@@ -14,28 +14,28 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import Avatar from "../components/Avatar";
+import { readPreference, savePreference } from "../utils/preferences";
 import logo from "../assets/logo.png";
 import "./Sidebar.css";
 
 // What the popup over your own name offers, with a line between the groups.
-// "to" is a page, or a page for each role. Without one it shows as "Soon".
+// "to" is a page. Without one it shows as "Soon".
 const accountGroups = [
   [
-    // Only students have a page of their own for now.
-    { label: "Profile", Icon: UserRound, to: { STUDENT: "/profile" } },
-    { label: "Change password", Icon: KeyRound, isPassword: true },
-    { label: "Settings and privacy", Icon: Settings2, to: "/settings" },
-    { label: "Permissions", Icon: ShieldCheck, adminOnly: true },
+    { label: "account.profile", Icon: UserRound, to: "/profile" },
+    { label: "account.changePassword", Icon: KeyRound, isPassword: true },
+    { label: "account.settings", Icon: Settings2, to: "/settings" },
+    { label: "account.permissions", Icon: ShieldCheck, adminOnly: true },
   ],
   [
-    { label: "Terms of service", Icon: FileText },
-    { label: "Privacy policy", Icon: Lock },
+    { label: "account.terms", Icon: FileText, to: "/terms" },
+    { label: "account.privacy", Icon: Lock, to: "/privacy" },
   ],
-  [{ label: "Log out", Icon: LogOut, isLogout: true }],
+  [{ label: "account.logOut", Icon: LogOut, isLogout: true }],
 ];
 
-const COLLAPSED_KEY = "roxana-sidebar-collapsed";
 const TOOLTIP_DELAY = 250;
 // Pixels the mouse has to travel to count as moved, and not just shaken
 const MOVED = 12;
@@ -50,8 +50,9 @@ function Sidebar({
   onChangePassword,
   onLogout,
 }) {
+  const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem(COLLAPSED_KEY) === "true",
+    () => readPreference("sidebar") === "true",
   );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -69,7 +70,7 @@ function Sidebar({
   const menuButtonRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(COLLAPSED_KEY, String(collapsed));
+    savePreference("sidebar", String(collapsed));
   }, [collapsed]);
 
   useEffect(() => () => clearTimeout(tooltipTimer.current), []);
@@ -186,12 +187,11 @@ function Sidebar({
 
   const renderAccountOption = ({ label, Icon, to, isPassword, isLogout }) => {
     const icon = <Icon size={18} strokeWidth={1.75} aria-hidden="true" />;
-    const path = typeof to === "string" ? to : to?.[user?.role];
 
-    if (path) {
+    if (to) {
       return (
         <Link
-          to={path}
+          to={to}
           className="account-option"
           onClick={() => {
             setAccountOpen(false);
@@ -199,7 +199,7 @@ function Sidebar({
           }}
         >
           {icon}
-          {label}
+          {t(label)}
         </Link>
       );
     }
@@ -216,15 +216,15 @@ function Sidebar({
           onClick={isLogout ? onLogout : openPassword}
         >
           {icon}
-          {label}
+          {t(label)}
         </button>
       );
     }
     return (
       <span className="account-option is-soon">
         {icon}
-        {label}
-        <span className="account-soon">Soon</span>
+        {t(label)}
+        <span className="account-soon">{t("nav.soon")}</span>
       </span>
     );
   };
@@ -245,14 +245,14 @@ function Sidebar({
             className={`nav-item ${inExaminations ? "within" : ""} ${
               inExaminations && !isExaminationsOpen ? "active" : ""
             }`}
-            data-tooltip={item.label}
+            data-tooltip={t(item.label)}
             data-current={inExaminations && !isExaminationsOpen}
             aria-expanded={isExaminationsOpen}
             aria-controls="sidebar-examinations"
             onClick={() => setExaminationsOpen(!isExaminationsOpen)}
           >
             {renderIcon(item)}
-            <span className="sidebar-label">{item.label}</span>
+            <span className="sidebar-label">{t(item.label)}</span>
             <ChevronRight
               className="nav-group-chevron"
               size={16}
@@ -266,14 +266,14 @@ function Sidebar({
                 <NavLink
                   key={child.label}
                   to={child.to}
-                  data-tooltip={child.label}
+                  data-tooltip={t(child.label)}
                   className={({ isActive }) =>
                     `nav-item nav-child ${isActive ? "active" : ""}`
                   }
                   onClick={() => setMobileOpen(false)}
                 >
                   {renderIcon(child)}
-                  <span className="sidebar-label">{child.label}</span>
+                  <span className="sidebar-label">{t(child.label)}</span>
                 </NavLink>
               ))}
             </div>
@@ -287,12 +287,12 @@ function Sidebar({
         <span
           key={item.label}
           className="nav-item nav-item-soon"
-          data-tooltip={`${item.label} (coming soon)`}
+          data-tooltip={t("nav.comingSoon", { name: t(item.label) })}
           aria-disabled="true"
         >
           {renderIcon(item)}
-          <span className="sidebar-label">{item.label}</span>
-          <span className="soon-tag">Soon</span>
+          <span className="sidebar-label">{t(item.label)}</span>
+          <span className="soon-tag">{t("nav.soon")}</span>
         </span>
       );
     }
@@ -301,14 +301,14 @@ function Sidebar({
       <NavLink
         key={item.label}
         to={item.to}
-        data-tooltip={item.label}
+        data-tooltip={t(item.label)}
         className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
         onClick={() => setMobileOpen(false)}
       >
         {renderIcon(item)}
-        <span className="sidebar-label">{item.label}</span>
+        <span className="sidebar-label">{t(item.label)}</span>
         {item.to === "/announcements" && unread > 0 && (
-          <span className="nav-count" role="img" aria-label={`${unread} new`}>
+          <span className="nav-count" role="img" aria-label={t("nav.newCount", { count: unread })}>
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -327,7 +327,7 @@ function Sidebar({
         <Fragment key={item.label}>
           {showSection && (
             <div className="sidebar-section">
-              <span>{item.section}</span>
+              <span>{t(item.section)}</span>
             </div>
           )}
           {renderItem(item)}
@@ -354,7 +354,9 @@ function Sidebar({
           type="button"
           className="mobile-menu-btn"
           onClick={() => setMobileOpen(true)}
-          aria-label={unread ? `Open menu, ${unread} new announcements` : "Open menu"}
+          aria-label={
+            unread ? t("nav.openMenuWithNews", { count: unread }) : t("nav.openMenu")
+          }
         >
           <Menu size={20} strokeWidth={1.75} />
           {unread > 0 && <span className="menu-dot" aria-hidden="true" />}
@@ -365,7 +367,7 @@ function Sidebar({
         type="button"
         className={`sidebar-backdrop ${mobileOpen ? "visible" : ""}`}
         onClick={() => setMobileOpen(false)}
-        aria-label="Close menu"
+        aria-label={t("nav.closeMenu")}
         tabIndex={mobileOpen ? 0 : -1}
       />
 
@@ -373,7 +375,7 @@ function Sidebar({
         className={`sidebar ${collapsed ? "sidebar-collapsed" : ""} ${
           mobileOpen ? "mobile-open" : ""
         }`}
-        aria-label="Main navigation"
+        aria-label={t("nav.label")}
         onPointerOver={showTooltip}
         onPointerLeave={hideTooltip}
         onFocus={(event) => {
@@ -388,9 +390,9 @@ function Sidebar({
             type="button"
             className="sidebar-toggle"
             onClick={() => setCollapsed(!collapsed)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
             aria-expanded={!collapsed}
-            data-tooltip="Expand sidebar"
+            data-tooltip={t("nav.expand")}
           >
             {collapsed ? (
               <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -402,7 +404,7 @@ function Sidebar({
             type="button"
             className="sidebar-close"
             onClick={() => setMobileOpen(false)}
-            aria-label="Close menu"
+            aria-label={t("nav.closeMenu")}
           >
             <X size={20} strokeWidth={1.75} />
           </button>
@@ -425,7 +427,7 @@ function Sidebar({
           {schoolItems.length > 0 && (
             <>
               <div className="sidebar-section">
-                <span>{sectionTitle}</span>
+                <span>{t(sectionTitle)}</span>
               </div>
               {schoolItems.map((item) => renderItem(item))}
             </>
@@ -455,7 +457,7 @@ function Sidebar({
               id="sidebar-account-popover"
               className={`account-popover ${accountOpen ? "open" : ""}`}
               role="group"
-              aria-label="Your account"
+              aria-label={t("account.label")}
             >
               {accountGroups.map((group) => (
                 <ul key={group[0].label} className="account-group">

@@ -15,7 +15,6 @@ function useOpenItem(name) {
       { search: `?${name}=${id}` },
       { replace: !isNarrow, state: isNarrow ? { fromList: true } : undefined },
     );
-    if (isNarrow) window.scrollTo(0, 0);
   };
 
   // To the one before or after it, without another step for the Back button

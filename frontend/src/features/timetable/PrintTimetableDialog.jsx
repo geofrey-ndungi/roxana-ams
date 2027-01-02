@@ -1,14 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Download, SquareArrowOutUpRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import logo from "../../assets/logo.png"; // the same logo file the sidebar uses
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
 import Segments from "../../components/Segments";
 import Switch from "../../components/Switch";
+import { readPreference, savePreference } from "../../utils/preferences";
 import SheetPreview from "./SheetPreview";
 import "./PrintTimetableDialog.css";
-
-const STORAGE_KEY = "timetable-print-options";
 
 const DEFAULT_OPTIONS = {
   schoolName: "Roxana School",
@@ -24,11 +24,12 @@ const DEFAULT_OPTIONS = {
   showDate: true,
 };
 
+// The labels are names from the word list
 const SCOPES = [
-  { value: "class", label: "One class" },
-  { value: "allClasses", label: "All classes" },
-  { value: "teacher", label: "One teacher" },
-  { value: "allTeachers", label: "All teachers" },
+  { value: "class", label: "printing.oneClass" },
+  { value: "allClasses", label: "printing.allClasses" },
+  { value: "teacher", label: "printing.oneTeacher" },
+  { value: "allTeachers", label: "printing.allTeachers" },
 ];
 
 const PAPERS = [
@@ -38,19 +39,19 @@ const PAPERS = [
 ];
 
 const DIRECTIONS = [
-  { value: "landscape", label: "Landscape" },
-  { value: "portrait", label: "Portrait" },
+  { value: "landscape", label: "printing.landscape" },
+  { value: "portrait", label: "printing.portrait" },
 ];
 
 const COLOURS = [
-  { value: "colour", label: "Colour" },
-  { value: "black", label: "Black" },
+  { value: "colour", label: "printing.colour" },
+  { value: "black", label: "printing.black" },
 ];
 
 // The choices from last time are remembered on this computer
 const loadOptions = () => {
   try {
-    return { ...DEFAULT_OPTIONS, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) };
+    return { ...DEFAULT_OPTIONS, ...JSON.parse(readPreference("printing")) };
   } catch {
     return DEFAULT_OPTIONS;
   }
@@ -61,6 +62,9 @@ const slug = (text) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+
+const translated = (options, t) =>
+  options.map((option) => ({ ...option, label: t(option.label) }));
 
 const toOptions = (list) =>
   list.map(({ id, name }) => ({ value: String(id), label: name }));
@@ -94,6 +98,7 @@ function SwitchRow({ label, ...input }) {
 }
 
 function TextRow({ label, onChange, ...input }) {
+  const { t } = useTranslation();
   const id = useId();
   return (
     <div className="sheet-row">
@@ -102,7 +107,7 @@ function TextRow({ label, onChange, ...input }) {
         id={id}
         type="text"
         autoComplete="off"
-        placeholder="Optional"
+        placeholder={t("common.optional")}
         onChange={(event) => onChange(event.target.value)}
         {...input}
       />
@@ -122,6 +127,7 @@ function PrintTimetableDialog({
   ownerName = "",
   onClose,
 }) {
+  const { t } = useTranslation();
   const [options, setOptions] = useState(loadOptions);
   const [scope, setScope] = useState("class"); // admin only
   const [classId, setClassId] = useState(currentClassId ?? classes[0]?.id ?? "");
@@ -184,7 +190,7 @@ function PrintTimetableDialog({
 
   const handleCreate = async () => {
     if (!owners.some((owner) => owner.lessons.length > 0)) {
-      setError("There are no lessons to print yet.");
+      setError(t("printing.nothing"));
       return;
     }
 
@@ -193,7 +199,7 @@ function PrintTimetableDialog({
 
     try {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(options));
+        savePreference("printing", JSON.stringify(options));
       } catch {
         // Remembering the choices is a bonus, so a failure here is fine
       }
@@ -210,7 +216,7 @@ function PrintTimetableDialog({
         filename: `timetable-${slug(`${name} ${termLabel}`)}.pdf`,
       });
     } catch (err) {
-      setError("Couldn't create the PDF. Please try again.");
+      setError(t("printing.failed"));
       console.error(err);
     } finally {
       setBusy(false);
@@ -232,33 +238,33 @@ function PrintTimetableDialog({
         bare
         size="sheet"
         className="print-timetable"
-        title="Timetable PDF"
+        title={t("printing.pdf")}
         closeOnBackdrop={false}
         onClose={onClose}
       >
         <header className="sheet-head">
           <button type="button" className="ui-link" onClick={() => setPdf(null)}>
-            Back
+            {t("common.back")}
           </button>
-          <h2>Timetable PDF</h2>
+          <h2>{t("printing.pdf")}</h2>
           <button type="button" className="ui-link" onClick={handlePrint}>
-            Print
+            {t("common.print")}
           </button>
         </header>
         <iframe
           ref={frameRef}
           className="pd-frame"
           src={pdf.url}
-          title="Timetable preview"
+          title={t("printing.pdfPreview")}
         />
         <footer className="pd-foot">
           <a className="ui-button is-white" href={pdf.url} target="_blank" rel="noreferrer">
             <SquareArrowOutUpRight size={18} strokeWidth={1.8} aria-hidden="true" />
-            Open in new tab
+            {t("printing.newTab")}
           </a>
           <a className="ui-button is-white" href={pdf.url} download={pdf.filename}>
             <Download size={18} strokeWidth={1.8} aria-hidden="true" />
-            Download
+            {t("common.download")}
           </a>
         </footer>
       </Dialog>
@@ -273,16 +279,16 @@ function PrintTimetableDialog({
       bare
       size="sheet"
       className="print-timetable"
-      title="Print timetable"
+      title={t("printing.title")}
       canClose={!busy}
       closeOnBackdrop={false}
       onClose={onClose}
     >
       <header className="sheet-head">
         <button type="button" className="ui-link" disabled={busy} onClick={onClose}>
-          Cancel
+          {t("common.cancel")}
         </button>
-        <h2>Print timetable</h2>
+        <h2>{t("printing.title")}</h2>
         <button
           type="button"
           className="ui-link"
@@ -290,7 +296,7 @@ function PrintTimetableDialog({
           aria-busy={busy}
           onClick={handleCreate}
         >
-          {busy ? "Creating…" : "Create PDF"}
+          {t(busy ? "printing.creating" : "printing.create")}
         </button>
       </header>
 
@@ -303,14 +309,19 @@ function PrintTimetableDialog({
               periods={periods}
               options={options}
               logo={logo}
-              label={`Preview: ${pages[0].subtitle}, ${paperName}, ${options.orientation}, ${
-                options.colour ? "colour" : "black and white"
-              }`}
+              label={t("printing.preview", {
+                what: [
+                  pages[0].subtitle,
+                  paperName,
+                  t(`printing.${options.orientation}`),
+                  t(options.colour ? "printing.colour" : "printing.blackAndWhite"),
+                ].join(", "),
+              })}
             />
           ) : (
-            <p>No lessons yet</p>
+            <p>{t("printing.noLessons")}</p>
           )}
-          {isAll && pages.length > 0 && <p>Page 1 of {pages.length}</p>}
+          {isAll && pages.length > 0 && <p>{t("printing.pageOf", { count: pages.length })}</p>}
         </div>
 
         <div className="pd-options">
@@ -321,17 +332,17 @@ function PrintTimetableDialog({
           )}
 
           {isAdmin && (
-            <section className="sheet-group" aria-label="What to print">
+            <section className="sheet-group" aria-label={t("printing.what")}>
               <ChoiceRow
-                label="Print"
-                options={SCOPES}
+                label={t("common.print")}
+                options={translated(SCOPES, t)}
                 value={scope}
                 onChange={change(setScope)}
               />
               {scope === "class" && (
                 <ChoiceRow
-                  label="Class"
-                  placeholder="No classes yet"
+                  label={t("common.class")}
+                  placeholder={t("printing.noClasses")}
                   options={toOptions(classes)}
                   value={classId}
                   onChange={change(setClassId)}
@@ -339,8 +350,8 @@ function PrintTimetableDialog({
               )}
               {scope === "teacher" && (
                 <ChoiceRow
-                  label="Teacher"
-                  placeholder="No teachers yet"
+                  label={t("common.teacher")}
+                  placeholder={t("printing.noTeachers")}
                   options={toOptions(teachers)}
                   value={teacherId}
                   onChange={change(setTeacherId)}
@@ -349,36 +360,40 @@ function PrintTimetableDialog({
             </section>
           )}
 
-          <section className="sheet-group" aria-label="Page">
-            <ChoiceRow label="Paper" options={PAPERS} {...bind("paper")} />
-            <SegmentRow label="Direction" options={DIRECTIONS} {...bind("orientation")} />
+          <section className="sheet-group" aria-label={t("printing.page")}>
+            <ChoiceRow label={t("printing.paper")} options={PAPERS} {...bind("paper")} />
             <SegmentRow
-              label="Colours"
-              options={COLOURS}
+              label={t("printing.direction")}
+              options={translated(DIRECTIONS, t)}
+              {...bind("orientation")}
+            />
+            <SegmentRow
+              label={t("printing.colours")}
+              options={translated(COLOURS, t)}
               value={options.colour ? "colour" : "black"}
               onChange={(value) => bind("colour").onChange(value === "colour")}
             />
           </section>
 
-          <section className="sheet-group" aria-label="Show">
-            <SwitchRow label="School logo" {...bindSwitch("showLogo")} />
+          <section className="sheet-group" aria-label={t("printing.show")}>
+            <SwitchRow label={t("printing.logo")} {...bindSwitch("showLogo")} />
             {view === "class" && (
-              <SwitchRow label="Teacher names" {...bindSwitch("showTeacher")} />
+              <SwitchRow label={t("printing.teacherNames")} {...bindSwitch("showTeacher")} />
             )}
-            <SwitchRow label="Rooms" {...bindSwitch("showRoom")} />
-            <SwitchRow label="Join double lessons" {...bindSwitch("merge")} />
-            <SwitchRow label="Date printed" {...bindSwitch("showDate")} />
+            <SwitchRow label={t("printing.rooms")} {...bindSwitch("showRoom")} />
+            <SwitchRow label={t("printing.joinDoubles")} {...bindSwitch("merge")} />
+            <SwitchRow label={t("printing.datePrinted")} {...bindSwitch("showDate")} />
           </section>
 
-          <section className="sheet-group" aria-label="Words on the page">
+          <section className="sheet-group" aria-label={t("printing.words")}>
             <TextRow
-              label="Title"
+              label={t("printing.pageTitle")}
               maxLength={60}
               {...bind("title")}
               placeholder={autoTitle}
             />
-            <TextRow label="School name" maxLength={60} {...bind("schoolName")} />
-            <TextRow label="Footer note" maxLength={120} {...bind("note")} />
+            <TextRow label={t("printing.schoolName")} maxLength={60} {...bind("schoolName")} />
+            <TextRow label={t("printing.footerNote")} maxLength={120} {...bind("note")} />
           </section>
         </div>
       </div>

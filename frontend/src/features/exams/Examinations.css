@@ -240,23 +240,6 @@
   width: 80px;
 }
 
-/* The dialog for a new examination */
-
-.ex-class-picker {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 0 16px;
-  min-width: 0;
-  border: 0;
-}
-
-.ex-class-picker legend {
-  margin-bottom: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 18px;
-}
-
 @media (min-width: 1500px) {
   .ex-marks :is(th, td):first-child {
     width: 260px;

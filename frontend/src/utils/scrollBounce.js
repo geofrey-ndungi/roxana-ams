@@ -3,10 +3,10 @@
 // Macs, iPhones and Android phones already do this by themselves, so this only
 // adds it for a mouse wheel or a touchpad on other computers.
 
-const STRETCH = 0.35; // how easily the content stretches. Lower is stiffer.
-const MAX_PULL = 110; // px, so a very fast scroll doesn't stretch too far
-const SPRING = 20; // how fast it springs back. Higher is faster.
-const PULL_FADES = 0.08; // seconds for a pull to die out after the last scroll
+const STRETCH = 0.5; // how easily the content stretches. Lower is stiffer.
+const MAX_PULL = 150; // px, so a very fast scroll doesn't stretch too far
+const SPRING = 15; // how fast it springs back. Higher is faster.
+const PULL_FADES = 0.11; // seconds for a pull to die out after the last scroll
 const NEW_SCROLL = 200; // ms without scrolling before it counts as a new scroll
 const GIVE_UP = 600; // ms to wait for the page to reach its end
 const NEAR_END = 12; // px from the end where the stretch may begin
@@ -20,31 +20,35 @@ const lastScrollTop = (box) => box.scrollHeight - box.clientHeight;
 const canScroll = (box, delta) =>
   delta > 0 ? box.scrollTop < lastScrollTop(box) - 1 : box.scrollTop > 1;
 
-// The list, window or page that this scroll moves, or null for none.
+// The list, window or page that this scroll moves, or null for none. When all of them
+// are at their end, it is the one that bounces: the page, or else the innermost list.
 function findScroller(target, delta) {
   const page = document.scrollingElement;
   let box = target instanceof Element ? target : null;
+  let atEnd = null;
   for (; box && box !== page && box !== document.body; box = box.parentElement) {
     if (lastScrollTop(box) > 1) {
       const style = getComputedStyle(box);
       const scrolls = style.overflowY === "auto" || style.overflowY === "scroll";
       const keepsScroll = style.overscrollBehaviorY !== "auto";
+      const isSidebar = box.matches(".sidebar-nav");
       if (scrolls && (keepsScroll || canScroll(box, delta))) {
         // The sidebar scrolls when it has to, but it never bounces.
-        return box.matches(".sidebar-nav") ? null : box;
+        return isSidebar ? null : box;
       }
+      if (scrolls && !isSidebar) atEnd ??= box;
     }
     // The page behind an open window stays still.
     if (box.matches("dialog, [popover]")) return null;
   }
-  return lastScrollTop(page) > 1 ? page : null;
+  return lastScrollTop(page) > 1 ? page : atEnd;
 }
 
-// What moves. On the page the sidebar stays still, and in a list or a window
+// What moves. On the page the sidebar and the top bar stay still, and in a list or a window
 // only the content moves, not its frame.
 function findContent(scroller) {
   if (scroller === document.scrollingElement) {
-    return [...document.querySelectorAll(".app-main")];
+    return [...document.querySelectorAll(".app-main > :not(.workspace-bar)")];
   }
   return [...scroller.children];
 }
@@ -122,6 +126,9 @@ export function startScrollBounce() {
     if (lessMotion.matches) return;
     // Windows already bounces for a touchpad. A mouse wheel moves in steps of 120.
     if (isWindows && event.wheelDeltaY % 120 !== 0) return;
+
+    // A message at the bottom of the window would move along with the content
+    if (document.querySelector(".toast")) return;
 
     const found = findScroller(event.target, event.deltaY);
     if (!found) return;

@@ -1,15 +1,16 @@
 import { Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import "./ThemePicker.css";
 
 const themes = [
   {
     value: "light",
-    label: "Light",
+    label: "settings.light",
     colors: { page: "#f5f5f7", side: "#dcdce3", card: "#ffffff", title: "#1d1d1f", line: "#c9c9d1" },
   },
   {
     value: "dark",
-    label: "Dark",
+    label: "settings.dark",
     colors: { page: "#0b0b0c", side: "#212123", card: "#2f2f32", title: "#f5f5f7", line: "#5f5f66" },
   },
 ];
@@ -31,8 +32,9 @@ function Preview({ colors }) {
 }
 
 function ThemePicker({ theme, onChange }) {
+  const { t } = useTranslation();
   return (
-    <div className="theme-picker" role="radiogroup" aria-label="Appearance">
+    <div className="theme-picker" role="radiogroup" aria-label={t("settings.appearance")}>
       {themes.map(({ value, label, colors }) => (
         <label key={value} className="theme-choice">
           <input
@@ -43,7 +45,7 @@ function ThemePicker({ theme, onChange }) {
             onChange={() => onChange(value)}
           />
           <Preview colors={colors} />
-          {label}
+          {t(label)}
           <span className="theme-tick" aria-hidden="true">
             <Check size={14} strokeWidth={3.4} />
           </span>

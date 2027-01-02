@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./AttendanceRing.css";
 
 const RADIUS = 64;
@@ -5,15 +6,16 @@ const LENGTH = 2 * Math.PI * RADIUS;
 const GAP = 3;
 
 const PARTS = [
-  { key: "PRESENT", label: "Present", color: "var(--green)" },
-  { key: "LATE", label: "Late", color: "var(--orange)" },
-  { key: "EXCUSED", label: "Excused", color: "var(--cyan)" },
-  { key: "ABSENT", label: "Absent", color: "var(--red)" },
+  { key: "PRESENT", color: "var(--green)" },
+  { key: "LATE", color: "var(--orange)" },
+  { key: "EXCUSED", color: "var(--cyan)" },
+  { key: "ABSENT", color: "var(--red)" },
 ];
 
 // counts: { PRESENT, LATE, EXCUSED, ABSENT }. "total" is the whole ring, so
 // anything not counted yet stays grey. "value" and "caption" go in the middle.
 function AttendanceRing({ counts, total, value, caption }) {
+  const { t } = useTranslation();
   const segments = PARTS.map((part, index) => ({
     ...part,
     size: counts[part.key],
@@ -49,11 +51,11 @@ function AttendanceRing({ counts, total, value, caption }) {
         </p>
       </div>
       <dl>
-        {PARTS.map(({ key, label, color }) => (
+        {PARTS.map(({ key, color }) => (
           <div key={key}>
             <dt>
               <span className="ui-dot" style={{ "--dot": color }} />
-              {label}
+              {t(`attendance.${key}`)}
             </dt>
             <dd>{counts[key]}</dd>
           </div>

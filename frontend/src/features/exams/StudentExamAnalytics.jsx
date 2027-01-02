@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import {
   absentSubjects,
-  examName,
+  examOptionsOf,
   isMissing,
-  LEVEL_NAMES,
   levelGroup,
+  levelName,
   levelRange,
   mark as formatMark,
   summarise,
@@ -22,11 +23,12 @@ const toNumber = (value) => (isMissing(value) ? null : Number(value));
 const yearOf = (termLabel) => termLabel.match(/\d{4}/)?.[0];
 
 function Summary({ marks, levels }) {
+  const { t } = useTranslation();
   return (
     <dl className="mr-summary">
-      {summarise(marks, levels).map(([value, label]) => (
-        <div key={label}>
-          <dt>{label}</dt>
+      {summarise(marks, levels).map(([value, key]) => (
+        <div key={key}>
+          <dt>{t(`exams.${key}`)}</dt>
           <dd>{value}</dd>
         </div>
       ))}
@@ -35,16 +37,17 @@ function Summary({ marks, levels }) {
 }
 
 function LearningAreas({ marks, absent }) {
+  const { t } = useTranslation();
   return (
     <section className="mr-areas">
-      <h2>Learning areas</h2>
+      <h2>{t("exams.learningAreas")}</h2>
       <table>
         <thead>
           <tr>
-            <th scope="col">Learning area</th>
-            <th scope="col">Exam mark</th>
-            <th scope="col">Points</th>
-            <th scope="col">Level</th>
+            <th scope="col">{t("exams.learningArea")}</th>
+            <th scope="col">{t("exams.examMark")}</th>
+            <th scope="col">{t("exams.points")}</th>
+            <th scope="col">{t("exams.level")}</th>
           </tr>
         </thead>
         <tbody>
@@ -63,7 +66,7 @@ function LearningAreas({ marks, absent }) {
           {absent.map((subject) => (
             <tr key={subject.subject}>
               <th scope="row">{subject.subject_name}</th>
-              <td className="ui-soft">Absent</td>
+              <td className="ui-soft">{t("exams.absent")}</td>
               <td>–</td>
               <td>–</td>
             </tr>
@@ -75,15 +78,16 @@ function LearningAreas({ marks, absent }) {
 }
 
 function LevelKey({ levels }) {
+  const { t } = useTranslation();
   return (
     <section className="mr-section mr-levels">
-      <h2>What the levels mean</h2>
+      <h2>{t("exams.levelsMeaning")}</h2>
       <table>
         <thead>
           <tr>
-            <th scope="col">Level</th>
-            <th scope="col">Marks</th>
-            <th scope="col">Points</th>
+            <th scope="col">{t("exams.level")}</th>
+            <th scope="col">{t("exams.marks")}</th>
+            <th scope="col">{t("exams.points")}</th>
           </tr>
         </thead>
         <tbody>
@@ -93,7 +97,7 @@ function LevelKey({ levels }) {
               <tr key={level.grade}>
                 <th scope="row">
                   <b className={`is-${group}`}>{level.grade}</b>
-                  {LEVEL_NAMES[group]}
+                  {levelName(group)}
                 </th>
                 <td>{levelRange(levels, index)}</td>
                 <td>{level.points}</td>
@@ -107,6 +111,7 @@ function LevelKey({ levels }) {
 }
 
 function Results({ result }) {
+  const { t } = useTranslation();
   const [showClass, setShowClass] = useState(true);
   const { examination } = result;
   const history = result.student_analytics?.history ?? [];
@@ -145,7 +150,7 @@ function Results({ result }) {
       <Summary marks={marks} levels={levels} />
 
       <LevelLineChart
-        title="My marks in each learning area"
+        title={t("exams.myMarks")}
         items={areas}
         levels={levels}
         height={240}
@@ -158,14 +163,14 @@ function Results({ result }) {
         <div>
           <LearningAreas marks={marks} absent={absent} />
           <section className="mr-section">
-            <h2>Comment from your class teacher</h2>
-            <p className="ui-soft">No comment yet</p>
+            <h2>{t("exams.comment")}</h2>
+            <p className="ui-soft">{t("exams.noComment")}</p>
           </section>
         </div>
         <div>
           {exams.length > 1 && (
             <LevelLineChart
-              title="My mean this year"
+              title={t("exams.myMeanThisYear")}
               items={exams.map((exam, index) => ({
                 key: exam.id,
                 label: exam.term_label.replace(year, "").trim(),
@@ -189,6 +194,7 @@ function Results({ result }) {
 
 // The same lines as the page, so nothing moves when the marks arrive
 function Loading() {
+  const { t } = useTranslation();
   const bone = (width, height, margin = 0) => (
     <span className="ui-bone" style={{ width, height, margin }} />
   );
@@ -196,7 +202,7 @@ function Loading() {
     <span key={width}>{bone(`${width}%`, 12, "0 0 32px")}</span>
   ));
   return (
-    <div role="status" aria-label="Loading results">
+    <div role="status" aria-label={t("exams.loading")}>
       <div className="mr-summary">
         {[1, 2, 3, 4].map((item) => (
           <div key={item}>
@@ -233,18 +239,12 @@ function StudentExamAnalytics({
   error,
   onExamChange,
 }) {
+  const { t } = useTranslation();
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
 
   const isCurrent = Boolean(result) && resultExamId === String(selectedId);
-  const options = useMemo(
-    () =>
-      examinations.map((exam) => ({
-        value: String(exam.id),
-        label: examName(exam.title, exam.term_label),
-      })),
-    [examinations]
-  );
+  const options = useMemo(() => examOptionsOf(examinations), [examinations]);
   const className =
     examinations.find((exam) => String(exam.id) === String(selectedId))
       ?.class_name ?? user.school_class;
@@ -263,7 +263,7 @@ function StudentExamAnalytics({
       pdf.save(fileName);
     } catch (requestError) {
       console.error(requestError);
-      setDownloadError("Couldn't download the report card. Please try again.");
+      setDownloadError(t("reportCards.downloadFailed"));
     } finally {
       setDownloading(false);
     }
@@ -283,7 +283,7 @@ function StudentExamAnalytics({
           <Results result={result} />
         ) : (
           <section className="ui-message mr-message">
-            <h2>No marks yet</h2>
+            <h2>{t("exams.noMarks")}</h2>
           </section>
         )}
       </div>
@@ -291,7 +291,7 @@ function StudentExamAnalytics({
   } else if (!error) {
     content = (
       <section className="ui-message mr-message">
-        <h2>No results yet</h2>
+        <h2>{t("exams.noResults")}</h2>
       </section>
     );
   }
@@ -311,8 +311,9 @@ function StudentExamAnalytics({
             <CustomDropdown
               isSmall
               className="mr-picker"
-              label="Exam"
+              label={t("exams.exam")}
               value={selectedId}
+              search={t("exams.searchExams")}
               options={options}
               onChange={onExamChange}
             />
@@ -323,7 +324,7 @@ function StudentExamAnalytics({
               disabled={!hasMarks || downloading}
               aria-busy={downloading}
             >
-              Download report card
+              {t("reportCards.download")}
             </button>
           </div>
         )}

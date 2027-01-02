@@ -10,6 +10,8 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.photos import photo_url
+
 from .models import (
     Attendance,
     Enrollment,
@@ -17,11 +19,11 @@ from .models import (
     ExaminationAbsence,
     ExaminationMark,
     ExaminationSubject,
-    Lesson,
     SchoolClass,
     Subject,
     Term,
 )
+from .subject_teachers import SubjectError, exam_teachers
 
 
 def _level_bands(school_class_name):
@@ -86,9 +88,15 @@ def _done(exam_subject, examination):
 
 
 def _exam_data(examination, user):
-    subjects = examination.exam_subjects.select_related("subject", "teacher")
+    # One query for all of them: the list has this for every exam of the school
+    papers = list(
+        examination.exam_subjects.select_related("subject", "teacher")
+        .annotate(mark_count=Count("marks"))
+        .order_by("subject__name")  # counting drops the usual order
+    )
+    subjects = papers
     if user.role == "TEACHER":
-        subjects = subjects.filter(teacher=user)
+        subjects = [paper for paper in papers if paper.teacher_id == user.id]
 
     data = {
         "id": examination.id,
@@ -114,18 +122,15 @@ def _exam_data(examination, user):
                 "teacher_name": _name(item.teacher),
                 "max_score": str(item.max_score),
                 "submitted": item.submitted_at is not None,
-                "student_count": item.marks.count(),
+                "student_count": item.mark_count,
                 **({"done": _done(item, examination)} if user.role == "TEACHER" else {}),
             }
             for item in subjects
         ],
     }
     if user.role != "STUDENT":
-        all_subjects = examination.exam_subjects.all()
-        data["submitted_count"] = all_subjects.filter(
-            submitted_at__isnull=False
-        ).count()
-        data["subject_count"] = all_subjects.count()
+        data["submitted_count"] = sum(paper.submitted_at is not None for paper in papers)
+        data["subject_count"] = len(papers)
         data["include_rankings"] = examination.include_rankings
     return data
 
@@ -164,35 +169,14 @@ def _validated_exam_classes(raw_class_ids):
     return school_classes, None
 
 
-def _subject_teachers_for_class(term, school_class):
-    assignments = Lesson.objects.filter(term=term, school_class=school_class).values_list(
-        "subject_id", "teacher_id"
-    ).distinct()
-    teachers_by_subject = defaultdict(set)
-    for subject_id, teacher_id in assignments:
-        teachers_by_subject[subject_id].add(teacher_id)
-    if not teachers_by_subject:
-        return None, (
-            f"Add {school_class.name}'s subject and teacher assignments to the "
-            "timetable before creating an examination."
-        )
-    if any(len(teachers) != 1 for teachers in teachers_by_subject.values()):
-        return None, (
-            f"Each subject in {school_class.name} must have exactly one assigned "
-            "teacher in the timetable before an examination can be created."
-        )
-    return teachers_by_subject, None
-
-
-def _create_exam_subjects(examination, teachers_by_subject):
+def _create_exam_subjects(examination, teachers):
+    """teachers: {subject id: teacher id}, from exam_teachers()"""
     return ExaminationSubject.objects.bulk_create(
         [
             ExaminationSubject(
-                examination=examination,
-                subject_id=subject_id,
-                teacher_id=next(iter(teachers)),
+                examination=examination, subject_id=subject_id, teacher_id=teacher_id
             )
-            for subject_id, teachers in teachers_by_subject.items()
+            for subject_id, teacher_id in teachers.items()
         ]
     )
 
@@ -202,7 +186,7 @@ class ExaminationListCreateView(APIView):
         user = request.user
         examinations = Examination.objects.select_related(
             "term__academic_year", "school_class"
-        ).prefetch_related("exam_subjects__subject", "exam_subjects__teacher")
+        )
 
         # For the Report cards page: only the class they are the class teacher of
         for_report_cards = request.query_params.get("report_cards") == "true"
@@ -280,12 +264,10 @@ class ExaminationListCreateView(APIView):
 
         assignments_by_class = []
         for school_class in school_classes:
-            teachers_by_subject, assignment_error = _subject_teachers_for_class(
-                term, school_class
-            )
-            if assignment_error:
-                return Response({"detail": assignment_error}, status=400)
-            assignments_by_class.append(teachers_by_subject)
+            try:
+                assignments_by_class.append(exam_teachers(term, school_class))
+            except SubjectError as error:
+                return Response({"detail": str(error)}, status=400)
 
         duplicate_classes = list(
             Examination.objects.filter(
@@ -407,12 +389,10 @@ class ExaminationDetailView(APIView):
         ]
         assignments_by_class = {}
         for school_class in added_classes:
-            assignments, assignment_error = _subject_teachers_for_class(
-                term, school_class
-            )
-            if assignment_error:
-                return Response({"detail": assignment_error}, status=400)
-            assignments_by_class[school_class.id] = assignments
+            try:
+                assignments_by_class[school_class.id] = exam_teachers(term, school_class)
+            except SubjectError as error:
+                return Response({"detail": str(error)}, status=400)
 
         duplicate_exists = Examination.objects.filter(
             title=title, term=term, school_class__in=school_classes
@@ -623,11 +603,7 @@ def _roster(exam_subject, request):
             "enrollment": enrollment.id,
             "student_id": enrollment.student_id,
             "student_name": _name(enrollment.student),
-            "photo": (
-                request.build_absolute_uri(enrollment.student.photo.url)
-                if enrollment.student.photo
-                else None
-            ),
+            "photo": photo_url(request, enrollment.student),
             "score": (
                 str(saved_marks[enrollment.id].score)
                 if enrollment.id in saved_marks
@@ -1223,12 +1199,14 @@ def _previous_percentages(examination, student_ids, subject_ids):
     return previous
 
 
-def _student_year(examination, enrollment, subject_ids):
+def _student_year(examination, enrollment, subject_ids, with_unreleased=False):
     """A student's marks in this exam and every released one of its year, oldest first."""
+    visible = Q(examination_subject__examination=examination) | Q(
+        examination_subject__examination__released_at__isnull=False
+    )
     marks = (
         ExaminationMark.objects.filter(
-            Q(examination_subject__examination=examination)
-            | Q(examination_subject__examination__released_at__isnull=False),
+            Q() if with_unreleased else visible,
             enrollment__student=enrollment.student_id,
             enrollment__academic_year=examination.term.academic_year,
             examination_subject__subject__in=subject_ids,
@@ -1272,7 +1250,32 @@ def _student_year(examination, enrollment, subject_ids):
     for exam_id, subject_id in papers:
         exams[exam_id]["subjects"].append(subject_id)
 
-    for row in exams.values():
+    # How the class did, in the same subjects
+    by_student = defaultdict(lambda: defaultdict(dict))
+    class_marks = ExaminationMark.objects.filter(
+        examination_subject__examination__in=exams,
+        examination_subject__subject__in=subject_ids,
+    ).values_list(
+        "examination_subject__examination_id",
+        "enrollment_id",
+        "examination_subject__subject_id",
+        "score",
+        "examination_subject__max_score",
+    )
+    for exam_id, enrollment_id, subject_id, score, max_score in class_marks:
+        by_student[exam_id][enrollment_id][subject_id] = float(score / max_score * 100)
+
+    for exam_id, row in exams.items():
+        by_subject = defaultdict(list)
+        means = []
+        for class_scores in by_student[exam_id].values():
+            means.append(sum(class_scores.values()) / len(class_scores))
+            for subject_id, percentage in class_scores.items():
+                by_subject[subject_id].append(percentage)
+        row["class_mean"] = round(sum(means) / len(means), 2)
+        row["class_marks"] = {
+            key: round(sum(values) / len(values), 2) for key, values in by_subject.items()
+        }
         scores = row["marks"].values()
         row["total"] = round(sum(scores), 2)
         row["mean"] = round(sum(scores) / len(scores), 2)
@@ -1327,7 +1330,14 @@ class ExaminationAnalyticsView(APIView):
             )
             subject_ids = list(assigned.values_list("subject_id", flat=True))
             return Response(
-                {"exams": _student_year(examination, enrollment, subject_ids)}
+                {
+                    "exams": _student_year(
+                        examination,
+                        enrollment,
+                        subject_ids,
+                        with_unreleased=user.role == "ADMIN",
+                    )
+                }
             )
 
         marks = ExaminationMark.objects.filter(
@@ -1389,12 +1399,9 @@ class ExaminationAnalyticsView(APIView):
                 {
                     "id": enrollment.id,
                     "name": _name(enrollment.student),
-                    "photo": (
-                        request.build_absolute_uri(enrollment.student.photo.url)
-                        if enrollment.student.photo
-                        else None
-                    ),
+                    "photo": photo_url(request, enrollment.student),
                     "marks": {key: round(value, 2) for key, value in scores.items()},
+                    "previous": {key: round(value, 2) for key, value in before.items()},
                     "grades": grades_by_enrollment[enrollment.id],
                     "total": round(sum(scores.values()), 2) if scores else None,
                     "mean": (
@@ -1416,6 +1423,10 @@ class ExaminationAnalyticsView(APIView):
             {
                 "examination": examination.title,
                 "class_name": examination.school_class.name,
+                "levels": _levels(examination.school_class.name),
+                # A subject teacher sees some of the papers, so the totals and
+                # positions are not those of the whole class.
+                "is_partial": assigned.count() < examination.exam_subjects.count(),
                 "student_count": student_count,
                 "marks_recorded": len(percentages),
                 "average_percentage": (
