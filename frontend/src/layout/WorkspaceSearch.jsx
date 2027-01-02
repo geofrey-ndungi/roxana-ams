@@ -11,7 +11,21 @@ import "./WorkspaceSearch.css";
 const LIST_ID = "spot-results";
 const WAIT = 180; // ms after the last letter
 const FLIGHT = 200; // ms back to the bar, as in the CSS
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const MOST = 3; // in a group, when there are more groups
+
+// Ctrl K opens and closes the search from anywhere, also while typing. On a Mac it is
+// Command K, because Control K deletes text there. "/" only opens it.
+const isToggle = ({ key, ctrlKey, metaKey, altKey, shiftKey }) =>
+  key.toLowerCase() === "k" &&
+  (IS_MAC ? metaKey && !ctrlKey : ctrlKey && !metaKey) &&
+  !altKey &&
+  !shiftKey;
+
+const isSlash = ({ key, ctrlKey, metaKey, altKey, target }) =>
+  key === "/" &&
+  !(ctrlKey || metaKey || altKey) &&
+  !target.closest?.("input, textarea, select, [contenteditable]");
 
 // The page of a student. Only the admin has one for each, so a teacher gets their
 // last results, or the class on the Attendance page when there are none yet.
@@ -189,6 +203,8 @@ function WorkspaceSearch({ user, pages }) {
       setIsQuiet(true);
     });
     dialogRef.current?.close();
+    // It was opened with the keys, so the focus went back to somewhere else
+    if (document.activeElement !== buttonRef.current) setIsQuiet(false);
   };
 
   const close = () => {
@@ -201,6 +217,26 @@ function WorkspaceSearch({ user, pages }) {
   };
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const pressRef = useRef(null);
+  useEffect(() => {
+    pressRef.current = (event) => {
+      const toggles = isToggle(event);
+      if (event.defaultPrevented || !(toggles || isSlash(event))) return;
+      event.preventDefault(); // the browser has its own use for these keys
+      if (event.repeat) return;
+      if (stage) {
+        if (toggles) close();
+      } else if (!document.querySelector("dialog[open]")) {
+        open(); // not over another window that is open
+      }
+    };
+  });
+  useEffect(() => {
+    const onPress = (event) => pressRef.current(event);
+    document.addEventListener("keydown", onPress);
+    return () => document.removeEventListener("keydown", onPress);
+  }, []);
 
   // The button can be somewhere else on the page that opened
   useLayoutEffect(() => {
@@ -290,11 +326,13 @@ function WorkspaceSearch({ user, pages }) {
         className={`workspace-search ${stage ? "is-away" : ""} ${isQuiet ? "is-quiet" : ""}`}
         aria-label={label}
         aria-haspopup="dialog"
+        aria-keyshortcuts={IS_MAC ? "Meta+K /" : "Control+K /"}
         onClick={open}
         onBlur={() => setIsQuiet(false)}
       >
         <Search size={17} strokeWidth={2.2} aria-hidden="true" />
         {t("search.search")}
+        <kbd aria-hidden="true">{IS_MAC ? "⌘ K" : "Ctrl K"}</kbd>
       </button>
 
       <dialog

@@ -119,6 +119,28 @@
   transition: background-color 150ms ease;
 }
 
+/* The keys that open it, for who has a keyboard */
+.workspace-search kbd {
+  display: none;
+  margin-right: -4px;
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--soft);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .workspace-search kbd {
+    display: block;
+  }
+}
+
 /* It is the one in the middle of the screen now */
 .workspace-search.is-away {
   visibility: hidden;
