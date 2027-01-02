@@ -19,11 +19,11 @@ from .models import (
     ExaminationAbsence,
     ExaminationMark,
     ExaminationSubject,
-    Lesson,
     SchoolClass,
     Subject,
     Term,
 )
+from .subject_teachers import SubjectError, exam_teachers
 
 
 def _level_bands(school_class_name):
@@ -169,35 +169,14 @@ def _validated_exam_classes(raw_class_ids):
     return school_classes, None
 
 
-def _subject_teachers_for_class(term, school_class):
-    assignments = Lesson.objects.filter(term=term, school_class=school_class).values_list(
-        "subject_id", "teacher_id"
-    ).distinct()
-    teachers_by_subject = defaultdict(set)
-    for subject_id, teacher_id in assignments:
-        teachers_by_subject[subject_id].add(teacher_id)
-    if not teachers_by_subject:
-        return None, (
-            f"Add {school_class.name}'s subject and teacher assignments to the "
-            "timetable before creating an examination."
-        )
-    if any(len(teachers) != 1 for teachers in teachers_by_subject.values()):
-        return None, (
-            f"Each subject in {school_class.name} must have exactly one assigned "
-            "teacher in the timetable before an examination can be created."
-        )
-    return teachers_by_subject, None
-
-
-def _create_exam_subjects(examination, teachers_by_subject):
+def _create_exam_subjects(examination, teachers):
+    """teachers: {subject id: teacher id}, from exam_teachers()"""
     return ExaminationSubject.objects.bulk_create(
         [
             ExaminationSubject(
-                examination=examination,
-                subject_id=subject_id,
-                teacher_id=next(iter(teachers)),
+                examination=examination, subject_id=subject_id, teacher_id=teacher_id
             )
-            for subject_id, teachers in teachers_by_subject.items()
+            for subject_id, teacher_id in teachers.items()
         ]
     )
 
@@ -285,12 +264,10 @@ class ExaminationListCreateView(APIView):
 
         assignments_by_class = []
         for school_class in school_classes:
-            teachers_by_subject, assignment_error = _subject_teachers_for_class(
-                term, school_class
-            )
-            if assignment_error:
-                return Response({"detail": assignment_error}, status=400)
-            assignments_by_class.append(teachers_by_subject)
+            try:
+                assignments_by_class.append(exam_teachers(term, school_class))
+            except SubjectError as error:
+                return Response({"detail": str(error)}, status=400)
 
         duplicate_classes = list(
             Examination.objects.filter(
@@ -412,12 +389,10 @@ class ExaminationDetailView(APIView):
         ]
         assignments_by_class = {}
         for school_class in added_classes:
-            assignments, assignment_error = _subject_teachers_for_class(
-                term, school_class
-            )
-            if assignment_error:
-                return Response({"detail": assignment_error}, status=400)
-            assignments_by_class[school_class.id] = assignments
+            try:
+                assignments_by_class[school_class.id] = exam_teachers(term, school_class)
+            except SubjectError as error:
+                return Response({"detail": str(error)}, status=400)
 
         duplicate_exists = Examination.objects.filter(
             title=title, term=term, school_class__in=school_classes

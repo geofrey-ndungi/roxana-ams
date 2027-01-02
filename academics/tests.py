@@ -2961,6 +2961,46 @@ class SubjectsTests(TestCase):
         self.assertEqual(edited.status_code, 200)
         self.assertEqual([row["teacher_name"] for row in edited.data["classes"]], ["Paul"])
 
+    def new_exam(self, term, school_class):
+        return self.client.post(
+            "/api/examinations/",
+            {"title": "Half-term", "term": term.pk, "school_classes": [school_class.pk]},
+            format="json",
+        )
+
+    def papers(self):
+        return dict(ExaminationSubject.objects.values_list("subject__name", "teacher__first_name"))
+
+    def test_an_exam_needs_teachers_but_no_timetable(self):
+        refused = self.new_exam(self.later, self.five)
+        self.assertEqual(
+            refused.data["detail"],
+            "Choose who teaches in Grade 5 on the Subjects page first.",
+        )
+        self.maths.taught_in.create(school_class=self.five, teacher=self.ruth)
+        music = Subject.objects.create(name="Music")
+        music.taught_in.create(school_class=self.five)  # nobody teaches it yet
+        self.assertEqual(self.new_exam(self.later, self.five).status_code, 201)
+        self.assertEqual(self.papers(), {"Mathematics": "Ruth"})
+
+    def test_an_exam_goes_to_the_teacher_on_the_subjects_page(self):
+        self.lesson(self.five, self.paul)
+        self.lesson(self.five, self.ruth, day=2)
+        self.maths.taught_in.update(teacher=None)
+        refused = self.new_exam(self.now, self.five)
+        self.assertIn("Choose one on the Subjects page", refused.data["detail"])
+        self.maths.taught_in.update(teacher=self.ruth)
+        self.assertEqual(self.new_exam(self.now, self.five).status_code, 201)
+        self.assertEqual(self.papers(), {"Mathematics": "Ruth"})
+
+    def test_an_exam_of_a_past_term_follows_its_own_timetable(self):
+        self.maths.taught_in.create(school_class=self.five, teacher=self.ruth)
+        refused = self.new_exam(self.past, self.five)
+        self.assertEqual(refused.data["detail"], "Grade 5 has no timetable for that term.")
+        self.lesson(self.five, self.paul, term=self.past)
+        self.assertEqual(self.new_exam(self.past, self.five).status_code, 201)
+        self.assertEqual(self.papers(), {"Mathematics": "Paul"})
+
     def test_editing_keeps_the_code(self):
         self.assertEqual(self.save("Maths", [self.five], self.maths).status_code, 200)
         self.maths.refresh_from_db()
