@@ -64,9 +64,9 @@ export default function ExamLineChart({
       aria-labelledby={title && titleId}
       aria-label={title ? undefined : label}
     >
-      {title && (
+      {(title || hasPrevious) && (
         <div className="ex-head">
-          <h2 id={titleId}>{title}</h2>
+          {title && <h2 id={titleId}>{title}</h2>}
           {hasPrevious && (
             <div className="xc-key">
               <span>

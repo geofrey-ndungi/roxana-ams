@@ -1785,6 +1785,61 @@ class ExaminationReleaseWorkflowTests(TestCase):
         data = self.client.get(url, {"examination": self.examination_id}).data
         self.assertEqual((data["sat"], data["sittings"][data["current"]]["mean"]), (0, None))
 
+    def _taught(self, user, exam):
+        self.client.force_authenticate(user)
+        return self.client.get(
+            "/api/examination-analytics/teacher/", {"examination": exam.id}
+        )
+
+    def test_teacher_analytics_have_their_papers_and_only_the_mean_of_the_others(self):
+        Examination.objects.all().delete()
+        one, two = self.enrollment_one, self.enrollment_two
+        self._school_exam("First", [(self.math, [(one, 60)]), (self.science, [(one, 20)])])
+        hidden = self._school_exam("Hidden", [(self.math, [(one, 1)])], released=False)
+        exam = self._school_exam(
+            "Second", [(self.math, [(one, 80), (two, 40)]), (self.science, [(one, 50)])]
+        )
+        other_class = SchoolClass.objects.create(name="Grade 6")
+        # The same exam in a class whose results are not released yet
+        self._school_exam("Second", [(self.math, [])], released=False, school_class=other_class)
+        ExaminationSubject.objects.filter(subject=self.science).update(
+            teacher=self.science_teacher
+        )
+
+        data = self._taught(self.math_teacher, exam).data
+        self.assertEqual([row["title"] for row in data["sittings"]], ["First", "Second"])
+        self.assertEqual(data["current"], 1)
+        (paper,) = data["papers"]
+        self.assertEqual((paper["examination"], paper["subject"]), (exam.id, self.math.id))
+        self.assertEqual(paper["trend"], [60.0, 60.0])
+        # First: (60 + 20) / 2. Second: (80 + 50) / 2 and 40
+        self.assertEqual(paper["class_trend"], [40.0, 52.5])
+        students = {row["id"]: row for row in paper["students"]}
+        self.assertEqual(students[one.id]["trend"], [60.0, 80.0])
+        self.assertEqual(students[two.id]["trend"], [None, 40.0])
+        self.assertTrue(students[one.id]["grade"])
+        # Nothing of each student's other learning areas
+        self.assertEqual(
+            set(students[one.id]), {"id", "name", "photo", "trend", "grade"}
+        )
+
+        # From the first exam, the second is still on the chart
+        first = Examination.objects.get(title="First")
+        self.assertEqual(self._taught(self.math_teacher, first).data["current"], 0)
+        self.assertEqual(self._taught(self.math_teacher, hidden).status_code, 403)
+
+    def test_teacher_analytics_are_for_who_teaches_there(self):
+        Examination.objects.all().delete()
+        exam = self._school_exam("Final", [(self.math, [(self.enrollment_one, 60)])])
+        for user in (self.science_teacher, self.admin, self.student_one):
+            self.assertEqual(self._taught(user, exam).status_code, 403)
+        # A released exam that nobody sat doesn't break it
+        empty = self._school_exam("Empty", [(self.math, [])])
+        data = self._taught(self.math_teacher, empty).data
+        self.assertIsNone(data["papers"][0]["trend"][data["current"]])
+        response = self.client.get("/api/examination-analytics/teacher/")
+        self.assertEqual(response.status_code, 400)
+
     def test_exam_analytics_lists_students_and_deviation_from_previous_exam(self):
         self.school_class.class_teacher = self.math_teacher
         self.school_class.save(update_fields=["class_teacher"])
