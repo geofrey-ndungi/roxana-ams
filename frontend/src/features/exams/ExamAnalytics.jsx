@@ -6,9 +6,17 @@ import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import SearchField from "../../components/SearchField";
-import { examName, examOptionsOf, isMissing, mark, oneDecimal } from "./examAnalytics";
+import {
+  examName,
+  examOptionsOf,
+  isMissing,
+  levelGroup,
+  mark,
+  oneDecimal,
+} from "./examAnalytics";
 import ExamLineChart from "./ExamLineChart";
 import ExamStudentReport from "./ExamStudentReport";
+import { LevelBar, LevelNames } from "./LevelBar";
 import useMovingRows from "./useMovingRows";
 import "./ExamAnalytics.css";
 
@@ -21,17 +29,14 @@ const PLACES = ["1st", "2nd", "3rd"];
 
 // Grades 7-9 split each level in two (EE1, EE2...), so levels are matched on
 // their first two letters.
-const LEVELS = [
-  { code: "BE", name: "Below" },
-  { code: "AE", name: "Approaching" },
-  { code: "ME", name: "Meeting" },
-  { code: "EE", name: "Exceeding" },
-];
-
-const countLevel = (subject, code) =>
-  subject.grade_distribution
-    .filter((item) => item.grade.startsWith(code))
-    .reduce((sum, item) => sum + item.students, 0);
+const countLevels = (subject) => {
+  const counts = {};
+  subject.grade_distribution.forEach(({ grade, students }) => {
+    const level = levelGroup(grade);
+    counts[level] = (counts[level] ?? 0) + students;
+  });
+  return counts;
+};
 
 const byAverage = (subjects) =>
   [...subjects].sort((a, b) => b.average_percentage - a.average_percentage);
@@ -305,31 +310,6 @@ function StudentMarks({
   );
 }
 
-// How many students are at each level, as one bar
-function Levels({ subject }) {
-  return (
-    <div className="ex-levels">
-      {LEVELS.map(({ code, name }) => {
-        const count = countLevel(subject, code);
-        return (
-          count > 0 && (
-            <span
-              key={code}
-              className={`is-${code}`}
-              style={{ flexGrow: count }}
-              role="img"
-              aria-label={`${name} ${count}`}
-              title={name}
-            >
-              {count}
-            </span>
-          )
-        );
-      })}
-    </div>
-  );
-}
-
 function LearningAreas({ subjects, hasPrevious, hasLevels }) {
   return (
     <section aria-labelledby="ex-areas-title">
@@ -352,13 +332,7 @@ function LearningAreas({ subjects, hasPrevious, hasLevels }) {
               <th scope="col">Lowest</th>
               {hasLevels && (
                 <th scope="col">
-                  <div className="ex-level-names">
-                    {LEVELS.map(({ code, name }) => (
-                      <span key={code} className={`is-${code}`}>
-                        {name}
-                      </span>
-                    ))}
-                  </div>
+                  <LevelNames />
                 </th>
               )}
             </tr>
@@ -384,7 +358,7 @@ function LearningAreas({ subjects, hasPrevious, hasLevels }) {
                 <td>{mark(subject.lowest_percentage)}</td>
                 {hasLevels && (
                   <td>
-                    <Levels subject={subject} />
+                    <LevelBar counts={countLevels(subject)} />
                   </td>
                 )}
               </tr>
@@ -424,7 +398,8 @@ function Skeleton() {
   );
 }
 
-function ExamAnalytics() {
+// backLink: the admin opens this page for one class, from the one of the whole school
+function ExamAnalytics({ backLink }) {
   const { user } = useOutletContext();
   const [params, setParams] = useSearchParams();
   const [examinations, setExaminations] = useState(null);
@@ -657,7 +632,10 @@ function ExamAnalytics() {
   return (
     <div className="ui-panes xa-page ex-page" ref={pageRef}>
       <header className="ex-title">
-        <h1>Exam analytics</h1>
+        <div>
+          {backLink}
+          <h1>{backLink ? exam?.class_name : "Exam analytics"}</h1>
+        </div>
         {examinations?.length > 0 && (
           <div>
             <span className="ui-soft xa-noprint" aria-hidden="true">

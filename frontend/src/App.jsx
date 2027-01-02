@@ -18,7 +18,7 @@ import MyAttendance from "./features/attendance/MyAttendance";
 import TimetableHome from "./features/timetable/TimetableHome";
 import Examinations from "./features/exams/Examinations";
 import ReportCardsHome from "./features/exams/ReportCardsHome";
-import ExamAnalytics from "./features/exams/ExamAnalytics";
+import ExamAnalyticsHome from "./features/exams/ExamAnalyticsHome";
 import NavigationProgress from "./layout/NavigationProgress";
 import Students from "./features/students/Students";
 import AddStudent from "./features/students/AddStudent";
@@ -110,7 +110,7 @@ function App() {
             element={<Examinations />}
           />
           <Route path="/examinations/report-cards" element={<ReportCardsHome />} />
-          <Route path="/examinations/analytics" element={<ExamAnalytics />} />
+          <Route path="/examinations/analytics" element={<ExamAnalyticsHome />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

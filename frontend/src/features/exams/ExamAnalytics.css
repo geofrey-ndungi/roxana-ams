@@ -21,6 +21,24 @@
   color: var(--danger);
 }
 
+/* An arrow up, down or level, and how much */
+.xa-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.xa-trend.xa-up {
+  color: var(--success);
+}
+
+.xa-trend svg {
+  flex: none;
+}
+
 /* The class: one page from edge to edge, split by hairlines */
 
 .ex-page {

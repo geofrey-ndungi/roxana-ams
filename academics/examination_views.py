@@ -86,9 +86,15 @@ def _done(exam_subject, examination):
 
 
 def _exam_data(examination, user):
-    subjects = examination.exam_subjects.select_related("subject", "teacher")
+    # One query for all of them: the list has this for every exam of the school
+    papers = list(
+        examination.exam_subjects.select_related("subject", "teacher")
+        .annotate(mark_count=Count("marks"))
+        .order_by("subject__name")  # counting drops the usual order
+    )
+    subjects = papers
     if user.role == "TEACHER":
-        subjects = subjects.filter(teacher=user)
+        subjects = [paper for paper in papers if paper.teacher_id == user.id]
 
     data = {
         "id": examination.id,
@@ -114,18 +120,15 @@ def _exam_data(examination, user):
                 "teacher_name": _name(item.teacher),
                 "max_score": str(item.max_score),
                 "submitted": item.submitted_at is not None,
-                "student_count": item.marks.count(),
+                "student_count": item.mark_count,
                 **({"done": _done(item, examination)} if user.role == "TEACHER" else {}),
             }
             for item in subjects
         ],
     }
     if user.role != "STUDENT":
-        all_subjects = examination.exam_subjects.all()
-        data["submitted_count"] = all_subjects.filter(
-            submitted_at__isnull=False
-        ).count()
-        data["subject_count"] = all_subjects.count()
+        data["submitted_count"] = sum(paper.submitted_at is not None for paper in papers)
+        data["subject_count"] = len(papers)
         data["include_rankings"] = examination.include_rankings
     return data
 
@@ -202,7 +205,7 @@ class ExaminationListCreateView(APIView):
         user = request.user
         examinations = Examination.objects.select_related(
             "term__academic_year", "school_class"
-        ).prefetch_related("exam_subjects__subject", "exam_subjects__teacher")
+        )
 
         # For the Report cards page: only the class they are the class teacher of
         for_report_cards = request.query_params.get("report_cards") == "true"

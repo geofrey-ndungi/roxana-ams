@@ -28,6 +28,7 @@ from .examination_views import (
 )
 from .attendance_views import AdminAttendanceView, AdminClassAttendanceView
 from .announcement_views import AnnouncementViewSet
+from .school_analytics import SchoolAnalyticsView
 from .report_cards import ReportCardsView, ReportCommentView
 from .student_dashboard import StudentDashboardView
 from .subject_views import SubjectViewSet
@@ -99,6 +100,11 @@ urlpatterns = router.urls + [
         "examination-analytics/",
         ExaminationAnalyticsView.as_view(),
         name="examination-analytics",
+    ),
+    path(
+        "examination-analytics/school/",
+        SchoolAnalyticsView.as_view(),
+        name="school-analytics",
     ),
     path("profile/me/", MyProfileView.as_view(), name="my-profile"),
     path("students/<int:pk>/transcript/", TranscriptView.as_view(), name="transcript"),
