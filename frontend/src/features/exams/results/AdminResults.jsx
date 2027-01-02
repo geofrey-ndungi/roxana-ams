@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
 import AlertDialog from "../../../components/AlertDialog";
 import PageSkeleton from "../../../components/PageSkeleton";
-import { plural } from "../../../utils/format";
 import AdminClassResults from "./AdminClassResults";
 import AdminExamClasses from "./AdminExamClasses";
 import AdminExamList from "./AdminExamList";
@@ -27,6 +28,7 @@ import {
 // The address decides the screen: all examinations, one examination's classes,
 // or one class.
 function AdminResults() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { examId: routeExamId, classExamId: routeClassExamId } = useParams();
   let screen = "list";
@@ -65,7 +67,7 @@ function AdminResults() {
       })
       .catch((requestError) => {
         setError(
-          errorMessage(requestError, "Couldn't load classes and terms.")
+          errorMessage(requestError, i18next.t("results.classesFailed")),
         );
       });
   }, [setError]);
@@ -136,9 +138,7 @@ function AdminResults() {
 
   const saveExam = (data, examId) =>
     runAction(
-      examId
-        ? "Couldn't save the examination changes."
-        : "Couldn't create the examination.",
+      examId ? t("results.saveFailed") : t("results.createFailed"),
       async () => {
         const { data: saved } = examId
           ? await api.patch(`/examinations/${examId}/`, data)
@@ -149,13 +149,9 @@ function AdminResults() {
           if (screen !== "list") {
             navigate(`${EXAM_RESULTS_PATH}/${saved[0].id}`);
           }
-          showNotice("Examination updated.");
+          showNotice(t("results.updated"));
         } else {
-          showNotice(
-            saved.length === 1
-              ? "Examination created. Assigned teachers can now enter marks."
-              : `Examination created for ${saved.length} classes. Assigned teachers can now enter marks.`
-          );
+          showNotice(t("results.createdFor", { count: saved.length }));
         }
         await reload();
       }
@@ -173,9 +169,9 @@ function AdminResults() {
       setError(changes.error);
     } else if (changes.warning) {
       setConfirmation({
-        title: "Save these changes?",
+        title: t("results.askSave"),
         message: changes.warning,
-        confirmLabel: "Save changes",
+        confirmLabel: t("common.saveChanges"),
         action: () => saveExam(data, examId),
       });
     } else {
@@ -184,18 +180,21 @@ function AdminResults() {
   };
 
   const deleteGroup = (group) =>
-    runAction("Couldn't delete the examination.", async () => {
+    runAction(t("results.deleteFailed"), async () => {
       await api.delete(`/examinations/${group.exams[0].id}/`);
       openList();
-      showNotice("Examination and its class results were deleted.");
+      showNotice(t("results.deleted"));
       await reload();
     });
 
   const askDeleteGroup = (group) =>
     setConfirmation({
-      title: `Delete ${shortTitle(group)}, ${group.term}?`,
-      message: `The marks of ${plural(group.exams.length, "class", "classes")} will be deleted.`,
-      confirmLabel: "Delete",
+      title: t("results.askDelete", {
+        exam: shortTitle(group),
+        term: group.term,
+      }),
+      message: t("results.deleteMarks", { count: group.exams.length }),
+      confirmLabel: t("common.delete"),
       action: () => deleteGroup(group),
     });
 
@@ -205,14 +204,14 @@ function AdminResults() {
   };
 
   const releaseExams = (exams) =>
-    runAction("Couldn't release the results.", async () => {
+    runAction(t("results.releaseFailed"), async () => {
       for (const exam of exams) {
         await api.post(`/examinations/${exam.id}/release/`, {
           include_rankings: includeRankings,
         });
       }
       setDialog(null);
-      showNotice("Results released to students.");
+      showNotice(t("results.didRelease"));
       await reload();
     });
 
@@ -272,7 +271,9 @@ function AdminResults() {
       />
     );
   } else if (loading) {
-    content = <PageSkeleton label="Loading examination" cards={[110, 420]} />;
+    content = (
+      <PageSkeleton label={t("results.loadingExam")} cards={[110, 420]} />
+    );
   } else {
     content = <ExamNotFound onBack={openList} />;
   }
@@ -309,8 +310,11 @@ function AdminResults() {
       {confirmation && (
         <AlertDialog
           title={confirmation.title}
-          text={`${confirmation.message} You can’t undo this.`}
-          left={{ label: "Cancel", onClick: () => setConfirmation(null) }}
+          text={t("results.cantUndo", { message: confirmation.message })}
+          left={{
+            label: t("common.cancel"),
+            onClick: () => setConfirmation(null),
+          }}
           right={{
             label: confirmation.confirmLabel,
             onClick: handleConfirm,

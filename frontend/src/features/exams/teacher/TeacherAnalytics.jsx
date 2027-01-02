@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
 import CustomDropdown from "../../../components/CustomDropdown";
 import { retryPause } from "../../../utils/retry";
@@ -13,10 +14,11 @@ import "../ExamAnalytics.css";
 import "./TeacherAnalytics.css";
 
 function PaperList({ papers, open, onOpen }) {
+  const { t } = useTranslation();
   return (
-    <section className="an-list xa-noprint" aria-label="Your classes">
+    <section className="an-list xa-noprint" aria-label={t("results.yourClasses")}>
       <header className="an-head">
-        <h1>Exam analytics</h1>
+        <h1>{t("search.examAnalytics")}</h1>
       </header>
       <div className="an-scroll">
         {papers.map((paper) => (
@@ -45,6 +47,7 @@ function PaperList({ papers, open, onOpen }) {
 // at a time. What is open is in the address: the exam of that class, the learning area
 // and the student.
 function TeacherAnalytics() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -130,14 +133,14 @@ function TeacherAnalytics() {
   const showsList = papers.length > 1 && !isNarrow;
 
   if (!failed && (!exams || (exam && !data))) {
-    return <PanesSkeleton label="Loading exam analytics" showsList={!isNarrow} />;
+    return <PanesSkeleton label={t("analytics.loading")} showsList={!isNarrow} />;
   }
 
   let content;
   if (failed) {
     content = (
       <PaneProblem
-        title="Exam analytics didn’t load"
+        title={t("analytics.failed")}
         onRetry={() => {
           setFailed(false);
           setTries(tries + 1);
@@ -145,9 +148,9 @@ function TeacherAnalytics() {
       />
     );
   } else if (!exam) {
-    content = <EmptyPane title="No results have been released" />;
+    content = <EmptyPane title={t("analytics.noneReleased")} />;
   } else if (!paper.marks.length) {
-    content = <EmptyPane title="No marks in this exam" />;
+    content = <EmptyPane title={t("analytics.noMarksInExam")} />;
   } else {
     content = (
       <div className={`ex-content ${isStale ? "is-stale" : ""}`} aria-busy={isStale}>
@@ -165,11 +168,11 @@ function TeacherAnalytics() {
       <div className="ex-page" ref={paneRef}>
         <header className="ex-title">
           <div className="ta-title">
-            <Title>{paper && !picksHere ? paperName(paper) : "Exam analytics"}</Title>
+            <Title>{paper && !picksHere ? paperName(paper) : t("search.examAnalytics")}</Title>
             {picksHere && <b className="ta-printed">{paperName(paper)}</b>}
             {paper && (
               <p className="ui-soft">
-                {paper.marks.length} of {paper.students.length} students sat it
+                {t("analytics.satIt", { sat: paper.marks.length, of: paper.students.length })}
               </p>
             )}
           </div>
@@ -179,7 +182,7 @@ function TeacherAnalytics() {
                 <CustomDropdown
                   isSmall
                   className="ex-picker ta-class xa-noprint"
-                  label="Learning area"
+                  label={t("exams.learningArea")}
                   value={paper.key}
                   options={papers.map((item) => ({ value: item.key, label: paperName(item) }))}
                   onChange={(key) => openPaper(papers.find((item) => item.key === key))}
@@ -189,9 +192,9 @@ function TeacherAnalytics() {
                 isSmall
                 fits={!isNarrow}
                 className="ex-picker"
-                label="Exam"
+                label={t("exams.exam")}
                 value={exam.value}
-                search="Search exams"
+                search={t("exams.searchExams")}
                 options={exams}
                 onChange={pickExam}
               />
@@ -200,7 +203,7 @@ function TeacherAnalytics() {
                 className="ui-button is-beside-new xa-noprint"
                 onClick={() => window.print()}
               >
-                Print
+                {t("common.print")}
               </button>
             </div>
           )}

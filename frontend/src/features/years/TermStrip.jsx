@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { layOut } from "./yearDates";
 
 // The months of a year with its terms under them.
 // isSmall: a thin one without words, for the sheet. isBad: which terms are red.
 function TermStrip({ year, terms, today, isSmall = false, isBad }) {
+  const { t } = useTranslation();
   const strip = layOut(year, terms, today);
   if (!strip) return null;
 
@@ -34,7 +36,7 @@ function TermStrip({ year, terms, today, isSmall = false, isBad }) {
         {!isSmall &&
           strip.holidays.map(({ length, style }) => (
             <li key={style.left} className="ay-holiday" style={style}>
-              <span>Holiday</span>
+              <span>{t("years.holiday")}</span>
               <span>{length}</span>
             </li>
           ))}

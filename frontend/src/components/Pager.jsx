@@ -1,21 +1,26 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import "./Pager.css";
 
 // "1–12 of 107" with arrows. "page" counts from 0.
 function Pager({ page, pageSize, total, onChange, children }) {
+  const { t } = useTranslation();
   const lastPage = Math.max(Math.ceil(total / pageSize) - 1, 0);
 
   return (
     <footer className="pager">
       {children}
       <span>
-        {total ? page * pageSize + 1 : 0}–{Math.min((page + 1) * pageSize, total)} of{" "}
-        {total}
+        {t("common.pageRange", {
+          from: total ? page * pageSize + 1 : 0,
+          to: Math.min((page + 1) * pageSize, total),
+          total,
+        })}
       </span>
       <button
         type="button"
         className="ui-icon-button"
-        aria-label="Previous page"
+        aria-label={t("common.previousPage")}
         disabled={page === 0}
         onClick={() => onChange(page - 1)}
       >
@@ -24,7 +29,7 @@ function Pager({ page, pageSize, total, onChange, children }) {
       <button
         type="button"
         className="ui-icon-button"
-        aria-label="Next page"
+        aria-label={t("common.nextPage")}
         disabled={page >= lastPage}
         onClick={() => onChange(page + 1)}
       >

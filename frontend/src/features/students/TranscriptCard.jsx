@@ -1,18 +1,20 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import Switch from "../../components/Switch";
-import { formatDate } from "../../utils/format";
+import { formatDateLong } from "../../utils/format";
 import { downloadTranscript } from "../exams/downloadTranscript";
 
 const PROBLEMS = {
-  save: "Couldn’t save that. Try again.",
-  download: "Couldn’t download it. Try again.",
+  save: "transcript.saveFailed",
+  download: "transcript.downloadFailed",
 };
 
 // The office can always print it. The student only gets it when they move to
 // another school and have cleared with this one.
 function TranscriptCard({ student, onChange }) {
+  const { t } = useTranslation();
   const [step, setStep] = useState(""); // "", "ask", "saving" or "downloading"
   const [problem, setProblem] = useState("");
   const release = student.transcript;
@@ -45,7 +47,7 @@ function TranscriptCard({ student, onChange }) {
   return (
     <section className="ui-card has-rows">
       <h2 className="ui-heading st-heading">
-        Transcript
+        {t("transcript.title")}
         {hasResults && (
           <button
             type="button"
@@ -53,44 +55,52 @@ function TranscriptCard({ student, onChange }) {
             disabled={step === "downloading"}
             onClick={download}
           >
-            {step === "downloading" ? "Preparing" : "Download"}
+            {step === "downloading"
+              ? t("settings.preparing")
+              : t("common.download")}
           </button>
         )}
       </h2>
       {hasResults || release ? (
         <div className="st-allow">
           <div>
-            Student can download it
+            {t("transcript.canDownload")}
             {release && (
               <small>
-                Allowed on {formatDate(release.allowed_at)}{" "}
-                {release.allowed_at.slice(0, 4)}
-                {release.allowed_by && ` by ${release.allowed_by}`}
+                {t(
+                  release.allowed_by
+                    ? "transcript.allowedBy"
+                    : "transcript.allowed",
+                  {
+                    date: formatDateLong(release.allowed_at),
+                    name: release.allowed_by,
+                  },
+                )}
               </small>
             )}
           </div>
           <Switch
-            label="Student can download the transcript"
+            label={t("transcript.canDownloadThe")}
             checked={Boolean(release)}
             disabled={step === "saving"}
             onChange={(isOn) => (isOn ? setStep("ask") : allow(false))}
           />
         </div>
       ) : (
-        <p className="ui-empty">No results released yet.</p>
+        <p className="ui-empty">{t("students.noResultsReleased")}</p>
       )}
       {problem && (
         <p className="st-problem" role="alert">
-          {PROBLEMS[problem]}
+          {t(PROBLEMS[problem])}
         </p>
       )}
 
       {step === "ask" && (
         <AlertDialog
-          title={`Has ${student.full_name} cleared with the school?`}
-          text="Only allow this for a student who is transferring."
-          left={{ label: "Cancel", onClick: () => setStep("") }}
-          right={{ label: "Allow", onClick: () => allow(true) }}
+          title={t("transcript.askCleared", { name: student.full_name })}
+          text={t("transcript.onlyTransferring")}
+          left={{ label: t("common.cancel"), onClick: () => setStep("") }}
+          right={{ label: t("transcript.allow"), onClick: () => allow(true) }}
           onClose={() => setStep("")}
         />
       )}

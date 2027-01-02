@@ -1,21 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import i18next from "i18next";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import DatePicker from "../../components/DatePicker";
 import Segments from "../../components/Segments";
 import useLeaveQuestion from "../../components/useLeaveQuestion";
-import { lastSchoolDay, stepDay } from "./schoolDay";
+import { statusOptions } from "../dashboard/attendance";
+import { formatDay, lastSchoolDay, stepDay } from "./schoolDay";
 import "./Attendance.css";
 
-const statusOptions = [
-  { value: "PRESENT", label: "Present", tone: "is-green" },
-  { value: "LATE", label: "Late", tone: "is-orange" },
-  { value: "EXCUSED", label: "Excused", tone: "is-blue" },
-  { value: "ABSENT", label: "Absent", tone: "is-red" },
-];
-
 function Attendance() {
+  const { t } = useTranslation();
   const [schoolClass, setSchoolClass] = useState(null);
   const [students, setStudents] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -53,9 +50,9 @@ function Attendance() {
           setSchoolClass(data[0]); // the page opens once its students are here
           return;
         }
-        setError("You are not assigned as a class teacher for any class.");
+        setError(i18next.t("attendance.notClassTeacher"));
       } catch (err) {
-        setError("Failed to load class data.");
+        setError(i18next.t("attendance.classFailed"));
         console.error(err);
       }
       setLoaded(true);
@@ -109,7 +106,7 @@ function Attendance() {
         setSavedCount(found);
       } catch (err) {
         if (cancelled) return;
-        setDayError("Couldn't load the attendance for this date.");
+        setDayError(i18next.t("attendance.dayFailed"));
         console.error(err);
       } finally {
         if (!cancelled) {
@@ -169,11 +166,11 @@ function Attendance() {
 
       setUnchanged(records);
       setSavedCount(students.length);
-      showMessage("Attendance saved", false);
+      showMessage(t("attendance.didSave"), false);
     } catch (err) {
       // Show the server's own message when it sent one
       const detail = err.response?.data?.detail;
-      showMessage(detail || "Failed to save attendance. Please try again.", true);
+      showMessage(detail || t("attendance.saveFailedTry"), true);
       console.error(err);
     } finally {
       setSaving(false);
@@ -181,28 +178,20 @@ function Attendance() {
   };
 
   // "2026-10-16" becomes "Fri 16 Oct 2026"
-  const prettyDate = new Date(date)
-    .toLocaleDateString("en-GB", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    })
-    .replace(",", "");
+  const prettyDate = formatDay(date);
 
   // "34 present, 3 absent"
-  const summary = statusOptions
+  const summary = statusOptions()
     .map(({ value, label }) => {
       const count = students.filter((s) => records[s.id]?.status === value).length;
-      return count > 0 && `${count} ${label.toLowerCase()}`;
+      return count > 0 && t("attendance.countOf", { count, status: label.toLowerCase() });
     })
     .filter(Boolean)
     .join(", ");
 
   if (!loaded) {
     return (
-      <div className="ui-page" role="status" aria-label="Loading attendance">
+      <div className="ui-page" role="status" aria-label={t("attendance.loadingAll")}>
         <div className="ui-header">
           <span className="ui-bone is-title" />
         </div>
@@ -215,7 +204,7 @@ function Attendance() {
     return (
       <div className="ui-page">
         <header className="ui-header">
-          <h1 className="ui-title">Attendance</h1>
+          <h1 className="ui-title">{t("nav.attendance")}</h1>
         </header>
         <div className="ui-message" role="alert">
           <h2>{error}</h2>
@@ -228,10 +217,9 @@ function Attendance() {
     <div className="ui-page ui-enter">
       <header className="ui-header">
         <div>
-          <h1 className="ui-title">Attendance</h1>
+          <h1 className="ui-title">{t("nav.attendance")}</h1>
           <p className="ui-sub">
-            {schoolClass.name}, {students.length}{" "}
-            {students.length === 1 ? "student" : "students"}
+            {schoolClass.name}, {t("common.studentCountIn", { count: students.length })}
           </p>
         </div>
 
@@ -240,7 +228,7 @@ function Attendance() {
             type="button"
             className="ui-icon-button"
             onClick={() => leave(() => setDate(stepDay(date, -1)))}
-            aria-label="Previous school day"
+            aria-label={t("attendance.previousDay")}
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
@@ -250,7 +238,7 @@ function Attendance() {
             max={last}
             today={last}
             onChange={(day) => leave(() => setDate(day))}
-            label={`${prettyDate}. Choose another day`}
+            label={t("attendance.anotherDay", { day: prettyDate })}
           >
             {prettyDate}
           </DatePicker>
@@ -260,7 +248,7 @@ function Attendance() {
             className="ui-icon-button"
             disabled={date >= last}
             onClick={() => leave(() => setDate(stepDay(date, 1)))}
-            aria-label="Next school day"
+            aria-label={t("attendance.nextDay")}
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>
@@ -276,12 +264,12 @@ function Attendance() {
       {students.length === 0 ? (
         !dayError && (
           <div className="ui-message">
-            <h2>No students are enrolled in this class yet</h2>
+            <h2>{t("attendance.noStudentsEnrolled")}</h2>
           </div>
         )
       ) : (
         <>
-          <section className="ui-card has-rows" aria-label="Class register">
+          <section className="ui-card has-rows" aria-label={t("attendance.register")}>
             <ul className={`ui-list at-rows ${loadingDay ? "is-loading" : ""}`}>
               {students.map((enrollment) => {
                 const record = records[enrollment.id] || { status: "PRESENT", reason: "" };
@@ -296,8 +284,10 @@ function Attendance() {
                         <input
                           type="text"
                           className="ui-field is-small at-reason"
-                          placeholder="Reason"
-                          aria-label={`Reason ${enrollment.student_name} is excused`}
+                          placeholder={t("attendance.reason")}
+                          aria-label={t("attendance.reasonExcused", {
+                            name: enrollment.student_name,
+                          })}
                           maxLength={255}
                           value={record.reason}
                           onChange={(e) =>
@@ -306,8 +296,8 @@ function Attendance() {
                         />
                       )}
                       <Segments
-                        label={`Attendance for ${enrollment.student_name}`}
-                        options={statusOptions}
+                        label={t("attendance.attendanceFor", { name: enrollment.student_name })}
+                        options={statusOptions()}
                         value={record.status}
                         onChange={(status) => updateRecord(enrollment.id, "status", status)}
                       />
@@ -333,7 +323,7 @@ function Attendance() {
               disabled={saving || loadingDay || Boolean(dayError)}
               aria-busy={saving}
             >
-              {saving ? "Saving…" : savedCount > 0 ? "Update" : "Save"}
+              {saving ? t("common.saving") : savedCount > 0 ? t("common.update") : t("common.save")}
             </button>
           </div>
         </>

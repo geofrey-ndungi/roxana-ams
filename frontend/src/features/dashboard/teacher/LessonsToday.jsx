@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
 import { timeLabel, toMinutes } from "../../timetable/timetable";
 import { useSchoolClock } from "../useSchoolClock";
@@ -28,6 +29,7 @@ const lessonsOn = ({ lessons, periods, today }) => {
 };
 
 function LessonsToday() {
+  const { t } = useTranslation();
   const [timetable, setTimetable] = useState(null);
   const [failed, setFailed] = useState(false);
   const { minutes: now } = useSchoolClock();
@@ -50,19 +52,19 @@ function LessonsToday() {
   if (failed) {
     content = (
       <p className="ui-soft" role="alert">
-        Your lessons didn’t load
+        {t("home.lessonsFailed")}
       </p>
     );
   } else if (!timetable) {
     content = (
-      <div className="cd-lessons-loading" role="status" aria-label="Loading lessons">
+      <div className="cd-lessons-loading" role="status" aria-label={t("home.loadingLessons")}>
         <span className="ui-bone" />
         <span className="ui-bone" />
         <span className="ui-bone" />
       </div>
     );
   } else if (!timetable.term || timetable.lessons.length === 0) {
-    content = <p className="ui-soft">Your timetable isn’t ready yet</p>;
+    content = <p className="ui-soft">{t("home.noTimetable")}</p>;
   } else {
     const lessons = lessonsOn(timetable);
     content = lessons.length ? (
@@ -77,23 +79,23 @@ function LessonsToday() {
                 <small>{lesson.class_name}</small>
               </p>
               <span>
-                {isNow && "Now, "}to {timeLabel(lesson.end)}
+                {t(isNow ? "home.nowUntil" : "home.until", { time: timeLabel(lesson.end) })}
               </span>
             </li>
           );
         })}
       </ul>
     ) : (
-      <p className="ui-soft">No lessons today</p>
+      <p className="ui-soft">{t("home.noLessonsToday")}</p>
     );
   }
 
   return (
     <section className="cd-block">
       <header>
-        <h2>Lessons</h2>
+        <h2>{t("home.lessons")}</h2>
         <Link className="ui-link" to="/timetable">
-          Timetable
+          {t("nav.timetable")}
         </Link>
       </header>
       {content}

@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, LayoutGrid, List } from "lucide-react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
 import SearchField from "../../components/SearchField";
 import Segments from "../../components/Segments";
-import { plural } from "../../utils/format";
+import { withWords } from "../../i18n/words";
 import "./Classes.css";
 
 const VIEWS = [
-  { value: "list", label: "List view", Icon: List },
-  { value: "cards", label: "Card view", Icon: LayoutGrid },
+  { value: "list", label: "common.listView", Icon: List },
+  { value: "cards", label: "common.cardView", Icon: LayoutGrid },
 ];
 
 const classOrder = (left, right) =>
@@ -32,28 +34,30 @@ const hasClassTeacher = (schoolClass) =>
 const classPath = (schoolClass) => `/classes/${schoolClass.id}`;
 
 function TeacherName({ name }) {
-  return name || <span className="ui-status is-orange">No class teacher</span>;
+  const { t } = useTranslation();
+  return name || <span className="ui-status is-orange">{t("analytics.noClassTeacher")}</span>;
 }
 
 function ClassTable({ classes }) {
+  const { t } = useTranslation();
   return (
     <div className="ui-table-wrap">
       <table className="ui-table cl-table has-links">
         <thead>
           <tr>
-            <th scope="col">Class</th>
-            <th scope="col">Class teacher</th>
+            <th scope="col">{t("common.class")}</th>
+            <th scope="col">{t("account.classTeacherPlain")}</th>
             <th scope="col" className="is-number">
-              Students
+              {t("nav.students")}
             </th>
             <th scope="col" className="is-number">
-              Boys
+              {t("analytics.boys")}
             </th>
             <th scope="col" className="is-number">
-              Girls
+              {t("analytics.girls")}
             </th>
             <th scope="col">
-              <span className="ui-hidden">Open</span>
+              <span className="ui-hidden">{t("common.open")}</span>
             </th>
           </tr>
         </thead>
@@ -83,6 +87,7 @@ function ClassTable({ classes }) {
 }
 
 function ClassCards({ classes }) {
+  const { t } = useTranslation();
   return (
     <div className="ui-tiles">
       {classes.map((schoolClass) => (
@@ -91,7 +96,9 @@ function ClassCards({ classes }) {
           <p>
             <TeacherName name={schoolClass.teacherName} />
           </p>
-          <p className="ui-soft">{plural(schoolClass.counts.students, "student")}</p>
+          <p className="ui-soft">
+            {t("common.studentCount", { count: schoolClass.counts.students })}
+          </p>
         </Link>
       ))}
     </div>
@@ -99,6 +106,7 @@ function ClassCards({ classes }) {
 }
 
 function Classes() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
   const [classes, setClasses] = useState([]);
@@ -133,7 +141,7 @@ function Classes() {
           !Array.isArray(studentResponse.data?.students) ||
           !Array.isArray(teacherResponse.data)
         ) {
-          throw new Error("The class directory returned unexpected data.");
+          throw new Error(i18next.t("classes.unexpected"));
         }
 
         if (active) {
@@ -146,7 +154,7 @@ function Classes() {
           const responseMessage = requestError.response?.data?.detail;
           setError(
             (typeof responseMessage === "string" && responseMessage) ||
-              "Check your connection and try again.",
+              i18next.t("password.checkConnection"),
           );
           console.error(requestError);
         }
@@ -187,11 +195,10 @@ function Classes() {
       classes
         .map((schoolClass) => ({
           ...schoolClass,
-          teacherName:
-            !hasClassTeacher(schoolClass)
-              ? ""
-              : teacherById.get(String(schoolClass.class_teacher)) ||
-                "Teacher unavailable",
+          teacherName: !hasClassTeacher(schoolClass)
+            ? ""
+            : teacherById.get(String(schoolClass.class_teacher)) ||
+              i18next.t("classes.teacherUnavailable"),
           counts: studentsByClass.get(schoolClass.name) || emptyCounts(),
         }))
         .sort(classOrder),
@@ -234,7 +241,7 @@ function Classes() {
   if (loading) {
     return (
       <div className="ui-page">
-        <PageSkeleton label="Loading classes" cards={[420]} />
+        <PageSkeleton label={t("classes.loading")} cards={[420]} />
       </div>
     );
   }
@@ -243,14 +250,14 @@ function Classes() {
     return (
       <div className="ui-page">
         <div className="ui-message" role="alert">
-          <h2>Classes didn’t load</h2>
+          <h2>{t("classes.failed")}</h2>
           <p>{error}</p>
           <button
             type="button"
             className="ui-button"
             onClick={() => setRetryKey((current) => current + 1)}
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -272,60 +279,68 @@ function Classes() {
     <div className="ui-page ui-enter">
       <header className="ui-header">
         <div>
-          <h1 className="ui-title">Classes</h1>
+          <h1 className="ui-title">{t("nav.classes")}</h1>
           <p className="ui-sub">
-            {plural(classRows.length, "class", "classes")},{" "}
-            {plural(enrolledStudents, "student")}
+            {t("common.classCount", { count: classRows.length })},{" "}
+            {t("common.studentCountIn", { count: enrolledStudents })}
           </p>
         </div>
       </header>
 
       {classRows.length === 0 ? (
         <div className="ui-message">
-          <h2>No classes yet</h2>
+          <h2>{t("printing.noClasses")}</h2>
         </div>
       ) : (
         <>
           <div className="ui-toolbar">
             <SearchField
-              label="Search classes"
-              placeholder="Class, teacher or room"
+              label={t("common.searchClasses")}
+              placeholder={t("classes.searchHint")}
               value={query}
               onChange={setQuery}
             />
             <CustomDropdown
               fits
-              label="Grade"
+              label={t("classes.grade")}
               value={gradeFilter}
               onChange={setGradeFilter}
               options={[
-                { value: "all", label: "All grades" },
-                ...grades.map((grade) => ({ value: grade, label: grade })),
+                { value: "all", label: t("classes.allGrades") },
+                ...grades.map((grade) => ({
+                  value: grade,
+                  label: grade === "Other" ? t("attendance.reasons.Other") : grade,
+                })),
               ]}
             />
             <CustomDropdown
               fits
-              label="Class teacher"
+              label={t("account.classTeacherPlain")}
               value={teacherFilter}
               onChange={setTeacherFilter}
               options={[
-                { value: "all", label: "Any class teacher" },
-                { value: "assigned", label: "Has a class teacher" },
-                { value: "unassigned", label: "No class teacher" },
+                { value: "all", label: t("classes.anyTeacher") },
+                { value: "assigned", label: t("classes.hasTeacher") },
+                { value: "unassigned", label: t("analytics.noClassTeacher") },
               ]}
             />
-            <Segments label="View" options={VIEWS} value={view} onChange={setView} />
+            <Segments
+              label={t("common.view")}
+              options={withWords(VIEWS)}
+              value={view}
+              onChange={setView}
+            />
           </div>
 
           {visibleClasses.length === 0 ? (
             <div className="ui-message" role="status">
-              <h2>No classes found</h2>
+              <h2>{t("classes.noneFound")}</h2>
               <button type="button" className="ui-button" onClick={clearFilters}>
-                Clear search
+                {t("search.clear")}
               </button>
             </div>
           ) : view === "list" ? (
-            <section className="ui-card has-rows" aria-label="Classes">
+            <section className="ui-card has-rows" aria-label={t("nav.classes")}>
               <ClassTable classes={visibleClasses} />
             </section>
           ) : (

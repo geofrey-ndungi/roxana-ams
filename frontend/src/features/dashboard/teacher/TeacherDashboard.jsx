@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
 import { downloadCsv, formatDayFull } from "../../../utils/format";
 import useLeaveQuestion from "../../../components/useLeaveQuestion";
@@ -23,11 +25,12 @@ const getDashboard = async () => {
 const loadError = (error) => {
   console.error(error);
   return error.response?.status === 403
-    ? "This dashboard is for teachers only"
-    : "The dashboard didn’t load";
+    ? i18next.t("home.teachersOnly")
+    : i18next.t("home.failed");
 };
 
 function ClassDashboard({ data, onStudentsChange }) {
+  const { t } = useTranslation();
   const { school_class: className, students, today } = data;
   const [changes, setChanges] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -54,11 +57,13 @@ function ClassDashboard({ data, onStudentsChange }) {
   const marked = shown.filter(({ status }) => status).length;
   const isMarked = students.length > 0 && students.every(({ status }) => status);
 
-  const size = `${students.length} ${students.length === 1 ? "student" : "students"}`;
+  const size = t("common.studentCount", { count: students.length });
   let note = size;
-  if (!hasSchool) note = "No school today";
-  else if (marked === 0 && students.length > 0) note = `${size}, not marked`;
-  else if (marked < students.length) note = `${marked} of ${students.length} marked`;
+  if (!hasSchool) note = t("attendance.noSchoolToday");
+  else if (marked === 0 && students.length > 0)
+    note = t("home.notMarkedOf", { students: size });
+  else if (marked < students.length)
+    note = t("attendance.markedOf", { marked, of: students.length });
 
   // Today's bar follows the list, so it is right straight after saving
   const days = data.history
@@ -93,9 +98,7 @@ function ClassDashboard({ data, onStudentsChange }) {
       stopEditing();
     } catch (error) {
       console.error(error);
-      setSaveError(
-        error.response?.data?.detail || "Couldn't save. Please try again."
-      );
+      setSaveError(error.response?.data?.detail || t("common.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -103,10 +106,10 @@ function ClassDashboard({ data, onStudentsChange }) {
 
   const exportReport = () =>
     downloadCsv(`${className}-attendance-${today}.csv`, [
-      ["Student", "Status"],
+      [t("common.student"), t("attendance.status")],
       ...students.map((student) => [
         student.name,
-        STATUSES[student.status]?.label || "Not marked",
+        t(STATUSES[student.status]?.label || "attendance.NONE"),
       ]),
     ]);
 
@@ -132,7 +135,7 @@ function ClassDashboard({ data, onStudentsChange }) {
                   disabled={saving}
                   onClick={stopEditing}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -141,7 +144,7 @@ function ClassDashboard({ data, onStudentsChange }) {
                   aria-busy={saving}
                   onClick={save}
                 >
-                  {saving ? "Saving…" : "Done"}
+                  {saving ? t("common.saving") : t("settings.done")}
                 </button>
               </>
             ) : (
@@ -151,7 +154,7 @@ function ClassDashboard({ data, onStudentsChange }) {
                   className="ui-button is-beside-new"
                   onClick={exportReport}
                 >
-                  Export report
+                  {t("common.exportReport")}
                 </button>
                 {hasSchool && (
                   <button
@@ -160,7 +163,7 @@ function ClassDashboard({ data, onStudentsChange }) {
                     disabled={students.length === 0}
                     onClick={() => setChanges({})}
                   >
-                    {isMarked ? "Edit attendance" : "Mark attendance"}
+                    {isMarked ? t("attendance.edit") : t("attendance.mark")}
                   </button>
                 )}
               </>
@@ -181,7 +184,7 @@ function ClassDashboard({ data, onStudentsChange }) {
           }
         />
       </div>
-      <aside className="ov-side" aria-label="Today">
+      <aside className="ov-side" aria-label={t("dates.today")}>
         {data.news && <News items={data.news} />}
         <FollowUp students={shown} today={today} />
         <LessonsToday />
@@ -192,6 +195,7 @@ function ClassDashboard({ data, onStudentsChange }) {
 }
 
 function TeacherDashboard() {
+  const { t } = useTranslation();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
@@ -221,7 +225,7 @@ function TeacherDashboard() {
         <div className="ui-message ov-message" role="alert">
           <h2>{error}</h2>
           <button type="button" className="ui-button is-small" onClick={reload}>
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>

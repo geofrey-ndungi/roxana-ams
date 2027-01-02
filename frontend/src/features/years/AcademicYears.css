@@ -363,6 +363,10 @@
   content: "to" / "";
 }
 
+:lang(sw) .ay-pair .date-picker + .date-picker::before {
+  content: "hadi" / "";
+}
+
 .ay-pair .date-picker-trigger {
   padding: 0;
   font-weight: 500;

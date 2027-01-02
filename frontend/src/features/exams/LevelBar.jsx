@@ -1,4 +1,4 @@
-import { LEVEL_NAMES } from "./examAnalytics";
+import { levelName } from "./examAnalytics";
 
 const LEVELS = ["BE", "AE", "ME", "EE"];
 
@@ -8,7 +8,7 @@ export function LevelNames() {
     <div className="ex-level-names">
       {LEVELS.map((level) => (
         <span key={level} className={`is-${level}`}>
-          {LEVEL_NAMES[level]}
+          {levelName(level)}
         </span>
       ))}
     </div>
@@ -25,8 +25,8 @@ export function LevelBar({ counts }) {
           className={`is-${level}`}
           style={{ flexGrow: counts[level] }}
           role="img"
-          aria-label={`${LEVEL_NAMES[level]} ${counts[level]}`}
-          title={LEVEL_NAMES[level]}
+          aria-label={`${levelName(level)} ${counts[level]}`}
+          title={levelName(level)}
         >
           {counts[level]}
         </span>

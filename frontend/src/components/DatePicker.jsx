@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { localeFor } from "../utils/format";
 import "./DatePicker.css";
-
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 // Dates are strings like "2026-10-16". The UTC methods keep the day the same
 // whatever time zone this computer is set to.
@@ -33,7 +33,7 @@ const addMonths = (iso, months) => {
 const weekdayOf = (iso) => (new Date(iso).getUTCDay() + 6) % 7;
 
 const format = (iso, options) =>
-  new Date(iso).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+  new Date(iso).toLocaleDateString(localeFor("en-GB"), { ...options, timeZone: "UTC" });
 
 const GAP = 8;
 
@@ -69,6 +69,7 @@ function DatePicker({
   className = "",
   children,
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   // The day the arrow keys are on. The calendar shows its month.
   const [active, setActive] = useState(value || today);
@@ -191,7 +192,7 @@ function DatePicker({
         popover="manual"
         className={`date-picker-popup ${open ? "is-open" : ""}`}
         role="dialog"
-        aria-label="Choose a day"
+        aria-label={t("dates.chooseDay")}
       >
         <div className="date-picker-head">
           <span aria-live="polite">
@@ -200,7 +201,7 @@ function DatePicker({
           <button
             type="button"
             className="ui-icon-button"
-            aria-label="Previous month"
+            aria-label={t("dates.previousMonth")}
             disabled={isFirstMonth}
             onClick={() => show(addMonths(active, -1))}
           >
@@ -209,7 +210,7 @@ function DatePicker({
           <button
             type="button"
             className="ui-icon-button"
-            aria-label="Next month"
+            aria-label={t("dates.nextMonth")}
             disabled={isLastMonth}
             onClick={() => show(addMonths(active, 1))}
           >
@@ -218,9 +219,11 @@ function DatePicker({
         </div>
 
         <div className="date-picker-week" aria-hidden="true">
-          {WEEKDAYS.map((day, index) => (
-            <span key={index}>{day}</span>
-          ))}
+          {t("dates.weekLetters")
+            .split(" ")
+            .map((day, index) => (
+              <span key={index}>{day}</span>
+            ))}
         </div>
 
         <div className="date-picker-days" onKeyDown={handleDayKeys}>

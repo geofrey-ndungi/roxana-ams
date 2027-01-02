@@ -1,18 +1,21 @@
+import { useTranslation } from "react-i18next";
 import Segments from "../../components/Segments";
 import { BirthRow, Row, TextRow } from "../students/StudentRows";
 import { WRONG } from "./teacherForm";
+import { withWords } from "../../i18n/words";
 
 const GENDERS = [
-  { value: "MALE", label: "Male" },
-  { value: "FEMALE", label: "Female" },
+  { value: "MALE", label: "profile.genders.male" },
+  { value: "FEMALE", label: "profile.genders.female" },
 ];
 
 // The details of a teacher, on "New teacher" and "Edit teacher".
 // errorOf(field) gives a message, or true when the field is only missing.
 function TeacherRows({ teacher, errorOf, onChange }) {
+  const { t } = useTranslation();
   const wrong = (field) => {
     const error = errorOf(field);
-    return typeof error === "string" ? WRONG[field] || error : error;
+    return typeof error === "string" ? (WRONG[field] ? t(WRONG[field]) : error) : error;
   };
   const text = (field) => ({
     value: teacher[field],
@@ -22,25 +25,37 @@ function TeacherRows({ teacher, errorOf, onChange }) {
 
   return (
     <>
-      <TextRow label="First name" required maxLength={150} {...text("first_name")} />
-      <TextRow label="Last name" required maxLength={150} {...text("last_name")} />
-      <Row label="Gender" error={wrong("gender")}>
+      <TextRow label={t("students.firstName")} required maxLength={150} {...text("first_name")} />
+      <TextRow label={t("students.lastName")} required maxLength={150} {...text("last_name")} />
+      <Row label={t("profile.gender")} error={wrong("gender")}>
         <Segments
           className="ns-gender"
-          label="Gender"
-          options={GENDERS}
+          label={t("profile.gender")}
+          options={withWords(GENDERS)}
           value={teacher.gender}
           onChange={(gender) => onChange({ gender })}
         />
       </Row>
-      <TextRow label="Phone" type="tel" required maxLength={20} {...text("phone_number")} />
-      <TextRow label="Email" type="email" required maxLength={254} {...text("email")} />
+      <TextRow
+        label={t("profile.phone")}
+        type="tel"
+        required
+        maxLength={20}
+        {...text("phone_number")}
+      />
+      <TextRow
+        label={t("profile.email")}
+        type="email"
+        required
+        maxLength={254}
+        {...text("email")}
+      />
       <BirthRow
         birth={teacher.birth}
         error={wrong("birth")}
         onChange={(birth) => onChange({ birth })}
       />
-      <TextRow label="Residence" maxLength={255} {...text("residence")} />
+      <TextRow label={t("profile.residence")} maxLength={255} {...text("residence")} />
     </>
   );
 }

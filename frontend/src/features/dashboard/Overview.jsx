@@ -13,12 +13,13 @@ const DAYS_SHOWN = 5;
 
 // rate: null before anyone is marked. note: the words beside it.
 export function AttendanceToday({ counts, rate, note }) {
+  const { t } = useTranslation();
   const statuses = Object.entries(STATUSES);
   const parts = statuses.filter(([key]) => counts[key] > 0);
 
   return (
     <section>
-      <h2>Attendance today</h2>
+      <h2>{t("attendance.attendanceToday")}</h2>
       <p className="ov-rate">
         <b className={rate === null ? "ui-soft" : undefined}>
           {rate === null ? "–" : percent(rate)}
@@ -37,7 +38,7 @@ export function AttendanceToday({ counts, rate, note }) {
       <dl className="ov-counts">
         {statuses.map(([key, { label }]) => (
           <div key={key} className={`is-${key.toLowerCase()}`}>
-            <dt>{label}</dt>
+            <dt>{t(label)}</dt>
             <dd>{counts[key]}</dd>
           </div>
         ))}
@@ -49,11 +50,16 @@ export function AttendanceToday({ counts, rate, note }) {
 // days: [{ date, rate }], the oldest first.
 // isTodayDone: until then today's bar is lighter, because it can still change
 export function LastDays({ days, today, isTodayDone }) {
+  const { t } = useTranslation();
   const shown = days.slice(-DAYS_SHOWN);
 
   return (
     <section>
-      <h2>{shown.length > 1 ? `Last ${shown.length} school days` : "Last school days"}</h2>
+      <h2>
+        {shown.length > 1
+          ? t("attendance.lastDays", { count: shown.length })
+          : t("attendance.lastDaysNone")}
+      </h2>
       {shown.length ? (
         <ul className="ov-days">
           {shown.map(({ date, rate }, index) => (
@@ -64,13 +70,13 @@ export function LastDays({ days, today, isTodayDone }) {
                 tone={date === today && !isTodayDone ? "medium" : "strong"}
               />
               {date === today
-                ? "Today"
+                ? t("dates.today")
                 : `${formatWeekdayShort(date)} ${Number(date.slice(-2))}`}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="ui-empty">No attendance yet</p>
+        <p className="ui-empty">{t("attendance.none")}</p>
       )}
     </section>
   );
@@ -116,11 +122,12 @@ export function News({ items, isOffice = false }) {
 }
 
 export function OverviewSkeleton() {
+  const { t } = useTranslation();
   const bone = (width, height, margin = 0) => (
     <span className="ui-bone" style={{ width, height, margin }} />
   );
   return (
-    <div className="ui-panes ov-page" role="status" aria-label="Loading dashboard">
+    <div className="ui-panes ov-page" role="status" aria-label={t("home.loading")}>
       <div className="ov-main">
         <div className="ov-head">
           <div>

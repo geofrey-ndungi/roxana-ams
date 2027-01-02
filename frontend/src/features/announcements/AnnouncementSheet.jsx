@@ -1,11 +1,12 @@
 import { useEffect, useId, useState } from "react";
 import { CalendarDays, Paperclip, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import DatePicker from "../../components/DatePicker";
 import Dialog from "../../components/Dialog";
 import Segments from "../../components/Segments";
-import { formatDate, plural } from "../../utils/format";
+import { formatDate } from "../../utils/format";
 import {
   FILE_TYPES,
   MAX_FILE_MB,
@@ -15,18 +16,20 @@ import {
   joinNames,
   problemOf,
 } from "./announcement";
+import { withWords } from "../../i18n/words";
 import "./AnnouncementSheet.css";
 
 const AUDIENCES = [
-  { value: "EVERYONE", label: "Everyone" },
-  { value: "TEACHERS", label: "Teachers" },
-  { value: "STUDENTS", label: "Students" },
-  { value: "CLASSES", label: "Classes" },
+  { value: "EVERYONE", label: "announcements.audience.EVERYONE" },
+  { value: "TEACHERS", label: "announcements.audience.TEACHERS" },
+  { value: "STUDENTS", label: "announcements.audience.STUDENTS" },
+  { value: "CLASSES", label: "nav.classes" },
 ];
 
 // Writes a new announcement, or changes "item".
 // ownClasses: a class teacher's classes, or null for the office, which can pick anyone.
 function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved }) {
+  const { t } = useTranslation();
   const formId = useId();
   const [title, setTitle] = useState(item?.title ?? "");
   const [text, setText] = useState(item?.text ?? "");
@@ -77,7 +80,7 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
     event.target.value = ""; // so the same file can be chosen again
     if (!next) return;
     if (next.size > MAX_FILE_MB * 1024 * 1024) {
-      setError(`The file is larger than ${MAX_FILE_MB} MB`);
+      setError(t("announcements.fileTooBig", { size: MAX_FILE_MB }));
       return;
     }
     setError("");
@@ -109,9 +112,12 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
       const { data } = item
         ? await api.patch(`/announcements/${item.id}/`, form)
         : await api.post("/announcements/", form);
-      let message = "Sent";
-      if (item) message = "Saved";
-      else if (ownClasses) message = `Sent to ${joinNames(chosen.map(({ name }) => name))}`;
+      let message = t("announcements.sent");
+      if (item) message = t("common.saved");
+      else if (ownClasses)
+        message = t("announcements.sentToNames", {
+          names: joinNames(chosen.map(({ name }) => name)),
+        });
       onSaved(data, message);
     } catch (requestError) {
       setAsking("");
@@ -129,18 +135,17 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
 
   const close = () => (isChanged ? setAsking("discard") : onClose());
 
-  const students = plural(
-    chosen.reduce((sum, one) => sum + one.students, 0),
-    "student",
-  );
+  const studentsIn = { count: chosen.reduce((sum, one) => sum + one.students, 0) };
   const sendTo = {
-    EVERYONE: "everyone",
-    TEACHERS: plural(recipients?.teachers ?? 0, "teacher"),
-    STUDENTS: plural(recipients?.students ?? 0, "student"),
-    CLASSES: ownClasses ? students : joinNames(chosen.map(({ name }) => name)),
+    EVERYONE: t("announcements.everyone"),
+    TEACHERS: t("common.teacherCountIn", { count: recipients?.teachers ?? 0 }),
+    STUDENTS: t("common.studentCountIn", { count: recipients?.students ?? 0 }),
+    CLASSES: ownClasses
+      ? t("common.studentCountIn", studentsIn)
+      : joinNames(chosen.map(({ name }) => name)),
   }[audience];
 
-  const heading = item ? "Edit announcement" : "New announcement";
+  const heading = item ? t("announcements.edit") : t("announcements.new");
   // Who it goes to is settled after sending, and for a teacher with one class
   const fixedTo = item ? audienceOf(item) : ownClasses?.length === 1 && ownClasses[0].name;
 
@@ -158,25 +163,25 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
         <form noValidate aria-busy={busy} onSubmit={submit}>
           <header className="sheet-head">
             <button type="button" className="ui-link" disabled={busy} onClick={close}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <h2>{heading}</h2>
             <button type="submit" className="ui-link" disabled={!canSave}>
-              {item ? (busy ? "Saving" : "Save") : "Send"}
+              {item ? (busy ? t("common.savingShort") : t("common.save")) : t("announcements.send")}
             </button>
           </header>
 
           <div className="an-body">
             <div className="sheet-group">
               <div className="sheet-row an-to">
-                <span>To</span>
+                <span>{t("announcements.toLabel")}</span>
                 {fixedTo ? (
                   <strong>{fixedTo}</strong>
                 ) : (
                   !ownClasses && (
                     <Segments
-                      label="To"
-                      options={AUDIENCES}
+                      label={t("announcements.toLabel")}
+                      options={withWords(AUDIENCES)}
                       value={audience}
                       onChange={setAudience}
                     />
@@ -192,7 +197,7 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
                 </div>
               )}
               <div className="sheet-row">
-                <label htmlFor={`${formId}-title`}>Title</label>
+                <label htmlFor={`${formId}-title`}>{t("printing.pageTitle")}</label>
                 <input
                   id={`${formId}-title`}
                   type="text"
@@ -203,8 +208,8 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
                 />
               </div>
               <textarea
-                aria-label="Message"
-                placeholder="Message"
+                aria-label={t("announcements.message")}
+                placeholder={t("announcements.message")}
                 maxLength={5000}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
@@ -222,14 +227,18 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
                 <span className="an-tool is-set">
                   <Paperclip size={18} strokeWidth={1.8} aria-hidden="true" />
                   <span>{fileName}</span>
-                  <button type="button" aria-label="Remove file" onClick={removeFile}>
+                  <button
+                    type="button"
+                    aria-label={t("announcements.removeFile")}
+                    onClick={removeFile}
+                  >
                     <X size={16} strokeWidth={2.2} aria-hidden="true" />
                   </button>
                 </span>
               ) : (
                 <label className="an-tool">
                   <Paperclip size={18} strokeWidth={1.8} aria-hidden="true" />
-                  <span>Add file</span>
+                  <span>{t("announcements.addFile")}</span>
                   <input type="file" accept={FILE_TYPES} onChange={addFile} />
                 </label>
               )}
@@ -239,14 +248,24 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
                   value={until}
                   min={today}
                   today={today}
-                  label={until ? `Shown until ${formatDate(until)}` : "Show until"}
+                  label={
+                    until
+                      ? t("announcements.shownUntil", { date: formatDate(until) })
+                      : t("announcements.showUntil")
+                  }
                   onChange={setUntil}
                 >
                   <CalendarDays size={18} strokeWidth={1.8} aria-hidden="true" />
-                  {until ? `Until ${formatDate(until, "short")}` : "Show until"}
+                  {until
+                    ? t("announcements.until", { date: formatDate(until, "short") })
+                    : t("announcements.showUntil")}
                 </DatePicker>
                 {until && (
-                  <button type="button" aria-label="Remove date" onClick={() => setUntil("")}>
+                  <button
+                    type="button"
+                    aria-label={t("announcements.removeDate")}
+                    onClick={() => setUntil("")}
+                  >
                     <X size={16} strokeWidth={2.2} aria-hidden="true" />
                   </button>
                 )}
@@ -258,19 +277,22 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
 
       {asking === "send" && (
         <AlertDialog
-          title={`Send to ${sendTo}?`}
-          text={byClass && !ownClasses ? students : title.trim()}
-          left={{ label: "Cancel", onClick: () => setAsking("") }}
-          right={{ label: busy ? "Sending" : "Send", onClick: save }}
+          title={t("announcements.askSend", { who: sendTo })}
+          text={byClass && !ownClasses ? t("common.studentCount", studentsIn) : title.trim()}
+          left={{ label: t("common.cancel"), onClick: () => setAsking("") }}
+          right={{
+            label: busy ? t("announcements.sending") : t("announcements.send"),
+            onClick: save,
+          }}
           busy={busy}
           onClose={() => setAsking("")}
         />
       )}
       {asking === "discard" && (
         <AlertDialog
-          title={item ? "Discard changes?" : "Discard this announcement?"}
-          left={{ label: "Keep editing", onClick: () => setAsking("") }}
-          right={{ label: "Discard", onClick: onClose, isDanger: true }}
+          title={item ? t("announcements.askDiscardChanges") : t("announcements.askDiscard")}
+          left={{ label: t("announcements.keepEditing"), onClick: () => setAsking("") }}
+          right={{ label: t("announcements.discard"), onClick: onClose, isDanger: true }}
           onClose={() => setAsking("")}
         />
       )}
@@ -279,15 +301,16 @@ function AnnouncementSheet({ item = null, ownClasses = null, onClose, onSaved })
 }
 
 function ClassPicker({ classes, picked, onToggle }) {
+  const { t } = useTranslation();
   return (
-    <div className="an-chips" role="group" aria-label="Classes">
+    <div className="an-chips" role="group" aria-label={t("nav.classes")}>
       {classes.map(({ id, name, students }) => (
         <button
           key={id}
           type="button"
           aria-pressed={picked.includes(id)}
           disabled={!students}
-          title={students ? undefined : "No students yet"}
+          title={students ? undefined : t("announcements.noStudents")}
           onClick={() => onToggle(id)}
         >
           {name}

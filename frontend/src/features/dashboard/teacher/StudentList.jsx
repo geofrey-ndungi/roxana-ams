@@ -1,22 +1,20 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Avatar from "../../../components/Avatar";
 import CustomDropdown from "../../../components/CustomDropdown";
 import SearchField from "../../../components/SearchField";
 import Segments from "../../../components/Segments";
-import { STATUSES } from "../attendance";
+import { STATUSES, statusOptions } from "../attendance";
+import { withWords } from "../../../i18n/words";
 
 const ROWS_SHOWN = 12;
 const FILTERS = [
-  { value: "all", label: "All" },
-  { value: "away", label: "Not present" },
+  { value: "all", label: "common.all" },
+  { value: "away", label: "attendance.notPresent" },
 ];
 
-const STATUS_OPTIONS = Object.entries(STATUSES).map(([value, { label }]) => ({
-  value,
-  label,
-}));
-
 function EditStatus({ student, change, onChange }) {
+  const { t } = useTranslation();
   const status = change?.status ?? student.status ?? "PRESENT";
 
   return (
@@ -24,17 +22,17 @@ function EditStatus({ student, change, onChange }) {
       <CustomDropdown
         isSmall
         fits
-        label={`Status of ${student.name}`}
+        label={t("attendance.statusOf", { name: student.name })}
         value={status}
         onChange={(value) => onChange({ status: value, reason: "" })}
-        options={STATUS_OPTIONS}
+        options={statusOptions()}
       />
       {change?.status === "EXCUSED" && (
         <input
           type="text"
           className="ui-field is-small"
-          aria-label={`Reason ${student.name} is excused`}
-          placeholder="Reason"
+          aria-label={t("attendance.reasonExcused", { name: student.name })}
+          placeholder={t("attendance.reason")}
           maxLength={255}
           value={change.reason}
           onChange={(event) => onChange({ status, reason: event.target.value })}
@@ -48,6 +46,7 @@ const isAway = (status) => Boolean(status) && status !== "PRESENT";
 
 // changes: null when only viewing, or { enrollmentId: { status, reason } }.
 function StudentList({ className, students, changes, hasSchool, onChange }) {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -73,24 +72,24 @@ function StudentList({ className, students, changes, hasSchool, onChange }) {
   const isShort = !showAll && !isEditing && !text && found.length > ROWS_SHOWN;
   const rows = isShort ? found.slice(0, ROWS_SHOWN) : found;
 
-  let empty = "Nobody";
-  if (students.length === 0) empty = "No students are enrolled in this class yet";
-  else if (text) empty = "No results";
-  else if (students.every(({ status }) => status)) empty = "Everyone is present";
+  let empty = t("common.nobody");
+  if (students.length === 0) empty = t("attendance.noStudentsEnrolled");
+  else if (text) empty = t("search.none");
+  else if (students.every(({ status }) => status)) empty = t("attendance.everyonePresent");
 
   return (
     <section>
       <div className="cd-students-head">
-        <h2>Students</h2>
+        <h2>{t("nav.students")}</h2>
         <Segments
-          label="Which students to show"
-          options={FILTERS}
+          label={t("home.whichStudents")}
+          options={withWords(FILTERS)}
           value={filter}
           onChange={setFilter}
         />
         <SearchField
-          label="Find a student in this class"
-          placeholder={`Search ${className}`}
+          label={t("home.findStudent")}
+          placeholder={t("common.searchIn", { name: className })}
           value={query}
           onChange={setQuery}
         />
@@ -114,7 +113,7 @@ function StudentList({ className, students, changes, hasSchool, onChange }) {
                   />
                 ) : (
                   <span className={status ? `is-${status.toLowerCase()}` : undefined}>
-                    {STATUSES[status]?.label || (hasSchool && "Not marked")}
+                    {status ? t(STATUSES[status].label) : hasSchool && t("attendance.NONE")}
                   </span>
                 )}
               </li>
@@ -124,7 +123,7 @@ function StudentList({ className, students, changes, hasSchool, onChange }) {
       )}
       {isShort && (
         <button type="button" className="ui-link cd-more" onClick={() => setShowAll(true)}>
-          Show all {found.length}
+          {t("common.showAll", { count: found.length })}
         </button>
       )}
     </section>

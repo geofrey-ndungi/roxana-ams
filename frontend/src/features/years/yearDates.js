@@ -1,4 +1,5 @@
-import { plural } from "../../utils/format";
+import i18next from "i18next";
+import { localeFor } from "../../utils/format";
 
 // Dates are strings like "2026-10-16", and are counted in whole days so that no
 // time zone can move them.
@@ -8,7 +9,7 @@ const isoOf = (number) => new Date(number * DAY).toISOString().slice(0, 10);
 
 // sayDate("2026-10-16") gives "16 Oct". options are those of toLocaleDateString.
 export const sayDate = (iso, options) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(localeFor("en-GB"), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -17,7 +18,6 @@ export const sayDate = (iso, options) =>
 
 // In the sheet, rows are [start, end] pairs: the year first, then its three terms.
 const EMPTY = ["", ""];
-export const ROW_NAMES = ["Dates", "Term 1", "Term 2", "Term 3"];
 const rowOf = ({ start_date, end_date }) => [start_date, end_date];
 const pad = (terms) => [...terms, EMPTY, EMPTY, EMPTY].slice(0, 3);
 
@@ -40,7 +40,7 @@ export function draftForNew(years, year = Math.max(...years.map((one) => one.yea
   return {
     year: String(year),
     rows: moved ? [moved.year, ...moved.terms] : [EMPTY, EMPTY, EMPTY, EMPTY],
-    note: moved ? `Dates moved from ${moved.from}. Check each one.` : "",
+    note: moved ? i18next.t("years.movedFrom", { year: moved.from }) : "",
   };
 }
 
@@ -52,8 +52,11 @@ export function draftForEdit(year, years) {
     iso < year.start_date ? year.start_date : iso > year.end_date ? year.end_date : iso;
   return {
     year: String(year.year),
-    rows: [rowOf(year), ...(moved ? moved.terms.map((row) => row.map((iso) => iso && within(iso))) : terms)],
-    note: moved ? `Term dates moved from ${moved.from}. Check each one.` : "",
+    rows: [
+      rowOf(year),
+      ...(moved ? moved.terms.map((row) => row.map((iso) => iso && within(iso))) : terms),
+    ],
+    note: moved ? i18next.t("years.termsMovedFrom", { year: moved.from }) : "",
   };
 }
 
@@ -61,24 +64,25 @@ export function draftForEdit(year, years) {
 export function findProblems({ year, rows }, others) {
   const [yearStart, yearEnd] = rows[0];
   let name = "";
-  if (!year) name = "Add the year";
-  else if (!/^20\d\d$/.test(year)) name = "Use four numbers, like 2027";
+  if (!year) name = i18next.t("years.addYear");
+  else if (!/^20\d\d$/.test(year)) name = i18next.t("years.fourNumbers");
   else if (others.some((other) => String(other.year) === year)) {
-    name = `${year} is already here`;
+    name = i18next.t("years.alreadyHere", { year });
   }
 
   const problems = rows.map(([start, end], index) => {
-    if (!start || !end) return "Add both dates";
-    if (end <= start) return "Ends before it starts";
+    if (!start || !end) return i18next.t("years.addBoth");
+    if (end <= start) return i18next.t("years.endsBefore");
     if (index === 0) {
-      if (!name && !start.startsWith(year)) return `Should start in ${year}`;
+      if (!name && !start.startsWith(year)) return i18next.t("years.shouldStartIn", { year });
       const hit = others.find((other) => start <= other.end_date && other.start_date <= end);
-      return hit ? `Overlaps ${hit.year}` : "";
+      return hit ? i18next.t("years.overlaps", { year: hit.year }) : "";
     }
-    if (yearStart && yearEnd && (start < yearStart || end > yearEnd)) return "Outside the year";
+    if (yearStart && yearEnd && (start < yearStart || end > yearEnd))
+      return i18next.t("years.outside");
     const [, previousEnd] = rows[index - 1];
     if (index > 1 && previousEnd && start <= previousEnd) {
-      return `Should start after Term ${index - 1} ends`;
+      return i18next.t("years.startAfter", { number: index - 1 });
     }
     return "";
   });
@@ -124,10 +128,10 @@ export function layOut([yearStart, yearEnd], terms, today) {
     return {
       name: `Term ${index + 1}`,
       index,
-      dates: `${sayDate(start)} to ${sayDate(end)}`,
+      dates: i18next.t("common.dateRange", { from: sayDate(start), to: sayDate(end) }),
       length: isNow
-        ? `Now, week ${Math.floor((now - first) / 7) + 1} of ${weeks}`
-        : plural(weeks, "week"),
+        ? i18next.t("years.nowWeek", { week: Math.floor((now - first) / 7) + 1, of: weeks })
+        : i18next.t("common.weekCount", { count: weeks }),
       state: isNow ? "is-now" : last < now ? "is-over" : "",
       style: { left: percent(left), width: percent(inside(last + 1 - firstDay) - left) },
     };
@@ -141,7 +145,7 @@ export function layOut([yearStart, yearEnd], terms, today) {
     const days = dayNumber(next) - first;
     if (days < 10) return null;
     return {
-      length: plural(Math.round(days / 7), "week"),
+      length: i18next.t("common.weekCount", { count: Math.round(days / 7) }),
       style: { left: percent(first - firstDay), width: percent(days) },
     };
   });

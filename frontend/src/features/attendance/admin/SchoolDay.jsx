@@ -1,41 +1,51 @@
 import { useState } from "react";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import SearchField from "../../../components/SearchField";
 import Segments from "../../../components/Segments";
 import { downloadCsv } from "../../../utils/format";
-import { STATUSES, percent, rateOf } from "../../dashboard/attendance";
+import { STATUSES, percent, rateOf, reasonText } from "../../dashboard/attendance";
 import AwayList from "./AwayList";
 import ClassList from "./ClassList";
 import DayPicker from "./DayPicker";
 import Problem from "./Problem";
 import Trend from "./Trend";
 import { addCounts, byStatus, byWaiting, isDone, markedOf } from "./counts";
+import { withWords } from "../../../i18n/words";
 
 const VIEWS = [
-  { value: "classes", label: "Classes" },
-  { value: "away", label: "Students away" },
+  { value: "classes", label: "nav.classes" },
+  { value: "away", label: "attendance.studentsAway" },
 ];
 const KEYS = Object.keys(STATUSES);
 
 const exportDay = ({ date, classes, away }, view) =>
   view === "away"
     ? downloadCsv(`students-away-${date}.csv`, [
-        ["Student", "Class", "Status", "Reason", "Parent", "Phone"],
+        [
+          i18next.t("common.student"),
+          i18next.t("common.class"),
+          i18next.t("attendance.status"),
+          i18next.t("attendance.reason"),
+          i18next.t("profile.relationships.parent"),
+          i18next.t("profile.phone"),
+        ],
         ...away.map((student) => [
           student.name,
           student.class_name,
-          STATUSES[student.status].label,
-          student.reason,
+          i18next.t(STATUSES[student.status].label),
+          reasonText(student.reason),
           student.parent?.name || "",
           student.parent?.phone || "",
         ]),
       ])
     : downloadCsv(`attendance-${date}.csv`, [
         [
-          "Class",
-          "Class teacher",
-          "Students",
-          ...KEYS.map((key) => STATUSES[key].label),
-          "Not marked",
+          i18next.t("common.class"),
+          i18next.t("account.classTeacherPlain"),
+          i18next.t("nav.students"),
+          ...KEYS.map((key) => i18next.t(STATUSES[key].label)),
+          i18next.t("attendance.NONE"),
         ],
         ...classes.map(({ name, teacher, students, counts }) => [
           name,
@@ -47,11 +57,12 @@ const exportDay = ({ date, classes, away }, view) =>
       ]);
 
 function Loading() {
+  const { t } = useTranslation();
   const bone = (width, height, margin = 0) => (
     <span className="ui-bone" style={{ width, height, margin }} />
   );
   return (
-    <div className="aa-scroll" role="status" aria-label="Loading attendance">
+    <div className="aa-scroll" role="status" aria-label={t("attendance.loadingAll")}>
       <div className="aa-top">
         <section>
           {bone(84, 34, "4px 0 12px")}
@@ -83,6 +94,7 @@ function SchoolDay({
   onDay,
   onView,
 }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const { data, problem, isLoading, change, loadAgain } = loaded;
 
@@ -105,25 +117,33 @@ function SchoolDay({
 
     let empty = null;
     if ((isAway ? away : classes).length === 0) {
-      if (query.trim()) empty = "No results";
-      else if (!isAway) empty = "No classes yet";
-      else empty = rate === null ? "Nobody is marked yet" : "Nobody is away";
+      if (query.trim()) empty = t("search.none");
+      else if (!isAway) empty = t("printing.noClasses");
+      else
+        empty = rate === null ? t("attendance.nobodyMarked") : t("attendance.nobodyAway");
     }
 
     body = (
       <div className={`aa-scroll ${isLoading ? "is-loading" : ""}`} aria-busy={isLoading}>
         <div className="aa-top">
-          <section key={data.date} className={`aa-swap ${slide}`} aria-label="This day">
+          <section
+            key={data.date}
+            className={`aa-swap ${slide}`}
+            aria-label={t("attendance.thisDay")}
+          >
             <p className={`aa-rate ${rate === null ? "ui-soft" : ""}`}>
               {rate === null ? "–" : percent(rate)}
             </p>
             <p className="ui-soft">
-              {withStudents.filter(isDone).length} of {withStudents.length} classes marked
+              {t("attendance.classesMarked", {
+                done: withStudents.filter(isDone).length,
+                of: withStudents.length,
+              })}
             </p>
             <dl>
               {KEYS.map((key) => (
                 <div key={key} className={`is-${key.toLowerCase()}`}>
-                  <dt>{STATUSES[key].label}</dt>
+                  <dt>{t(STATUSES[key].label)}</dt>
                   <dd>{counts[key]}</dd>
                 </div>
               ))}
@@ -139,8 +159,8 @@ function SchoolDay({
         </div>
         <div className="aa-tools">
           <Segments
-            label="What to show"
-            options={VIEWS}
+            label={t("attendance.whatToShow")}
+            options={withWords(VIEWS)}
             value={view}
             onChange={(next) => {
               setQuery("");
@@ -148,8 +168,8 @@ function SchoolDay({
             }}
           />
           <SearchField
-            label={isAway ? "Search students" : "Search classes"}
-            placeholder={isAway ? "Search students" : "Search classes"}
+            label={isAway ? t("common.searchStudents") : t("common.searchClasses")}
+            placeholder={isAway ? t("common.searchStudents") : t("common.searchClasses")}
             value={query}
             onChange={setQuery}
           />
@@ -180,7 +200,7 @@ function SchoolDay({
   return (
     <>
       <header className="aa-head">
-        <h1>Attendance</h1>
+        <h1>{t("nav.attendance")}</h1>
         <div>
           <DayPicker day={day} last={last} onChange={onDay} />
           <button
@@ -189,7 +209,7 @@ function SchoolDay({
             disabled={!data || isLoading || Boolean(problem)}
             onClick={() => exportDay(data, view)}
           >
-            Export
+            {t("common.export")}
           </button>
         </div>
       </header>

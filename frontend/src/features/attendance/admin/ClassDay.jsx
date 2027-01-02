@@ -1,23 +1,27 @@
 import { Check, ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18next from "i18next";
 import api from "../../../api/axios";
 import Avatar from "../../../components/Avatar";
 import LoadProblem from "../../../components/LoadProblem";
 import Segments from "../../../components/Segments";
 import Toast from "../../../components/Toast";
 import useLeaveQuestion from "../../../components/useLeaveQuestion";
-import { STATUSES, countStatuses } from "../../dashboard/attendance";
+import { countStatuses, statusOptions } from "../../dashboard/attendance";
 import { formatDate } from "../../../utils/format";
+import { joinNames } from "../../announcements/announcement";
 import DayPicker from "./DayPicker";
 import Problem from "./Problem";
 import { markedOf } from "./counts";
 import useDay from "./useDay";
 
-const OPTIONS = Object.entries(STATUSES).map(([value, { label }]) => ({ value, label }));
 const NO_CHANGES = {};
 
-// "08:12" on the day itself, "19 Oct at 08:12" when it was marked later
-const formatMarked = (iso, day) => {
+// "Ruth at 08:12" on the day itself, "Ruth on 19 Oct at 08:12" when it was marked later
+const formatMarked = (who, iso, day) => {
+  const name = who === "you" ? i18next.t("attendance.youSmall") : who;
+  if (!iso) return name;
   const inKenya = { timeZone: "Africa/Nairobi" };
   const at = new Date(iso);
   const time = at.toLocaleTimeString("en-GB", {
@@ -26,14 +30,14 @@ const formatMarked = (iso, day) => {
     minute: "2-digit",
   });
   const date = at.toLocaleDateString("en-CA", inKenya);
-  return date === day ? `at ${time}` : `on ${formatDate(date, "short")} at ${time}`;
+  return date === day
+    ? i18next.t("attendance.markedAt", { name, time })
+    : i18next.t("attendance.markedOn", { name, time, date: formatDate(date, "short") });
 };
-
-const joinNames = (names) =>
-  names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
 
 // name: known already when it was opened from the list
 function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
+  const { t } = useTranslation();
   const { data, problem, isLoading, change, loadAgain } = useDay(
     `/admin/attendance/classes/${classId}/`,
     day,
@@ -54,14 +58,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
   }, []);
 
   if (problem === "missing") {
-    return (
-      <LoadProblem
-        problem="missing"
-        name="class"
-        list="classes"
-        listPath="/attendance"
-      />
-    );
+    return <LoadProblem problem="missing" name="class" listPath="/attendance" />;
   }
 
   const students = (data?.students || []).map((student) => ({
@@ -119,7 +116,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
     } catch (problemSaving) {
       console.error(problemSaving);
       setError({
-        text: problemSaving.response?.data?.detail || "The attendance wasn’t saved",
+        text: problemSaving.response?.data?.detail || t("attendance.saveFailed"),
         id: Date.now(),
       });
     } finally {
@@ -130,21 +127,19 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
   const isSaved = students.length > 0 && !isPartly && !hasChanges && !isLoading;
   let by = "";
   if (data?.marked_by.length) {
-    const people = data.marked_by.map(({ name: who, at }) =>
-      at ? `${who} ${formatMarked(at, data.date)}` : who,
-    );
-    by = `Marked by ${joinNames(people)}`;
-  } else if (data && !data.students.some(({ status }) => status)) by = "Not marked yet";
+    const people = data.marked_by.map(({ name: who, at }) => formatMarked(who, at, data.date));
+    by = t("attendance.markedBy", { people: joinNames(people) });
+  } else if (data && !data.students.some(({ status }) => status)) by = t("attendance.notMarkedYet");
 
-  let saveText = "Save";
-  if (saving) saveText = "Saving…";
-  else if (isSaved) saveText = "Saved";
+  let saveText = t("common.save");
+  if (saving) saveText = t("common.saving");
+  else if (isSaved) saveText = t("common.saved");
 
   let body;
   if (problem) body = <Problem onRetry={loadAgain} />;
   else if (!data) {
     body = (
-      <div className="aa-bones" role="status" aria-label="Loading the class">
+      <div className="aa-bones" role="status" aria-label={t("attendance.loadingClass")}>
         {[70, 84, 62, 78, 66, 80].map((width) => (
           <span
             key={width}
@@ -155,17 +150,13 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
       </div>
     );
   } else if (students.length === 0) {
-    body = <p className="ui-soft aa-empty is-alone">No students in this class</p>;
+    body = <p className="ui-soft aa-empty is-alone">{t("attendance.noStudentsInClass")}</p>;
   } else {
     body = (
       <>
         <div className={`aa-counts ${isLoading ? "is-loading" : ""}`}>
-          {isPartly && (
-            <b>
-              {marked} of {students.length} marked
-            </b>
-          )}
-          {OPTIONS.map(({ value, label }) => (
+          {isPartly && <b>{t("attendance.markedOf", { marked, of: students.length })}</b>}
+          {statusOptions().map(({ value, label }) => (
             <span key={value} className={`is-${value.toLowerCase()}`}>
               <b>{counts[value]}</b> {label.toLowerCase()}
             </span>
@@ -179,7 +170,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
               disabled={isLoading || saving}
               onClick={markTheRest}
             >
-              Mark the rest present
+              {t("attendance.markRest")}
             </button>
           )}
         </div>
@@ -199,7 +190,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
                   <span>{student.name}</span>
                   <Segments
                     label={student.name}
-                    options={OPTIONS}
+                    options={statusOptions()}
                     value={student.status}
                     onChange={(status) => mark(student, status)}
                   />
@@ -218,7 +209,7 @@ function ClassDay({ classId, name, day, last, slide, onDay, onBack }) {
         <div>
           <button type="button" className="ui-link aa-back" onClick={onBack}>
             <ChevronLeft size={18} aria-hidden="true" />
-            Attendance
+            {t("nav.attendance")}
           </button>
           <h1 ref={titleRef} tabIndex={-1}>
             {data?.name || name || "\u00a0"}

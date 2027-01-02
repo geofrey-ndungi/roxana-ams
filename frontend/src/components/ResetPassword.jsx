@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, KeyRound } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import api from "../api/axios";
 import AlertDialog from "./AlertDialog";
 import Dialog from "./Dialog";
@@ -9,6 +10,7 @@ import "./ResetPassword.css";
 const COPIED_FOR = 2000;
 
 function NewPassword({ name, login, onClose }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
 
@@ -29,23 +31,23 @@ function NewPassword({ name, login, onClose }) {
     // Not by a press outside it: the password can't be shown again
     <Dialog
       bare
-      title={`New password for ${name}`}
+      title={t("password.newFor", { name })}
       className="reset-password"
       closeOnBackdrop={false}
       onClose={onClose}
     >
-      <h2>New password for {name}</h2>
+      <h2>{t("password.newFor", { name })}</h2>
       <dl className="ui-facts">
         <div>
-          <dt>Username</dt>
+          <dt>{t("signIn.username")}</dt>
           <dd>{login.username}</dd>
         </div>
         <div>
-          <dt>Password</dt>
+          <dt>{t("signIn.password")}</dt>
           <dd>{login.password}</dd>
         </div>
       </dl>
-      <p>It won’t be shown again.</p>
+      <p>{t("password.shownOnce")}</p>
       <div className="reset-password-buttons">
         {/* Browsers only allow copying on https and on this computer */}
         {navigator.clipboard && (
@@ -55,11 +57,13 @@ function NewPassword({ name, login, onClose }) {
             ) : (
               <Copy key="copy" size={16} aria-hidden="true" />
             )}
-            <span aria-live="polite">{copied ? "Copied" : "Copy password"}</span>
+            <span aria-live="polite">
+              {copied ? t("password.copied") : t("password.copy")}
+            </span>
           </button>
         )}
         <button type="button" className="ui-button is-primary is-small" onClick={onClose}>
-          Done
+          {t("settings.done")}
         </button>
       </div>
     </Dialog>
@@ -68,6 +72,7 @@ function NewPassword({ name, login, onClose }) {
 
 // For an administrator, on the profile of a teacher or a student who forgot theirs.
 function ResetPassword({ userId, name }) {
+  const { t } = useTranslation();
   const [step, setStep] = useState(""); // "", "ask", "busy" or "failed"
   const [login, setLogin] = useState(null);
   const close = () => setStep("");
@@ -91,25 +96,27 @@ function ResetPassword({ userId, name }) {
         onClick={() => setStep("ask")}
       >
         <KeyRound size={17} strokeWidth={1.8} aria-hidden="true" />
-        Reset password
+        {t("password.reset")}
       </button>
 
       {step && (
         <AlertDialog
           title={
             step === "failed"
-              ? "Couldn’t reset the password"
-              : `Reset the password of ${name}?`
+              ? t("password.resetFailed")
+              : t("password.resetAsk", { name })
           }
           text={
-            step === "failed"
-              ? "Check your connection and try again."
-              : "The old one stops working, and they are signed out everywhere."
+            step === "failed" ? t("password.checkConnection") : t("password.resetNote")
           }
-          left={{ label: "Cancel", onClick: close }}
+          left={{ label: t("common.cancel"), onClick: close }}
           right={{
             label:
-              step === "failed" ? "Try again" : step === "busy" ? "Resetting" : "Reset",
+              step === "failed"
+                ? t("common.tryAgain")
+                : step === "busy"
+                  ? t("password.resetting")
+                  : t("password.resetShort"),
             onClick: reset,
           }}
           busy={step === "busy"}

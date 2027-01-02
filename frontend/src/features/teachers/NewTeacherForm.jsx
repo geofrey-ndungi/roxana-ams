@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import CustomDropdown from "../../components/CustomDropdown";
 import PhotoField from "../students/PhotoField";
@@ -37,12 +38,13 @@ const shortName = (name) => {
 
 // Every subject and class. One that already has a teacher shows who it is.
 function TeachesTable({ subjects, classes, isPicked, onToggle }) {
+  const { t } = useTranslation();
   return (
     <div className="nt-table-wrap" tabIndex={0} role="region" aria-labelledby="nt-teaches">
       <table className="nt-table" aria-labelledby="nt-teaches">
         <thead>
           <tr>
-            <th scope="col">Subject</th>
+            <th scope="col">{t("teachers.subject")}</th>
             {classes.map(({ id, name }) => (
               <th key={id} scope="col">
                 {name}
@@ -87,8 +89,17 @@ function TeachesTable({ subjects, classes, isPicked, onToggle }) {
 
 // classes: [{ id, name, teacher }], where teacher is the name of its class teacher, if any
 function NewTeacherForm({ classes, subjects, onCreated }) {
-  const { student: teacher, errors, missing, formRef, errorOf, change, check, fail } =
-    useStudentForm(EMPTY_TEACHER, REQUIRED, findWrong);
+  const { t } = useTranslation();
+  const {
+    student: teacher,
+    errors,
+    missing,
+    formRef,
+    errorOf,
+    change,
+    check,
+    fail,
+  } = useStudentForm(EMPTY_TEACHER, REQUIRED, findWrong);
   const [busy, setBusy] = useState(false);
   const classFieldId = useId();
 
@@ -113,7 +124,7 @@ function NewTeacherForm({ classes, subjects, onCreated }) {
       const { data } = await api.post("/teachers/", toNewFormData(teacher));
       onCreated(data);
     } catch (requestError) {
-      fail(readErrors(requestError, [], "The teacher was not added. Please try again."));
+      fail(readErrors(requestError, [], t("teachers.notAdded")));
       setBusy(false);
     }
   };
@@ -128,13 +139,13 @@ function NewTeacherForm({ classes, subjects, onCreated }) {
       onSubmit={handleSubmit}
     >
       <header className="nt-head">
-        <h1>New teacher</h1>
+        <h1>{t("teachers.new")}</h1>
         <div>
           <p className="ui-error" role="status">
             {errors.form}
           </p>
           <Link className="ui-button is-beside-new" to="/teachers">
-            Cancel
+            {t("common.cancel")}
           </Link>
           <button
             type="submit"
@@ -142,29 +153,29 @@ function NewTeacherForm({ classes, subjects, onCreated }) {
             disabled={busy || missing.count > 0}
             aria-busy={busy}
           >
-            {busy ? "Adding…" : "Add teacher"}
+            {busy ? t("common.adding") : t("teachers.add")}
           </button>
         </div>
       </header>
 
       <div className="nt-columns">
-        <section aria-label="Details">
+        <section aria-label={t("profile.details")}>
           <PhotoField
             person={teacher}
-            placeholder="New teacher"
+            placeholder={t("teachers.new")}
             error={errors.photo}
             onChange={(photo) => change({ photo })}
           />
           <TeacherRows teacher={teacher} errorOf={errorOf} onChange={change} />
         </section>
 
-        <section aria-label="Classes and subjects">
-          <Row label="Class teacher of" htmlFor={classFieldId}>
+        <section aria-label={t("teachers.classesAndSubjects")}>
+          <Row label={t("teachers.classTeacherOf")} htmlFor={classFieldId}>
             <CustomDropdown
               id={classFieldId}
-              label="Class teacher of"
+              label={t("teachers.classTeacherOf")}
               options={[
-                { value: "", label: "None" },
+                { value: "", label: t("common.none") },
                 ...classes.map(({ id, name, teacher: other }) => ({
                   value: id,
                   label: other ? `${name}, ${other}` : name,
@@ -178,9 +189,9 @@ function NewTeacherForm({ classes, subjects, onCreated }) {
           {classes.length > 0 && subjects.length > 0 && (
             <>
               <div className="nt-teaches">
-                <h2 id="nt-teaches">Teaches</h2>
+                <h2 id="nt-teaches">{t("profile.teaches")}</h2>
                 <span className="ui-soft" role="status">
-                  {chosen > 0 && `${chosen} chosen`}
+                  {chosen > 0 && t("teachers.chosen", { count: chosen })}
                 </span>
               </div>
               <TeachesTable

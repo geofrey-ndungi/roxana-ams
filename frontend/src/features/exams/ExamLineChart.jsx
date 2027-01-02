@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import i18next from "i18next";
 import { smoothPath } from "../../utils/smoothPath";
 import { isMissing, oneDecimal } from "./examAnalytics";
 import "./ExamChart.css";
@@ -16,7 +17,7 @@ export default function ExamLineChart({
   label,
   items,
   selected,
-  names = ["This exam", "Previous exam"],
+  names = [i18next.t("exams.thisExam"), i18next.t("analytics.previousExam")],
   height: HEIGHT = 184,
   digits = 0,
   columnWidth = 84,

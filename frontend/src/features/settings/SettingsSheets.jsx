@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Dialog from "../../components/Dialog";
 import Switch from "../../components/Switch";
+import { fromServer } from "../../i18n/server";
 import { formatLastSeen } from "../../utils/format";
 
 // What opens from the settings page, next to PasswordSheet.jsx.
@@ -65,8 +66,9 @@ export function SessionsSheet({ devices, problem, onRetry, onChange, onClose }) 
       )}
       {devices && (
         <ul className="set-card" aria-busy={busy !== null}>
-          {devices.map(({ id, device, browser, last_seen, is_this }) => {
-            const detail = `${browser}, ${formatLastSeen(last_seen)}`;
+          {devices.map(({ id, last_seen, is_this, ...names }) => {
+            const device = fromServer(names.device);
+            const detail = `${fromServer(names.browser)}, ${formatLastSeen(last_seen)}`;
             return (
               <li key={id} className="set-row">
                 <span className="set-cell">

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Toast from "../../components/Toast";
-import { plural } from "../../utils/format";
 import TermStrip from "./TermStrip";
 import YearSheet from "./YearSheet";
 import { sayDate } from "./yearDates";
@@ -11,21 +11,22 @@ import "./AcademicYears.css";
 
 const sayLong = (iso, options) => sayDate(iso, { month: "long", ...options });
 
-// "Now", "Ended", "Next" for the first one to come, and "Later" for the rest
+// "now", "ended", "next" for the first one to come, and "later" for the rest
 function whenIs(year, years, today) {
-  if (year.end_date < today) return "Ended";
-  if (year.start_date <= today) return "Now";
+  if (year.end_date < today) return "ended";
+  if (year.start_date <= today) return "now";
   const isNext = !years.some(
     (other) => other.start_date > today && other.start_date < year.start_date,
   );
-  return isNext ? "Next" : "Later";
+  return isNext ? "next" : "later";
 }
 
 function Year({ year, when, today, onEdit }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const hasTerms = year.terms.length > 0;
   // A year that is over folds away, unless it still needs its terms
-  const folds = when === "Ended" && hasTerms;
+  const folds = when === "ended" && hasTerms;
   const titleId = `year-${year.id}`;
   const termsId = `terms-${year.id}`;
 
@@ -47,28 +48,33 @@ function Year({ year, when, today, onEdit }) {
             year.year
           )}
         </h2>
-        <span className={`ay-when is-${when.toLowerCase()}`}>{when}</span>
+        <span className={`ay-when is-${when}`}>{t(`years.when.${when}`)}</span>
         <span className="ay-dates">
-          {sayLong(year.start_date)} to {sayLong(year.end_date, { year: "numeric" })}
+          {t("common.dateRange", {
+            from: sayLong(year.start_date),
+            to: sayLong(year.end_date, { year: "numeric" }),
+          })}
         </span>
         <span className="ui-soft">
-          {year.students ? plural(year.students, "student") : "No students"}
+          {year.students
+            ? t("common.studentCount", { count: year.students })
+            : t("reportCards.noStudents")}
         </span>
         <button
           type="button"
           className="ui-link"
-          aria-label={`Edit ${year.year}`}
+          aria-label={t("common.editThat", { name: year.year })}
           onClick={onEdit}
         >
-          Edit
+          {t("common.edit")}
         </button>
       </div>
 
       {!hasTerms && (
         <div className="ay-bare">
-          <strong>No terms yet</strong>
+          <strong>{t("years.noTerms")}</strong>
           <button type="button" className="ui-link" onClick={onEdit}>
-            Add terms
+            {t("years.addTerms")}
           </button>
         </div>
       )}
@@ -86,6 +92,7 @@ function Year({ year, when, today, onEdit }) {
 }
 
 function AcademicYears() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
   const [data, setData] = useState(null); // { today, years }
@@ -123,9 +130,9 @@ function AcademicYears() {
     return (
       <div className="ui-panes ay-page">
         <div className="ui-message" role="alert">
-          <h2>Academic years didn’t load</h2>
+          <h2>{t("years.failed")}</h2>
           <button type="button" className="ui-button" onClick={reload}>
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -134,7 +141,7 @@ function AcademicYears() {
 
   if (!data) {
     return (
-      <div className="ui-panes ay-page" role="status" aria-label="Loading academic years">
+      <div className="ui-panes ay-page" role="status" aria-label={t("years.loading")}>
         <div className="ay-top">
           <span className="ui-bone" style={{ width: 190, height: 28 }} />
         </div>
@@ -155,14 +162,14 @@ function AcademicYears() {
   return (
     <div className="ui-panes ay-page is-loaded">
       <header className="ay-top">
-        <h1>Academic years</h1>
+        <h1>{t("nav.academicYears")}</h1>
         <button
           type="button"
           className="ui-button is-primary is-new"
           onClick={() => setEditing("new")}
         >
           <Plus size={17} strokeWidth={2} aria-hidden="true" />
-          New year
+          {t("years.new")}
         </button>
       </header>
 
@@ -177,7 +184,7 @@ function AcademicYears() {
       ))}
       {!years.length && (
         <div className="ui-message">
-          <h2>No academic years yet</h2>
+          <h2>{t("years.none")}</h2>
         </div>
       )}
 

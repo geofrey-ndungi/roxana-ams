@@ -1,4 +1,5 @@
 // Days are strings like "2026-10-16", and a school day is a weekday.
+import { formatDate, formatWeekdayShort } from "../../utils/format";
 
 export const isWeekend = (iso) => [0, 6].includes(new Date(iso).getUTCDay());
 
@@ -25,14 +26,12 @@ export const readDay = (text, last) => {
   return isDay && text <= last && !isWeekend(text) ? text : last;
 };
 
-// "Fri 16 Oct", with the year when it isn't this one
+// "Fri 16 Oct", with the year when it isn't the one of "last"
 export const formatDay = (iso, last) =>
-  new Date(iso)
-    .toLocaleDateString("en-GB", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: iso.slice(0, 4) === last.slice(0, 4) ? undefined : "numeric",
-      timeZone: "UTC",
-    })
-    .replace(",", "");
+  [
+    formatWeekdayShort(iso),
+    formatDate(iso, "short"),
+    iso.slice(0, 4) !== last?.slice(0, 4) && iso.slice(0, 4),
+  ]
+    .filter(Boolean)
+    .join(" ");

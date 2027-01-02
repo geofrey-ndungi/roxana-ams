@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import Dialog from "../../components/Dialog";
@@ -7,6 +8,7 @@ import "../announcements/AnnouncementSheet.css";
 
 // Adds a subject, or changes the name and the classes of "subject"
 function SubjectSheet({ subject = null, subjects, classes, onClose, onSaved }) {
+  const { t } = useTranslation();
   const formId = useId();
   const before = subject?.classes.map(({ id }) => id) ?? [];
   const [name, setName] = useState(subject?.name ?? "");
@@ -31,14 +33,14 @@ function SubjectSheet({ subject = null, subjects, classes, onClose, onSaved }) {
     picked.length !== before.length ||
     picked.some((id) => !before.includes(id));
   const canSave = Boolean(typed) && picked.length > 0 && !isTwice && isChanged && !busy;
-  const problem = isTwice ? "You already have this subject" : error;
+  const problem = isTwice ? t("subjects.haveAlready") : error;
 
   const toggle = ({ id, name: className }) => {
     if (!picked.includes(id)) {
       setPicked([...picked, id]);
       setError("");
     } else if (subject?.classes.find((one) => one.id === id)?.in_timetable) {
-      setError(`${className} has lessons in the timetable`);
+      setError(t("subjects.hasLessons", { class: className }));
     } else {
       setPicked(picked.filter((one) => one !== id));
       setError("");
@@ -63,8 +65,8 @@ function SubjectSheet({ subject = null, subjects, classes, onClose, onSaved }) {
   };
 
   const close = () => (isChanged ? setDiscarding(true) : onClose());
-  const heading = subject ? "Edit subject" : "New subject";
-  const word = subject ? "Save" : "Add";
+  const heading = subject ? t("subjects.edit") : t("subjects.new");
+  const word = subject ? t("common.save") : t("profile.add");
 
   return (
     <>
@@ -80,17 +82,17 @@ function SubjectSheet({ subject = null, subjects, classes, onClose, onSaved }) {
         <form noValidate aria-busy={busy} onSubmit={save}>
           <header className="sheet-head">
             <button type="button" className="ui-link" disabled={busy} onClick={close}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <h2>{heading}</h2>
             <button type="submit" className="ui-link" disabled={!canSave}>
-              {busy ? (subject ? "Saving" : "Adding") : word}
+              {busy ? (subject ? t("common.savingShort") : t("common.addingShort")) : word}
             </button>
           </header>
           <div className="an-body">
             <div className="sheet-group">
               <div className="sheet-row">
-                <label htmlFor={`${formId}-name`}>Name</label>
+                <label htmlFor={`${formId}-name`}>{t("common.name")}</label>
                 <input
                   ref={nameRef}
                   id={`${formId}-name`}
@@ -105,7 +107,7 @@ function SubjectSheet({ subject = null, subjects, classes, onClose, onSaved }) {
                 />
               </div>
               <p className="sj-label" id={`${formId}-classes`}>
-                Classes
+                {t("nav.classes")}
               </p>
               <div className="an-chips" role="group" aria-labelledby={`${formId}-classes`}>
                 {classes.map((one) => (
@@ -130,9 +132,9 @@ function SubjectSheet({ subject = null, subjects, classes, onClose, onSaved }) {
       </Dialog>
       {discarding && (
         <AlertDialog
-          title={subject ? "Discard changes?" : "Discard this subject?"}
-          left={{ label: "Keep editing", onClick: () => setDiscarding(false) }}
-          right={{ label: "Discard", onClick: onClose, isDanger: true }}
+          title={subject ? t("announcements.askDiscardChanges") : t("subjects.askDiscard")}
+          left={{ label: t("announcements.keepEditing"), onClick: () => setDiscarding(false) }}
+          right={{ label: t("announcements.discard"), onClick: onClose, isDanger: true }}
           onClose={() => setDiscarding(false)}
         />
       )}

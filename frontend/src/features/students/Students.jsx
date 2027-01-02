@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, LayoutGrid, List, Plus } from "lucide-react";
 import { Link, useOutletContext } from "react-router-dom";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
@@ -8,33 +10,35 @@ import PageSkeleton from "../../components/PageSkeleton";
 import Pager from "../../components/Pager";
 import SearchField from "../../components/SearchField";
 import Segments from "../../components/Segments";
-import { plural } from "../../utils/format";
+import { genderWord } from "../../utils/person";
+import { withWords } from "../../i18n/words";
 import "./Students.css";
 
 const PAGE_SIZE = 12;
 
 const VIEWS = [
-  { value: "list", label: "List view", Icon: List },
-  { value: "cards", label: "Card view", Icon: LayoutGrid },
+  { value: "list", label: "common.listView", Icon: List },
+  { value: "cards", label: "common.cardView", Icon: LayoutGrid },
 ];
 
 const countGender = (students, gender) =>
   students.filter((student) => student.gender?.toLowerCase() === gender).length;
 
 function StudentTable({ students, canOpen }) {
+  const { t } = useTranslation();
   return (
     <div className="ui-table-wrap">
       <table className={`ui-table st-table ${canOpen ? "has-links" : ""}`}>
         <thead>
           <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Admission number</th>
-            <th scope="col">Class</th>
-            <th scope="col">Gender</th>
-            <th scope="col">Phone</th>
+            <th scope="col">{t("common.name")}</th>
+            <th scope="col">{t("profile.admissionNumber")}</th>
+            <th scope="col">{t("common.class")}</th>
+            <th scope="col">{t("profile.gender")}</th>
+            <th scope="col">{t("profile.phone")}</th>
             {canOpen && (
               <th scope="col">
-                <span className="ui-hidden">Open</span>
+                <span className="ui-hidden">{t("common.open")}</span>
               </th>
             )}
           </tr>
@@ -55,8 +59,10 @@ function StudentTable({ students, canOpen }) {
                 </span>
               </th>
               <td>{student.admission_number || "–"}</td>
-              <td>{student.class_name || <span className="ui-soft">No class</span>}</td>
-              <td>{student.gender || "–"}</td>
+              <td>
+                {student.class_name || <span className="ui-soft">{t("search.noClass")}</span>}
+              </td>
+              <td>{genderWord(student.gender) || "–"}</td>
               <td>{student.phone_number || "–"}</td>
               {canOpen && (
                 <td className="is-arrow">
@@ -72,6 +78,7 @@ function StudentTable({ students, canOpen }) {
 }
 
 function StudentCards({ students, canOpen }) {
+  const { t } = useTranslation();
   return (
     <div className="ui-tiles">
       {students.map((student) => {
@@ -84,7 +91,7 @@ function StudentCards({ students, canOpen }) {
           >
             <Avatar name={student.name} photo={student.photo} size="large" />
             <h2>{student.name}</h2>
-            <p>{student.class_name || "No class"}</p>
+            <p>{student.class_name || t("search.noClass")}</p>
             <p>{student.admission_number}</p>
           </Card>
         );
@@ -94,6 +101,7 @@ function StudentCards({ students, canOpen }) {
 }
 
 function Students() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -111,17 +119,14 @@ function Students() {
       .then(({ data }) => {
         if (!active) return;
         if (!Array.isArray(data.students)) {
-          setError("The student directory returned an unexpected response.");
+          setError(i18next.t("students.unexpected"));
           return;
         }
         setStudents(data.students);
       })
       .catch((requestError) => {
         if (!active) return;
-        setError(
-          requestError.response?.data?.detail ||
-            "Could not load the students. Please try again.",
-        );
+        setError(requestError.response?.data?.detail || i18next.t("students.failedTry"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -181,7 +186,7 @@ function Students() {
   if (loading) {
     return (
       <div className="ui-page">
-        <PageSkeleton label="Loading students" cards={[720]} />
+        <PageSkeleton label={t("students.loading")} cards={[720]} />
       </div>
     );
   }
@@ -190,10 +195,10 @@ function Students() {
     return (
       <div className="ui-page">
         <div className="ui-message" role="alert">
-          <h2>Students didn’t load</h2>
+          <h2>{t("students.failed")}</h2>
           <p>{error}</p>
           <button type="button" className="ui-button" onClick={retryLoading}>
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -219,23 +224,23 @@ function Students() {
     <div className="ui-page ui-enter">
       <header className="ui-header">
         <div>
-          <h1 className="ui-title">Students</h1>
+          <h1 className="ui-title">{t("nav.students")}</h1>
           <p className="ui-sub">
             {[
-              plural(students.length, "student"),
-              plural(countGender(students, "male"), "boy"),
-              plural(countGender(students, "female"), "girl"),
+              t("common.studentCount", { count: students.length }),
+              t("common.boyCount", { count: countGender(students, "male") }),
+              t("common.girlCount", { count: countGender(students, "female") }),
             ].join(", ")}
           </p>
         </div>
         {canOpen && (
           <div className="ui-actions">
             <Link className="ui-button is-beside-new" to="/students/enroll">
-              Enroll students
+              {t("enroll.title")}
             </Link>
             <Link className="ui-button is-primary is-new" to="/new-student">
               <Plus size={17} strokeWidth={2} aria-hidden="true" />
-              New student
+              {t("nav.newStudent")}
             </Link>
           </div>
         )}
@@ -243,34 +248,39 @@ function Students() {
 
       {students.length === 0 ? (
         <div className="ui-message">
-          <h2>No students yet</h2>
+          <h2>{t("announcements.noStudents")}</h2>
         </div>
       ) : (
         <>
           <div className="ui-toolbar">
             <SearchField
-              label="Search students"
-              placeholder="Name, admission number or phone"
+              label={t("common.searchStudents")}
+              placeholder={t("students.searchHint")}
               value={query}
               onChange={updateQuery}
             />
             <CustomDropdown
               fits
-              label="Class"
+              label={t("common.class")}
               value={classFilter}
               onChange={updateClassFilter}
               options={[
-                { value: "all", label: "All classes" },
+                { value: "all", label: t("printing.allClasses") },
                 ...classes.map((name) => ({ value: name, label: name })),
-                { value: "unassigned", label: "No class" },
+                { value: "unassigned", label: t("search.noClass") },
               ]}
             />
-            <Segments label="View" options={VIEWS} value={view} onChange={setView} />
+            <Segments
+              label={t("common.view")}
+              options={withWords(VIEWS)}
+              value={view}
+              onChange={setView}
+            />
           </div>
 
           {filteredStudents.length === 0 ? (
             <div className="ui-message" role="status">
-              <h2>No students found</h2>
+              <h2>{t("students.noneFound")}</h2>
               <button
                 type="button"
                 className="ui-button"
@@ -279,16 +289,16 @@ function Students() {
                   updateClassFilter("all");
                 }}
               >
-                Clear search
+                {t("search.clear")}
               </button>
             </div>
           ) : view === "list" ? (
-            <section className="ui-card has-rows" aria-label="Students">
+            <section className="ui-card has-rows" aria-label={t("nav.students")}>
               <StudentTable students={visibleStudents} canOpen={canOpen} />
               {pager}
             </section>
           ) : (
-            <section aria-label="Students">
+            <section aria-label={t("nav.students")}>
               <StudentCards students={visibleStudents} canOpen={canOpen} />
               {pager && <div className="st-pager">{pager}</div>}
             </section>

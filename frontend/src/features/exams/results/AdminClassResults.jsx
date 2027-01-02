@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Avatar from "../../../components/Avatar";
 import SearchField from "../../../components/SearchField";
-import { plural } from "../../../utils/format";
 import { average, examName, isMissing, levelGroup, oneDecimal } from "../examAnalytics";
 import useMovingRows from "../useMovingRows";
 import { formatExamDate, formatMark, isExamComplete } from "./examHelpers";
@@ -47,6 +47,7 @@ function collectStudents(roster, marks) {
 }
 
 function MarksTable({ exam, students, search, onSearchChange }) {
+  const { t } = useTranslation();
   const isComplete = isExamComplete(exam);
   const [sort, setSort] = useState(
     isComplete ? { key: "total", descending: true } : { key: "name", descending: false }
@@ -64,8 +65,8 @@ function MarksTable({ exam, students, search, onSearchChange }) {
       ? [
           {
             key: "total",
-            label: "Total",
-            note: `out of ${formatMark(outOf)}`,
+            label: t("analytics.total"),
+            note: t("results.outOf", { total: formatMark(outOf) }),
             value: (student) => student.total,
           },
         ]
@@ -123,7 +124,7 @@ function MarksTable({ exam, students, search, onSearchChange }) {
         <button type="button" onClick={() => changeSort(key)}>
           {label}
           {note && <span>{note}</span>}
-          {isWaiting && <span className="is-waiting">Not submitted</span>}
+          {isWaiting && <span className="is-waiting">{t("results.notSubmitted")}</span>}
         </button>
       </th>
     );
@@ -132,21 +133,26 @@ function MarksTable({ exam, students, search, onSearchChange }) {
   return (
     <>
       <div className="ui-card-head">
-        <h2 className="ui-heading">Marks</h2>
+        <h2 className="ui-heading">{t("exams.marks")}</h2>
         <SearchField
-          label="Search students"
+          label={t("common.searchStudents")}
           value={search}
           onChange={onSearchChange}
         />
       </div>
-      <div className="ui-table-wrap" tabIndex={0} role="region" aria-label="Marks">
+      <div
+        className="ui-table-wrap"
+        tabIndex={0}
+        role="region"
+        aria-label={t("exams.marks")}
+      >
         <table
           className="ui-table ex-marks"
           style={{ "--min": `${210 + columns.length * 92}px` }}
         >
           <thead>
             <tr>
-              {headerCell({ key: "name", label: "Student" })}
+              {headerCell({ key: "name", label: t("common.student") })}
               {columns.map(headerCell)}
             </tr>
           </thead>
@@ -182,7 +188,7 @@ function MarksTable({ exam, students, search, onSearchChange }) {
           {found.length > 0 && (
             <tfoot>
               <tr>
-                <th scope="row">Class mean</th>
+                <th scope="row">{t("analytics.classMean")}</th>
                 {columns.map((column) => {
                   const mean = average(
                     students.map(column.value).filter((value) => !isMissing(value))
@@ -198,7 +204,7 @@ function MarksTable({ exam, students, search, onSearchChange }) {
       </div>
       {found.length === 0 && (
         <p className="ui-empty" role="status">
-          No results
+          {t("search.none")}
         </p>
       )}
       {hasMore && (
@@ -207,7 +213,7 @@ function MarksTable({ exam, students, search, onSearchChange }) {
           className="ui-link ex-show-all"
           onClick={() => setShowAll(true)}
         >
-          Show all {found.length}
+          {t("common.showAll", { count: found.length })}
         </button>
       )}
     </>
@@ -225,27 +231,29 @@ function AdminClassResults({
   onBack,
   onRelease,
 }) {
+  const { t } = useTranslation();
   const isComplete = isExamComplete(exam);
   const students = collectStudents(roster, marks);
   const submitted = isComplete
-    ? `all ${plural(exam.subject_count, "subject")} submitted`
-    : `${exam.submitted_count} of ${plural(exam.subject_count, "subject")} submitted`;
+    ? t("results.allSubmitted", { count: exam.subject_count })
+    : t("results.someSubmitted", {
+        done: exam.submitted_count,
+        count: exam.subject_count,
+      });
 
   let content;
   if (exam.subjects.length === 0) {
-    content = (
-      <p className="ui-empty">This class has no subjects on its timetable yet.</p>
-    );
+    content = <p className="ui-empty">{t("results.noSubjects")}</p>;
   } else if (loading) {
     content = (
-      <div role="status" aria-label="Loading marks">
+      <div role="status" aria-label={t("results.loadingMarks")}>
         {[0, 1, 2, 3, 4, 5].map((row) => (
           <span key={row} className="ui-bone ex-row-bone" />
         ))}
       </div>
     );
   } else if (students.length === 0) {
-    content = <p className="ui-empty">No students in this class yet.</p>;
+    content = <p className="ui-empty">{t("results.noStudentsYet")}</p>;
   } else {
     content = (
       <MarksTable
@@ -267,26 +275,28 @@ function AdminClassResults({
         <div>
           <h1 className="ui-title">{exam.class_name}</h1>
           <p className="ui-sub">
-            {plural(exam.student_count, "student")}
+            {t("common.studentCount", { count: exam.student_count })}
             {exam.subject_count > 0 && `, ${submitted}`}
           </p>
         </div>
         {exam.released_at ? (
-          <p className="ui-sub">Released {formatExamDate(exam.released_at, "long")}</p>
+          <p className="ui-sub">
+            {t("results.releasedOn", { date: formatExamDate(exam.released_at, "long") })}
+          </p>
         ) : (
           <button
             type="button"
             className="ui-button is-primary"
             disabled={!isComplete || busy}
-            title={isComplete ? undefined : "Some subjects aren’t submitted yet"}
+            title={isComplete ? undefined : t("results.notAllSubmitted")}
             onClick={onRelease}
           >
-            Release results
+            {t("results.release")}
           </button>
         )}
       </header>
 
-      <section className="ui-card has-rows" aria-label="Marks">
+      <section className="ui-card has-rows" aria-label={t("exams.marks")}>
         {content}
       </section>
     </>

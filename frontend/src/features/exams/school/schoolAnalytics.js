@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { groupExaminations } from "../results/examHelpers";
 import { examName, examOptions, isMissing, withoutSharedStart, withoutTerm } from "../examAnalytics";
 
@@ -34,8 +35,8 @@ export const changeOf = (now, before, digits = 0) =>
     : Number((Number(now.toFixed(digits)) - Number(before.toFixed(digits))).toFixed(digits));
 
 export const changeWords = (change, digits = 0) => {
-  if (change === 0) return "Same";
-  return `${change < 0 ? "Down" : "Up"} ${Math.abs(change).toFixed(digits)}`;
+  if (change === 0) return i18next.t("analytics.same");
+  return `${change < 0 ? i18next.t("analytics.down") : i18next.t("analytics.up")} ${Math.abs(change).toFixed(digits)}`;
 };
 
 export const signed = (change, digits = 0) => {

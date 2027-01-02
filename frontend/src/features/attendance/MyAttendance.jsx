@@ -9,6 +9,7 @@ import { formatDayFull, localeFor, shortWeekday } from "../../utils/format";
 import { PaneProblem } from "../exams/ExamPanes";
 import { oneDecimal } from "../exams/examAnalytics";
 import "../exams/StudentExamAnalytics.css";
+import { reasonText } from "../dashboard/attendance";
 import "./MyAttendance.css";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -43,7 +44,7 @@ function Day({ date, record, isBlank, isToday }) {
   if (isBlank) return <span className={`sa-day ${today}`}>{number}</span>;
 
   const status = t(`attendance.${record?.status ?? "NONE"}`).toLocaleLowerCase();
-  const label = `${formatDayFull(date)}, ${status}${record?.reason ? `: ${record.reason}` : ""}`;
+  const label = `${formatDayFull(date)}, ${status}${record?.reason ? `: ${reasonText(record.reason)}` : ""}`;
   return (
     <span
       className={`sa-day is-${record?.status ?? "NONE"} ${today}`}
@@ -130,7 +131,7 @@ function DaysToNote({ days }) {
             <li key={date}>
               <span>
                 {formatDayFull(date)}
-                {reason && <small>{reason}</small>}
+                {reason && <small>{reasonText(reason)}</small>}
               </span>
               <b className={`is-${status}`}>{t(`attendance.${status}`)}</b>
             </li>

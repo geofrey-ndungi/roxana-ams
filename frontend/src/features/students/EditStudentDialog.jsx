@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import EditPersonDialog from "./EditPersonDialog";
 import { GuardianRows, StudentRows } from "./StudentRows";
@@ -24,6 +25,7 @@ const toForm = (student) => ({
 });
 
 function EditStudentDialog({ student: saved, onSaved, onClose }) {
+  const { t } = useTranslation();
   const [before] = useState(() => toForm(saved));
   const hasClass = Boolean(before.classId);
   const form = useStudentForm(
@@ -68,25 +70,28 @@ function EditStudentDialog({ student: saved, onSaved, onClose }) {
 
   return (
     <EditPersonDialog
-      title="Edit student"
+      title={t("students.edit")}
       savedPhoto={saved.photo}
       before={before}
       form={form}
       onSave={save}
       onClose={onClose}
     >
-      <section className="ep-group" aria-label="Student">
+      <section className="ep-group" aria-label={t("common.student")}>
         <StudentRows
           student={student}
           classes={classes}
-          classHint={hasClass ? "Required" : "Not enrolled this year"}
+          classHint={hasClass ? t("password.required") : t("students.notEnrolled")}
           errorOf={errorOf}
           onChange={change}
         />
       </section>
 
       {guardians.map((guardian, index) => {
-        const title = guardians.length > 1 ? `Guardian ${index + 1}` : "Guardian";
+        const title =
+          guardians.length > 1
+            ? t("students.guardianNumber", { number: index + 1 })
+            : t("profile.relationships.guardian");
         return (
           <section key={guardian.key} aria-label={title}>
             <div className="ep-group-head">
@@ -97,7 +102,7 @@ function EditStudentDialog({ student: saved, onSaved, onClose }) {
                   className="ui-link is-danger"
                   onClick={() => removeGuardian(guardian.key)}
                 >
-                  Remove
+                  {t("common.remove")}
                 </button>
               )}
             </div>
@@ -112,7 +117,7 @@ function EditStudentDialog({ student: saved, onSaved, onClose }) {
         );
       })}
       <button type="button" className="ep-more" onClick={addGuardian}>
-        {guardians.length ? "Add another guardian" : "Add a guardian"}
+        {guardians.length ? t("students.addGuardianMore") : t("students.addGuardian")}
       </button>
     </EditPersonDialog>
   );

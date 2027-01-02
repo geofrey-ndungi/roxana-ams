@@ -1,19 +1,25 @@
+import i18next from "i18next";
+import { localeFor } from "../../utils/format";
+
 // The rules of the "New student" and "Edit student" forms, apart from how they
 // look. The server checks everything again, since it is the one that has to be right.
 
 export const GENDERS = [
-  { value: "MALE", label: "Boy" },
-  { value: "FEMALE", label: "Girl" },
+  { value: "MALE", label: "students.boy" },
+  { value: "FEMALE", label: "students.girl" },
 ];
 
-export const MONTHS = Array.from({ length: 12 }, (_, index) => ({
-  value: String(index + 1),
-  label: new Date(Date.UTC(2024, index, 1)).toLocaleDateString("en-GB", {
-    month: "long",
-    timeZone: "UTC",
-  }),
-}));
+// The names of the months in the chosen language
+export const months = () =>
+  Array.from({ length: 12 }, (_, index) => ({
+    value: String(index + 1),
+    label: new Date(Date.UTC(2024, index, 1)).toLocaleDateString(localeFor("en-GB"), {
+      month: "long",
+      timeZone: "UTC",
+    }),
+  }));
 
+// They are saved in English
 export const RELATIONSHIPS = [
   "Mother",
   "Father",
@@ -21,7 +27,7 @@ export const RELATIONSHIPS = [
   "Aunt or uncle",
   "Brother or sister",
   "Other",
-].map((name) => ({ value: name, label: name }));
+];
 
 export const EMPTY_GUARDIAN = { name: "", relationship: "", phone_number: "", email: "" };
 
@@ -126,12 +132,12 @@ const firstMessages = (errors) =>
 export const readErrors = (
   requestError,
   guardians,
-  fallback = "The student was not added. Please try again.",
+  fallback = i18next.t("students.notAdded"),
 ) => {
   const general = { form: fallback };
   const { status, data } = requestError.response || {};
   if (!status) {
-    return { form: "Couldn’t reach the server. Check your connection and try again." };
+    return { form: i18next.t("common.serverUnreachable") };
   }
   if (typeof data?.detail === "string") return { form: data.detail };
   if (status !== 400 || !data || typeof data !== "object") return general;

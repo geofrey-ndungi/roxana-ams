@@ -1,9 +1,10 @@
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import i18next from "i18next";
 
 const words = (change, digits) =>
   change === 0
-    ? "Same"
-    : `${change < 0 ? "Down" : "Up"} ${Math.abs(change).toFixed(digits)}`;
+    ? i18next.t("analytics.same")
+    : `${change < 0 ? i18next.t("analytics.down") : i18next.t("analytics.up")} ${Math.abs(change).toFixed(digits)}`;
 
 // How much a mark changed since the exam before: an arrow and the number
 // arrowOnly: the number is only read aloud

@@ -8,10 +8,11 @@ import "./ExamPanes.css";
 // the left and the open one on the right, like Announcements.
 
 export function BackToList({ onBack }) {
+  const { t } = useTranslation();
   return (
     <button type="button" className="ui-link an-back" onClick={onBack}>
       <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-      All
+      {t("common.all")}
     </button>
   );
 }
@@ -31,17 +32,20 @@ export function PaneTitle({ takesFocus, children }) {
 
 // "Saved", or a way to try again. Nothing before the first change.
 export function SaveState({ autosave }) {
+  const { t } = useTranslation();
   const { state, problem, flush } = autosave;
   const reason = problem?.response?.data?.detail;
   return (
     <span className="xp-state" role="status" key={state}>
-      {state === "saving" && "Saving…"}
-      {state === "saved" && "Saved"}
+      {state === "saving" && t("common.saving")}
+      {state === "saved" && t("common.saved")}
       {state === "failed" && (
         <>
-          <span className="ui-error">{typeof reason === "string" ? reason : "Not saved"}</span>
+          <span className="ui-error">
+            {typeof reason === "string" ? reason : t("common.notSaved")}
+          </span>
           <button type="button" className="ui-link" onClick={flush}>
-            Try again
+            {t("common.tryAgain")}
           </button>
         </>
       )}

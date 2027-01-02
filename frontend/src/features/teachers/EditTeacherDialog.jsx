@@ -1,4 +1,6 @@
 import { useState } from "react";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import EditPersonDialog from "../students/EditPersonDialog";
 import { splitBirth } from "../students/studentForm";
@@ -18,11 +20,12 @@ const toForm = (teacher) => ({
 // path: where to save it. An administrator's own details have the same fields.
 function EditTeacherDialog({
   teacher: saved,
-  title = "Edit teacher",
+  title = i18next.t("teachers.edit"),
   path = `/teachers/${saved.id}/`,
   onSaved,
   onClose,
 }) {
+  const { t } = useTranslation();
   const [before] = useState(() => toForm(saved));
   const form = useStudentForm(before, REQUIRED, findWrong);
 
@@ -40,7 +43,7 @@ function EditTeacherDialog({
       onSave={save}
       onClose={onClose}
     >
-      <section className="ep-group" aria-label="Details">
+      <section className="ep-group" aria-label={t("profile.details")}>
         <TeacherRows teacher={form.student} errorOf={form.errorOf} onChange={form.change} />
       </section>
     </EditPersonDialog>

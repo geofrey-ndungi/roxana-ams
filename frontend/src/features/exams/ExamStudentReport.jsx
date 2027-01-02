@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
@@ -75,28 +76,35 @@ function Level({ grade }) {
 }
 
 function Facts({ student, position, analytics, missing }) {
+  const { t } = useTranslation();
   const { levels, subjects } = analytics;
   const isOne = subjects.length === 1;
   const hasMean = !isMissing(student.mean);
   const count = Object.keys(student.marks).length;
   const facts = [
     isOne
-      ? ["Mark", hasMean ? mark(student.mean) : missing]
-      : ["Mean", hasMean ? oneDecimal(student.mean) : missing],
+      ? [t("exams.mark"), hasMean ? mark(student.mean) : missing]
+      : [t("analytics.mean"), hasMean ? oneDecimal(student.mean) : missing],
   ];
   if (hasMean && levels.length) {
     const level = levels.find(({ minimum }) => student.mean >= minimum) ?? levels.at(-1);
-    facts.push(["Level", <Level key="level" grade={level.grade} />]);
+    facts.push([t("exams.level"), <Level key="level" grade={level.grade} />]);
   }
   if (hasMean) {
-    facts.push([`Position${rankedIn(analytics)}`, `${position.rank} of ${position.outOf}`]);
+    facts.push([
+      t("analytics.position", { where: rankedIn(analytics) }),
+      t("common.outOf", { done: position.rank, of: position.outOf }),
+    ]);
   }
   if (hasMean && !isMissing(student.points)) {
-    facts.push(["Points", `${student.points} of ${count * levels[0].points}`]);
+    facts.push([
+      t("exams.points"),
+      t("common.outOf", { done: student.points, of: count * levels[0].points }),
+    ]);
   }
   if (!isMissing(student.deviation)) {
     facts.push([
-      "Change",
+      t("analytics.change"),
       <Trend key="change" change={round(student.deviation)} digits={1} size={24} />,
     ]);
   }
@@ -115,6 +123,7 @@ function Facts({ student, position, analytics, missing }) {
 // What the student has in each learning area, beside the class. Pressing one shows it
 // in the chart.
 function Areas({ rows, hasLevels, hasPrevious, hasChart, missing, area, onPick }) {
+  const { t } = useTranslation();
   const Row = hasChart ? "button" : "div";
   return (
     <section
@@ -122,18 +131,18 @@ function Areas({ rows, hasLevels, hasPrevious, hasChart, missing, area, onPick }
       aria-labelledby="xr-areas-title"
     >
       <div className="ex-head">
-        <h2 id="xr-areas-title">Learning areas</h2>
+        <h2 id="xr-areas-title">{t("exams.learningAreas")}</h2>
         <span className="xr-key" aria-hidden="true">
           <i />
-          Class mean
+          {t("analytics.classMean")}
         </span>
       </div>
       <div className="xr-area xr-area-heads" aria-hidden="true">
-        <span>Learning area</span>
-        <span>Mark</span>
-        {hasLevels && <span>Level</span>}
-        {hasPrevious && <span>Change</span>}
-        <span className="xr-bar-head">Compared with the class</span>
+        <span>{t("exams.learningArea")}</span>
+        <span>{t("exams.mark")}</span>
+        {hasLevels && <span>{t("exams.level")}</span>}
+        {hasPrevious && <span>{t("analytics.change")}</span>}
+        <span className="xr-bar-head">{t("analytics.comparedWithClass")}</span>
       </div>
       <ul>
         {rows.map((row, index) => {
@@ -174,9 +183,13 @@ function Areas({ rows, hasLevels, hasPrevious, hasChart, missing, area, onPick }
                 <span className={`xr-gap ${gap < 0 ? "xa-down" : ""}`}>
                   {gap !== null &&
                     (gap === 0
-                      ? "Same"
-                      : `${oneDecimal(Math.abs(gap))} ${gap < 0 ? "below" : "above"}`)}
-                  {gap !== null && <span className="ui-hidden"> the class mean</span>}
+                      ? t("analytics.same")
+                      : t(gap < 0 ? "analytics.gapBelow" : "analytics.gapAbove", {
+                          gap: oneDecimal(Math.abs(gap)),
+                        }))}
+                  {gap !== null && (
+                    <span className="ui-hidden"> {t("analytics.theClassMean")}</span>
+                  )}
                 </span>
               </Row>
             </li>
@@ -188,11 +201,12 @@ function Areas({ rows, hasLevels, hasPrevious, hasChart, missing, area, onPick }
 }
 
 function YearTable({ exams, subjects, selectedId, missing, canOpen, onPick }) {
+  const { t } = useTranslation();
   const hasTotals = subjects.length > 1;
   return (
     <section aria-labelledby="xr-year-title">
       <div className="ex-head">
-        <h2 id="xr-year-title">All exams this year</h2>
+        <h2 id="xr-year-title">{t("analytics.allExamsThisYear")}</h2>
       </div>
       <div
         className="ui-table-wrap"
@@ -206,7 +220,7 @@ function YearTable({ exams, subjects, selectedId, missing, canOpen, onPick }) {
         >
           <thead>
             <tr>
-              <th scope="col">Exam</th>
+              <th scope="col">{t("exams.exam")}</th>
               {subjects.map((subject) => (
                 <th key={subject.id} scope="col">
                   {subject.name}
@@ -214,8 +228,8 @@ function YearTable({ exams, subjects, selectedId, missing, canOpen, onPick }) {
               ))}
               {hasTotals && (
                 <>
-                  <th scope="col">Total</th>
-                  <th scope="col">Mean</th>
+                  <th scope="col">{t("analytics.total")}</th>
+                  <th scope="col">{t("analytics.mean")}</th>
                 </>
               )}
             </tr>
@@ -276,11 +290,16 @@ function YearTable({ exams, subjects, selectedId, missing, canOpen, onPick }) {
 }
 
 export function StudentSkeleton() {
+  const { t } = useTranslation();
   const bone = (width, height, margin) => (
     <span className="ui-bone" style={{ width, height, margin }} />
   );
   return (
-    <div className="ui-panes xa-page ex-page" role="status" aria-label="Loading student">
+    <div
+      className="ui-panes xa-page ex-page"
+      role="status"
+      aria-label={t("analytics.loadingStudent")}
+    >
       <div className="ex-title xr-title">
         <div>
           <span className="ui-bone xr-photo" />
@@ -331,6 +350,7 @@ function ExamStudentReport({
   onStudentChange,
   onBack,
 }) {
+  const { t } = useTranslation();
   const [picked, setPicked] = useState(MEAN);
   // Which way the name comes in: from the side of the button that was pressed
   const [direction, setDirection] = useState(0);
@@ -377,7 +397,7 @@ function ExamStudentReport({
   if (subjects.length > 1 && hasMean) {
     rows.push({
       key: MEAN,
-      name: "Mean",
+      name: t("analytics.mean"),
       value: student.mean,
       text: oneDecimal(student.mean),
       grade: levels.find(({ minimum }) => student.mean >= minimum)?.grade,
@@ -436,7 +456,7 @@ function ExamStudentReport({
           <div className="xr-steps xa-noprint">
             <button
               type="button"
-              aria-label="Previous student"
+              aria-label={t("common.previousStudent")}
               title={previous?.name}
               aria-disabled={!previous}
               onClick={() => go(previous, -1)}
@@ -445,7 +465,7 @@ function ExamStudentReport({
             </button>
             <button
               type="button"
-              aria-label="Next student"
+              aria-label={t("common.nextStudent")}
               title={next?.name}
               aria-disabled={!next}
               onClick={() => go(next, 1)}
@@ -457,9 +477,9 @@ function ExamStudentReport({
             isSmall
             fits
             className="ex-picker"
-            label="Exam"
+            label={t("exams.exam")}
             value={examId}
-            search="Search exams"
+            search={t("exams.searchExams")}
             options={options}
             onChange={onExamChange}
           />
@@ -468,7 +488,7 @@ function ExamStudentReport({
             className="ui-button is-beside-new xa-noprint"
             onClick={() => window.print()}
           >
-            Print
+            {t("common.print")}
           </button>
         </div>
       </header>
@@ -486,22 +506,26 @@ function ExamStudentReport({
             onPick={setPicked}
           />
           {!exams && !failed && (
-            <div className="ex-bones xr-chart" role="status" aria-label="Loading the other exams">
+            <div
+              className="ex-bones xr-chart"
+              role="status"
+              aria-label={t("analytics.loadingOthers")}
+            >
               <span className="ui-bone" style={{ width: 150, height: 16 }} />
               <span className="ui-bone" style={{ height: 300, marginTop: 24 }} />
             </div>
           )}
           {failed && !exams && (
             <p className="xr-chart xr-failed" role="alert">
-              The other exams didn’t load
+              {t("analytics.othersFailed")}
             </p>
           )}
           {hasYear && (
             <div className="xr-chart">
               {items.length > 0 ? (
                 <ExamLineChart
-                  title={`${areaName ?? "Mean"} this year`}
-                  names={[student.name.split(" ")[0], "Class mean"]}
+                  title={t("analytics.thisYearIn", { name: areaName ?? t("analytics.mean") })}
+                  names={[student.name.split(" ")[0], t("analytics.classMean")]}
                   items={items}
                   selected={examId}
                   height={300}
@@ -509,7 +533,7 @@ function ExamStudentReport({
                   digits={isWhole ? 0 : 1}
                 />
               ) : (
-                <p className="xr-failed">No marks in {areaName} this year</p>
+                <p className="xr-failed">{t("analytics.noMarksIn", { name: areaName })}</p>
               )}
             </div>
           )}

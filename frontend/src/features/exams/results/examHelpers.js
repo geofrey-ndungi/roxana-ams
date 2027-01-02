@@ -1,3 +1,6 @@
+import i18next from "i18next";
+import { localeFor } from "../../../utils/format";
+
 export const EXAM_RESULTS_PATH = "/examinations/results";
 
 export const errorMessage = (error, fallback) =>
@@ -7,7 +10,7 @@ export const formatExamDate = (value, month = "short") => {
   if (!value) return "–";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "–";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(localeFor("en-GB"), {
     day: "numeric",
     month,
     year: "numeric",
@@ -96,8 +99,7 @@ export const checkExamChanges = (group, { term, school_classes }) => {
   );
   if (termChanged && hasMarks) {
     return {
-      error:
-        "The term can't be changed after marks have been entered. Create a new examination instead.",
+      error: i18next.t("results.termFixed"),
     };
   }
 
@@ -108,13 +110,13 @@ export const checkExamChanges = (group, { term, school_classes }) => {
   const warnings = [];
   if (removedClasses.length) {
     warnings.push(
-      `Removing ${removedClasses.map((exam) => exam.class_name).join(", ")} will permanently delete their marks and results.`
+      i18next.t("results.removingClasses", {
+        classes: removedClasses.map((exam) => exam.class_name).join(", "),
+      }),
     );
   }
   if (termChanged && hasSubmittedResults) {
-    warnings.push(
-      "Changing the term will rebuild subject assignments and reset submission and release status."
-    );
+    warnings.push(i18next.t("results.termResets"));
   }
   return { warning: warnings.join(" ") };
 };

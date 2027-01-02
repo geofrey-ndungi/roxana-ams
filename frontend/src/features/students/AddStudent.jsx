@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import PageSkeleton from "../../components/PageSkeleton";
 import { startingYears } from "../../utils/years";
@@ -8,6 +9,7 @@ import AddStudentForm from "./AddStudentForm";
 import "./AddStudent.css";
 
 function AddStudent() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
   const [options, setOptions] = useState(null);
@@ -39,11 +41,13 @@ function AddStudent() {
   // Every student goes into a class for a year, so both have to exist first
   const canAdd = options?.years.length > 0 && options.classes.length > 0;
   const showsForm = canAdd && !created && !failed;
-  let content = <PageSkeleton label="Loading the form" cards={[[560, 300]]} hasTitle={false} />;
+  let content = (
+    <PageSkeleton label={t("students.loadingForm")} cards={[[560, 300]]} hasTitle={false} />
+  );
   if (failed) {
     content = (
       <div className="ui-message" role="alert">
-        <h2>The form didn’t load</h2>
+        <h2>{t("students.formFailed")}</h2>
         <button
           type="button"
           className="ui-button"
@@ -52,7 +56,7 @@ function AddStudent() {
             setRetryKey((current) => current + 1);
           }}
         >
-          Try again
+          {t("common.tryAgain")}
         </button>
       </div>
     );
@@ -63,10 +67,10 @@ function AddStudent() {
         line={
           created.class_name
             ? `${created.class_name}, ${created.academic_year}`
-            : "Not in a class yet"
+            : t("students.notInClass")
         }
         profile={`/students/${created.id}`}
-        addLabel="Add another student"
+        addLabel={t("students.addAnother")}
         note={options.years.find(({ value }) => value === chosen.yearId)?.note}
         onAddAnother={() => setCreated(null)}
       />
@@ -88,7 +92,7 @@ function AddStudent() {
   } else if (options) {
     content = (
       <div className="ui-message">
-        <h2>{options.years.length ? "No classes yet" : "No academic year yet"}</h2>
+        <h2>{options.years.length ? t("printing.noClasses") : t("years.noYear")}</h2>
       </div>
     );
   }
@@ -98,7 +102,7 @@ function AddStudent() {
       {/* The form has this title in its own bar, beside its buttons */}
       {!showsForm && (
         <header className="ui-header">
-          <h1 className="ui-title">New student</h1>
+          <h1 className="ui-title">{t("nav.newStudent")}</h1>
         </header>
       )}
       {content}

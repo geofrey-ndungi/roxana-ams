@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import api from "../../api/axios";
 
 // What the two ways to enroll have in common, the list and the board.
@@ -70,7 +71,9 @@ export const boardColumns = (from, classes, usedPlaces, lastYear) => {
   const sorted = [...classes].sort(byName);
   const column = ({ id, name }) => ({ place: id, name });
   if (!from) {
-    return { columns: [{ place: null, name: "New students" }, ...sorted.map(column)] };
+    return {
+      columns: [{ place: null, name: i18next.t("enroll.newStudents") }, ...sorted.map(column)],
+    };
   }
 
   const { grade, stream } = readName(from.name);
@@ -91,8 +94,8 @@ export const boardColumns = (from, classes, usedPlaces, lastYear) => {
   );
 
   const waiting = { place: null, name: lastYear ? `${from.name}, ${lastYear}` : from.name };
-  const again = { place: from.id, name: `${from.name} again` };
-  const leaving = { place: LEAVING, name: "Leaving" };
+  const again = { place: from.id, name: i18next.t("enroll.again", { name: from.name }) };
+  const leaving = { place: LEAVING, name: i18next.t("enroll.leaving") };
   // After the last class, leaving is what most of them do
   const isTop = grade !== null && next.length === 0;
   const rest = isTop

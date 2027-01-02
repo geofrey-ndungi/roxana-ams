@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChartColumn, ChevronLeft } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
 import CustomDropdown from "../../../components/CustomDropdown";
 import ExamAnalytics from "../ExamAnalytics";
@@ -10,11 +11,12 @@ import "../ExamAnalytics.css";
 import "./SchoolAnalytics.css";
 
 function Skeleton() {
+  const { t } = useTranslation();
   const bone = (width, height, margin) => (
     <span className="ui-bone" style={{ width, height, margin }} />
   );
   return (
-    <div role="status" aria-label="Loading exam analytics">
+    <div role="status" aria-label={t("analytics.loading")}>
       <div className="ex-row sa-row">
         <div className="ex-bones sa-mean">
           {bone(110, 16)}
@@ -52,6 +54,7 @@ function Message({ title, button, onPress }) {
 
 // "‹ All classes", on the page of one class
 function BackToSchool({ examId }) {
+  const { t } = useTranslation();
   const { state } = useLocation();
   const navigate = useNavigate();
   return (
@@ -66,7 +69,7 @@ function BackToSchool({ examId }) {
       }}
     >
       <ChevronLeft size={18} strokeWidth={2.2} aria-hidden="true" />
-      All classes
+      {t("printing.allClasses")}
     </Link>
   );
 }
@@ -74,6 +77,7 @@ function BackToSchool({ examId }) {
 // The whole school in one exam. A class or a student opens the page that their class
 // teacher has too. What was loaded stays here, so coming back is instant.
 function AdminExamAnalytics() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [examinations, setExaminations] = useState(null);
   const [data, setData] = useState(null);
@@ -139,18 +143,22 @@ function AdminExamAnalytics() {
   let content;
   if (failed) {
     content = (
-      <Message title="Exam analytics didn’t load" button="Try again" onPress={retry} />
+      <Message
+        title={t("analytics.failed")}
+        button={t("common.tryAgain")}
+        onPress={retry}
+      />
     );
   } else if (exams?.length === 0) {
-    content = <Message title="No examinations yet" />;
+    content = <Message title={t("analytics.noExams")} />;
   } else if (!data) {
     content = <Skeleton />;
   } else if (data.sat === 0) {
     const other = exams.find(({ hasMarks }) => hasMarks);
     content = (
       <Message
-        title="No marks yet"
-        button={other && `Show ${other.label}`}
+        title={t("exams.noMarks")}
+        button={other && t("analytics.showOther", { name: other.label })}
         onPress={() => pick(other.value)}
       />
     );
@@ -167,16 +175,16 @@ function AdminExamAnalytics() {
       }}
     >
       <header className="ex-title">
-        <h1>Exam analytics</h1>
+        <h1>{t("search.examAnalytics")}</h1>
         {exam && (
           <div>
             <CustomDropdown
               isSmall
               fits
               className="ex-picker"
-              label="Exam"
+              label={t("exams.exam")}
               value={exam.value}
-              search="Search exams"
+              search={t("exams.searchExams")}
               options={exams}
               onChange={pick}
             />
@@ -185,7 +193,7 @@ function AdminExamAnalytics() {
               className="ui-button is-beside-new xa-noprint"
               onClick={() => window.print()}
             >
-              Print
+              {t("common.print")}
             </button>
           </div>
         )}

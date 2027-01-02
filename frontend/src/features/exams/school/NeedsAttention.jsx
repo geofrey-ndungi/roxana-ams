@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { EXAM_RESULTS_PATH } from "../results/examHelpers";
 import Trend from "../Trend";
 import { attentionFor } from "./schoolAnalytics";
@@ -27,6 +28,7 @@ export function AreaRow({ cell, onOpen }) {
 }
 
 export function NeedsAttention({ classes, cells, onOpen }) {
+  const { t } = useTranslation();
   const [showAll, setShowAll] = useState(false);
   const { drops, lows, missing } = attentionFor(cells);
   const empty = classes.filter(({ sat }) => sat === 0);
@@ -40,7 +42,7 @@ export function NeedsAttention({ classes, cells, onOpen }) {
         >
           <span>
             <b>{schoolClass.name}</b>
-            <small>All learning areas</small>
+            <small>{t("analytics.allAreas")}</small>
           </span>
         </Link>
       </li>
@@ -51,10 +53,10 @@ export function NeedsAttention({ classes, cells, onOpen }) {
 
   return (
     <section className="sa-attention" aria-labelledby="sa-attention-title">
-      <h2 id="sa-attention-title">Needs attention</h2>
+      <h2 id="sa-attention-title">{t("analytics.needsAttention")}</h2>
       {waiting.length > 0 && (
         <>
-          <h3>No marks yet</h3>
+          <h3>{t("exams.noMarks")}</h3>
           <ul>{isLong && !showAll ? waiting.slice(0, FIRST_ROWS) : waiting}</ul>
           {isLong && (
             <button
@@ -63,14 +65,16 @@ export function NeedsAttention({ classes, cells, onOpen }) {
               aria-expanded={showAll}
               onClick={() => setShowAll(!showAll)}
             >
-              {showAll ? "Show fewer" : `Show all ${waiting.length}`}
+              {showAll
+                ? t("analytics.showFewer")
+                : t("analytics.showAllThese", { count: waiting.length })}
             </button>
           )}
         </>
       )}
       {drops.length > 0 && (
         <>
-          <h3>Biggest drops</h3>
+          <h3>{t("analytics.biggestDrops")}</h3>
           <ul>
             {drops.map((cell) => (
               <AreaRow key={cell.key} cell={cell} onOpen={onOpen} />
@@ -80,7 +84,7 @@ export function NeedsAttention({ classes, cells, onOpen }) {
       )}
       {lows.length > 0 && (
         <>
-          <h3>Lowest means</h3>
+          <h3>{t("analytics.lowestMeans")}</h3>
           <ul>
             {lows.map((cell) => (
               <AreaRow key={cell.key} cell={cell} onOpen={onOpen} />
@@ -89,7 +93,7 @@ export function NeedsAttention({ classes, cells, onOpen }) {
         </>
       )}
       {!waiting.length && !drops.length && !lows.length && (
-        <p className="ui-soft">Nothing in this exam</p>
+        <p className="ui-soft">{t("analytics.nothingHere")}</p>
       )}
     </section>
   );

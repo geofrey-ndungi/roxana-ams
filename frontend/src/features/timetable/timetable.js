@@ -1,4 +1,4 @@
-// The school days. The numbers match the ones the server uses.
+// The school days, in English for the paper. The numbers match the ones the server uses.
 export const DAYS = [
   { value: 1, label: "Monday" },
   { value: 2, label: "Tuesday" },

@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { STATUSES } from "../attendance";
 
 const KEY = "roxana-followed-up";
@@ -16,6 +17,7 @@ const readDone = (today) => {
 
 // Absent and late students, with a tick for each one the teacher has dealt with.
 function FollowUp({ students, today }) {
+  const { t } = useTranslation();
   const [done, setDone] = useState(() => readDone(today));
   const rows = [
     ...students.filter((student) => student.status === "ABSENT"),
@@ -33,10 +35,10 @@ function FollowUp({ students, today }) {
   return (
     <section className="cd-block">
       <header>
-        <h2>Follow up</h2>
+        <h2>{t("home.followUp")}</h2>
       </header>
       {rows.length === 0 ? (
-        <p className="ui-soft">Nobody today</p>
+        <p className="ui-soft">{t("home.nobodyToday")}</p>
       ) : (
         <ul>
           {rows.map(({ enrollment_id: id, name, status }) => (
@@ -44,7 +46,7 @@ function FollowUp({ students, today }) {
               <button
                 type="button"
                 className="cd-tick"
-                aria-label={`Mark ${name} as followed up`}
+                aria-label={t("home.followedUp", { name })}
                 aria-pressed={done.includes(id)}
                 onClick={() => toggle(id)}
               >
@@ -53,7 +55,7 @@ function FollowUp({ students, today }) {
                 </span>
               </button>
               <b>{name}</b>
-              <span className={`is-${status.toLowerCase()}`}>{STATUSES[status].label}</span>
+              <span className={`is-${status.toLowerCase()}`}>{t(STATUSES[status].label)}</span>
             </li>
           ))}
         </ul>

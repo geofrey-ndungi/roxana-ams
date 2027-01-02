@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import Avatar from "../../components/Avatar";
@@ -42,6 +43,7 @@ function Level({ level }) {
 }
 
 function StudentRow({ student, isOpen, rowRef, onOpen }) {
+  const { t } = useTranslation();
   return (
     <button
       ref={rowRef}
@@ -56,7 +58,7 @@ function StudentRow({ student, isOpen, rowRef, onOpen }) {
           <span>{student.name}</span>
         </span>
         <span className="an-line">
-          Mean {oneDecimal(student.mean)}
+          {t("reportCards.meanLine", { mean: oneDecimal(student.mean) })}
           {student.level && `, ${student.level}`}
         </span>
       </span>
@@ -65,6 +67,7 @@ function StudentRow({ student, isOpen, rowRef, onOpen }) {
 }
 
 function Card({ exam, student, takesFocus, autosave, onComment }) {
+  const { t } = useTranslation();
   const commentId = useId();
   return (
     <>
@@ -77,10 +80,10 @@ function Card({ exam, student, takesFocus, autosave, onComment }) {
       </div>
       <dl className="cr-totals">
         {[
-          ["Mean marks", oneDecimal(student.mean)],
-          ["Level", orDash(student.level)],
-          ["Total points", orDash(student.points)],
-          ["Attendance", orDash(student.attendance, "%")],
+          [t("exams.mean"), oneDecimal(student.mean)],
+          [t("exams.level"), orDash(student.level)],
+          [t("exams.totalPoints"), orDash(student.points)],
+          [t("nav.attendance"), orDash(student.attendance, "%")],
         ].map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
@@ -91,11 +94,11 @@ function Card({ exam, student, takesFocus, autosave, onComment }) {
       <table className="cr-marks">
         <thead>
           <tr>
-            <th scope="col">Learning area</th>
-            <th scope="col">Last exam</th>
-            <th scope="col">Mark</th>
-            <th scope="col">Level</th>
-            <th scope="col">Points</th>
+            <th scope="col">{t("exams.learningArea")}</th>
+            <th scope="col">{t("exams.lastExam")}</th>
+            <th scope="col">{t("exams.mark")}</th>
+            <th scope="col">{t("exams.level")}</th>
+            <th scope="col">{t("exams.points")}</th>
           </tr>
         </thead>
         <tbody>
@@ -106,7 +109,7 @@ function Card({ exam, student, takesFocus, autosave, onComment }) {
                 {subject.last === null ? "–" : `${mark(subject.last)}%`}
               </td>
               <td className={subject.mark === null ? "ui-soft" : "cr-mark"}>
-                {subject.mark === null ? "Absent" : `${mark(subject.mark)}%`}
+                {subject.mark === null ? t("exams.absent") : `${mark(subject.mark)}%`}
               </td>
               <td className="cr-level">
                 <Level level={subject.level} />
@@ -118,13 +121,13 @@ function Card({ exam, student, takesFocus, autosave, onComment }) {
       </table>
       <section className="cr-comment">
         <div>
-          <h3 id={commentId}>Your comment</h3>
+          <h3 id={commentId}>{t("reportCards.yourComment")}</h3>
           <SaveState autosave={autosave} />
         </div>
         <textarea
           aria-labelledby={commentId}
           maxLength={300}
-          placeholder={`Write a comment for ${student.name.split(" ")[0]}`}
+          placeholder={t("reportCards.writeComment", { name: student.name.split(" ")[0] })}
           value={student.comment}
           onChange={(event) => onComment(event.target.value)}
           onBlur={autosave.flush}
@@ -135,18 +138,19 @@ function Card({ exam, student, takesFocus, autosave, onComment }) {
 }
 
 function Preview({ exam, student, onPrint, onClose }) {
+  const { t } = useTranslation();
   return (
     <Dialog bare size="sheet" className="cr-preview" title={student.name} onClose={onClose}>
       <header className="sheet-head">
         <button type="button" className="ui-link" onClick={onClose}>
-          Close
+          {t("common.close")}
         </button>
         <h2>{student.name}</h2>
         <button type="button" className="ui-link" onClick={onPrint}>
-          Print
+          {t("common.print")}
         </button>
       </header>
-      <div className="cr-desk" tabIndex={0} role="region" aria-label="Report card">
+      <div className="cr-desk" tabIndex={0} role="region" aria-label={t("reportCards.card")}>
         <ReportCardPaper exam={exam} student={student} />
       </div>
     </Dialog>
@@ -155,6 +159,7 @@ function Preview({ exam, student, onPrint, onClose }) {
 
 // For the class teacher: each student's card, with a comment that saves itself
 function ClassReportCards() {
+  const { t } = useTranslation();
   const { openId, open, swap, close, isNarrow } = useOpenItem("student");
   const [exams, setExams] = useState(null); // the released ones
   const [examId, setExamId] = useState("");
@@ -277,7 +282,7 @@ function ClassReportCards() {
     return (
       <div className="ui-panes an-page xp-page">
         <PaneProblem
-          title="Report cards didn’t load"
+          title={t("reportCards.pageFailed")}
           onRetry={() => {
             setFailed(false);
             setTries(tries + 1);
@@ -289,7 +294,7 @@ function ClassReportCards() {
   if (!exams || (examId && !exam && !Object.keys(cards).length)) {
     return (
       <PanesSkeleton
-        label="Loading report cards"
+        label={t("reportCards.loadingAll")}
         showsList={!isNarrow || !openId}
         showsPane={!isNarrow || Boolean(openId)}
       />
@@ -301,16 +306,16 @@ function ClassReportCards() {
   return (
     <div className="ui-panes an-page xp-page is-loaded">
       {(!isNarrow || !student) && (
-        <section className="an-list is-office" aria-label="Students">
+        <section className="an-list is-office" aria-label={t("nav.students")}>
           <header className="an-head">
-            <h1>Report cards</h1>
+            <h1>{t("reportCards.title")}</h1>
             {students.length > 0 && (
               <button
                 type="button"
                 className="ui-link cr-print-all"
                 onClick={() => (left ? setAsking(true) : printAll())}
               >
-                Print all
+                {t("reportCards.printAll")}
               </button>
             )}
           </header>
@@ -318,9 +323,9 @@ function ClassReportCards() {
             <div className="xp-picker">
               <CustomDropdown
                 isSmall
-                label="Exam"
+                label={t("exams.exam")}
                 value={examId}
-                search="Search exams"
+                search={t("exams.searchExams")}
                 options={examOptionsOf(exams)}
                 onChange={(value) => {
                   leaveStudent();
@@ -333,19 +338,19 @@ function ClassReportCards() {
             <div className="an-scroll" ref={listRef}>
               <SearchField
                 className="an-search"
-                label="Search students"
-                placeholder={`Search ${exam.class_name}`}
+                label={t("common.searchStudents")}
+                placeholder={t("common.searchIn", { name: exam.class_name })}
                 value={search}
                 onChange={setSearch}
               />
               <Segments
                 className="cr-only"
-                label="Students to show"
+                label={t("reportCards.studentsToShow")}
                 value={only}
                 onChange={showOnly}
                 options={[
-                  { value: "all", label: `All ${students.length}` },
-                  { value: "left", label: `No comment ${left}` },
+                  { value: "all", label: t("common.allCount", { count: students.length }) },
+                  { value: "left", label: t("reportCards.noCommentCount", { count: left }) },
                 ]}
               />
               {shown.map((one) => (
@@ -363,7 +368,7 @@ function ClassReportCards() {
               <div role="status">
                 {!shown.length && (
                   <p className="an-no-results">
-                    {query ? "No results" : "Every student has a comment"}
+                    {query ? t("search.none") : t("reportCards.allHaveComments")}
                   </p>
                 )}
               </div>
@@ -379,8 +384,8 @@ function ClassReportCards() {
             <button
               type="button"
               className="ui-icon-button"
-              aria-label="Previous student"
-              title="Previous student"
+              aria-label={t("common.previousStudent")}
+              title={t("common.previousStudent")}
               disabled={at === 0 || !shown.length}
               onClick={() => go(Math.max(at - 1, 0), "is-back")}
             >
@@ -389,8 +394,8 @@ function ClassReportCards() {
             <button
               type="button"
               className="ui-icon-button"
-              aria-label="Next student"
-              title="Next student"
+              aria-label={t("common.nextStudent")}
+              title={t("common.nextStudent")}
               disabled={at === shown.length - 1 || !shown.length}
               onClick={() => go(at + 1, "is-next")}
             >
@@ -401,7 +406,7 @@ function ClassReportCards() {
               className="ui-button is-beside-new xp-push"
               onClick={() => setPreviewing(true)}
             >
-              Preview
+              {t("reportCards.previewShort")}
             </button>
           </header>
           {/* The key makes another student start at the top again */}
@@ -420,7 +425,7 @@ function ClassReportCards() {
           <div className="an-reader">
             {!isNarrow && <div className="an-head" />}
             {(isEmpty || exam) && !students.length && (
-              <EmptyPane title={isEmpty ? "No report cards yet" : "No marks yet"} />
+              <EmptyPane title={isEmpty ? t("reportCards.none") : t("exams.noMarks")} />
             )}
           </div>
         )
@@ -442,10 +447,10 @@ function ClassReportCards() {
       )}
       {asking && (
         <AlertDialog
-          title={left === 1 ? "1 student has no comment" : `${left} students have no comment`}
-          text="Print all anyway?"
-          left={{ label: "Cancel", onClick: () => setAsking(false) }}
-          right={{ label: "Print", onClick: printAll }}
+          title={t("reportCards.noCommentLeft", { count: left })}
+          text={t("reportCards.printAnyway")}
+          left={{ label: t("common.cancel"), onClick: () => setAsking(false) }}
+          right={{ label: t("common.print"), onClick: printAll }}
           onClose={() => setAsking(false)}
         />
       )}

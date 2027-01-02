@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Navigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import Toast from "../../components/Toast";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
-import { plural } from "../../utils/format";
 import { enrollmentYear } from "../../utils/years";
 import EnrollHeader, { EnrollBreadcrumbs } from "./EnrollHeader";
 import { readCards, settleCards } from "./boardMotion";
@@ -44,6 +44,7 @@ function Card({ student, isPicked, isLifted, onPick }) {
 
 // The board for one year. people: every student with their saved place.
 function Board({ people, classes, years, year, onSaved }) {
+  const { t } = useTranslation();
   const boardRef = useRef(null);
   const [moves, setMoves] = useState(() => (kept.yearId === year.id ? kept.moves : {}));
   const [picked, setPicked] = useState([]);
@@ -88,7 +89,7 @@ function Board({ people, classes, years, year, onSaved }) {
     Number.isFinite(lastYear) ? lastYear : null,
   );
   const columnName = (place) =>
-    place === null ? "No class" : columns.find((column) => column.place === place)?.name;
+    place === null ? t("search.noClass") : columns.find((column) => column.place === place)?.name;
 
   useEffect(() => {
     kept = { yearId: year.id, moves };
@@ -122,7 +123,7 @@ function Board({ people, classes, years, year, onSaved }) {
       }));
       setPicked([]);
       setError("");
-      setSpoken(`${plural(ids.length, "student")} moved to ${columnName(place)}`);
+      setSpoken(t("enroll.moved", { count: ids.length, place: columnName(place) }));
     });
     settleCards(board, before, ids, ghost);
     // The button that was pressed is gone now
@@ -162,16 +163,12 @@ function Board({ people, classes, years, year, onSaved }) {
           to: placeOf(student),
         })),
       });
-      setToast(`Saved for ${plural(data.saved, "student")}`);
+      setToast(t("enroll.savedFor", { count: data.saved }));
       await onSaved(true);
       setMoves({});
     } catch (requestError) {
       const detail = requestError.response?.data?.detail;
-      setError(
-        typeof detail === "string"
-          ? detail
-          : "Couldn’t confirm that it was saved. Check the board before you try again.",
-      );
+      setError(typeof detail === "string" ? detail : t("enroll.notSure"));
       // Someone else may have changed the classes meanwhile
       await onSaved(false);
     }
@@ -182,17 +179,17 @@ function Board({ people, classes, years, year, onSaved }) {
   // "Grade 6: 24, Leaving: 2"
   const summary = () => {
     const names = new Map([...classes].sort(byName).map(({ id, name }) => [id, name]));
-    names.set(LEAVING, "Leaving").set(null, "No class");
+    names.set(LEAVING, t("enroll.leaving")).set(null, t("search.noClass"));
     const counts = new Map();
     changed.forEach((student) => {
       const place = placeOf(student);
       const name =
         place !== null && place === student.lastClass?.id
-          ? `${names.get(place)} again`
+          ? t("enroll.again", { name: names.get(place) })
           : names.get(place);
       counts.set(name, (counts.get(name) || 0) + 1);
     });
-    const order = [...names.values()].flatMap((name) => [name, `${name} again`]);
+    const order = [...names.values()].flatMap((name) => [name, t("enroll.again", { name })]);
     return order
       .filter((name) => counts.has(name))
       .map((name) => `${name}: ${counts.get(name)}`)
@@ -215,13 +212,15 @@ function Board({ people, classes, years, year, onSaved }) {
         <CustomDropdown
           fits
           className="eb-from"
-          label="Last class"
+          label={t("enroll.lastClass")}
           value={group.id}
           options={groups.map(({ id, schoolClass }) => {
             const left = leftIn(id);
             return {
               value: id,
-              label: `${schoolClass?.name || "New students"}, ${left ? `${left} left` : "done"}`,
+              label: `${schoolClass?.name || t("enroll.newStudents")}, ${
+                left ? t("enroll.left", { count: left }) : t("enroll.done")
+              }`,
             };
           })}
           onChange={(value) => {
@@ -236,12 +235,12 @@ function Board({ people, classes, years, year, onSaved }) {
           onClick={() => {
             setPicked([]);
             setQuestion({
-              title: `Save for ${plural(changed.length, "student")}?`,
+              title: t("enroll.askSave", { count: changed.length }),
               text: summary(),
             });
           }}
         >
-          {hasChanges ? `Save ${changed.length}` : "Save"}
+          {hasChanges ? t("enroll.saveCount", { count: changed.length }) : t("common.save")}
         </button>
       </EnrollHeader>
 
@@ -282,7 +281,7 @@ function Board({ people, classes, years, year, onSaved }) {
                       )
                     }
                   >
-                    Move all to {goal.name}
+                    {t("enroll.moveAll", { place: goal.name })}
                   </button>
                 )}
                 <div className="eb-cards">
@@ -296,7 +295,7 @@ function Board({ people, classes, years, year, onSaved }) {
                     />
                   ))}
                   {cards.length === 0 && (
-                    <p>{place === null ? "All done" : "Drag students here"}</p>
+                    <p>{place === null ? t("enroll.allDone") : t("enroll.dragHere")}</p>
                   )}
                 </div>
               </section>
@@ -305,8 +304,8 @@ function Board({ people, classes, years, year, onSaved }) {
         </div>
 
         {picked.length > 0 && !drag.ids.length && (
-          <div className="eb-float" role="group" aria-label="Move the selected students">
-            <strong>{picked.length} selected</strong>
+          <div className="eb-float" role="group" aria-label={t("enroll.moveSelected")}>
+            <strong>{t("enroll.selected", { count: picked.length })}</strong>
             {columns
               .filter(({ place }) => isGoing(place))
               .map(({ place, name }) => (
@@ -318,7 +317,7 @@ function Board({ people, classes, years, year, onSaved }) {
                     put(picked, place, { takeFocus: event.detail === 0 })
                   }
                 >
-                  {place === null ? "No class" : name}
+                  {place === null ? t("search.noClass") : name}
                 </button>
               ))}
           </div>
@@ -335,8 +334,8 @@ function Board({ people, classes, years, year, onSaved }) {
       {question && (
         <AlertDialog
           {...question}
-          left={{ label: "Cancel", onClick: () => setQuestion(null) }}
-          right={{ label: busy ? "Saving" : "Save", onClick: save }}
+          left={{ label: t("common.cancel"), onClick: () => setQuestion(null) }}
+          right={{ label: busy ? t("common.savingShort") : t("common.save"), onClick: save }}
           busy={busy}
           onClose={() => setQuestion(null)}
         />
@@ -346,6 +345,7 @@ function Board({ people, classes, years, year, onSaved }) {
 }
 
 function EnrollBoard() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
   const [lists, setLists] = useState(null);
@@ -388,11 +388,11 @@ function EnrollBoard() {
     }
   };
 
-  let content = <PageSkeleton label="Loading students" cards={[[520, 520, 520, 520]]} />;
+  let content = <PageSkeleton label={t("students.loading")} cards={[[520, 520, 520, 520]]} />;
   if (failed) {
     content = (
       <div className="ui-message" role="alert">
-        <h2>Students didn’t load</h2>
+        <h2>{t("students.failed")}</h2>
         <button
           type="button"
           className="ui-button"
@@ -401,15 +401,17 @@ function EnrollBoard() {
             setRetryKey((current) => current + 1);
           }}
         >
-          Try again
+          {t("common.tryAgain")}
         </button>
       </div>
     );
   } else if (lists && (!year || !lists.classes.length || !people.length)) {
-    const missing = !year ? "academic year" : lists.classes.length ? "students" : "classes";
+    let none = t("announcements.noStudents");
+    if (!year) none = t("years.noYear");
+    else if (!lists.classes.length) none = t("printing.noClasses");
     content = (
       <div className="ui-message">
-        <h2>No {missing} yet</h2>
+        <h2>{none}</h2>
       </div>
     );
   } else if (lists) {

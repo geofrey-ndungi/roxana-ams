@@ -7,6 +7,7 @@ import AttendanceRing from "../../components/AttendanceRing";
 import Avatar from "../../components/Avatar";
 import PageSkeleton from "../../components/PageSkeleton";
 import { formatDateLong } from "../../utils/format";
+import { genderWord, relationshipWord } from "../../utils/person";
 import AdminProfile from "../profile/AdminProfile";
 import "./MyProfile.css";
 
@@ -24,13 +25,6 @@ const roleLine = (profile, t) => {
     ? [profile.school_class, profile.academic_year].filter(Boolean).join(", ")
     : t("profile.notInClass");
 };
-
-const genderOf = (gender, t) =>
-  gender && t(`profile.genders.${gender.toLowerCase()}`, { defaultValue: gender });
-
-// The office types it in, so anything but the common ones stays as it is
-const relationshipOf = ({ relationship }, t) =>
-  t(`profile.relationships.${relationship.toLowerCase()}`, { defaultValue: relationship });
 
 function Teaches({ rows }) {
   const { t } = useTranslation();
@@ -107,7 +101,7 @@ function OwnProfile() {
           [t("profile.email"), profile.email],
           [t("profile.phone"), profile.phone_number],
         ]),
-    [t("profile.gender"), genderOf(profile.gender, t)],
+    [t("profile.gender"), genderWord(profile.gender)],
     [t("profile.dateOfBirth"), profile.date_of_birth && formatDateLong(profile.date_of_birth)],
     [t("profile.residence"), profile.residence],
   ].filter(Boolean);
@@ -172,7 +166,11 @@ function OwnProfile() {
                       <p>
                         <b>{guardian.name}</b>
                         <span className="ui-soft">
-                          {[relationshipOf(guardian, t), guardian.phone_number, guardian.email]
+                          {[
+                            relationshipWord(guardian.relationship),
+                            guardian.phone_number,
+                            guardian.email,
+                          ]
                             .filter(Boolean)
                             .join(", ")}
                         </span>

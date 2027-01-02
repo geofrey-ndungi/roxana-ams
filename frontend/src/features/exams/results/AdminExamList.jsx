@@ -1,15 +1,17 @@
 import { Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import CustomDropdown from "../../../components/CustomDropdown";
 import MoreMenu from "../../../components/MoreMenu";
 import PageSkeleton from "../../../components/PageSkeleton";
 import SearchField from "../../../components/SearchField";
 import Segments from "../../../components/Segments";
 import { formatExamDate, groupByTerm, shortTitle } from "./examHelpers";
+import { withWords } from "../../../i18n/words";
 
 const STATUSES = [
-  { value: "all", label: "All" },
-  { value: "released", label: "Released" },
-  { value: "pending", label: "Not released" },
+  { value: "all", label: "common.all" },
+  { value: "released", label: "results.released" },
+  { value: "pending", label: "results.notReleased" },
 ];
 
 const matchesFilters = (group, { search, year, status }) =>
@@ -20,21 +22,24 @@ const matchesFilters = (group, { search, year, status }) =>
   (status === "all" || group.isReleased === (status === "released"));
 
 function ExamRow({ group, busy, onOpen, onEdit, onDelete }) {
+  const { t } = useTranslation();
   return (
     <li>
       <button type="button" className="ex-exam" onClick={() => onOpen(group)}>
         <span className="ex-exam-name">{shortTitle(group)}</span>
-        <span className="ex-exam-date">Created {formatExamDate(group.createdAt)}</span>
+        <span className="ex-exam-date">
+          {t("results.created", { date: formatExamDate(group.createdAt) })}
+        </span>
         <span className={`ex-exam-state ${group.isReleased ? "" : "is-waiting"}`}>
-          {group.isReleased ? "Released" : "Not released"}
+          {group.isReleased ? t("results.released") : t("results.notReleased")}
         </span>
       </button>
       <MoreMenu
-        label={`More for ${shortTitle(group)}, ${group.term}`}
+        label={t("results.moreFor", { exam: shortTitle(group), term: group.term })}
         disabled={busy}
         items={[
-          { label: "Edit", onSelect: () => onEdit(group) },
-          { label: "Delete", onSelect: () => onDelete(group), isDanger: true },
+          { label: t("common.edit"), onSelect: () => onEdit(group) },
+          { label: t("common.delete"), onSelect: () => onDelete(group), isDanger: true },
         ]}
       />
     </li>
@@ -54,6 +59,7 @@ function AdminExamList({
   onEdit,
   onDelete,
 }) {
+  const { t } = useTranslation();
   const years = Array.from(
     new Set(groups.map((group) => group.year).filter(Boolean))
   ).sort((a, b) => Number(b) - Number(a));
@@ -63,14 +69,16 @@ function AdminExamList({
 
   let content;
   if (loading && groups.length === 0) {
-    content = <PageSkeleton label="Loading examinations" hasTitle={false} cards={[420]} />;
+    content = (
+      <PageSkeleton label={t("results.loadingExams")} hasTitle={false} cards={[420]} />
+    );
   } else if (groups.length === 0) {
     content = (
       <div className="ui-message">
-        <h2>{failed ? "Examinations didn’t load" : "No examinations yet"}</h2>
+        <h2>{failed ? t("results.examsFailed") : t("analytics.noExams")}</h2>
         {failed && (
           <button type="button" className="ui-button" onClick={onRetry}>
-            Try again
+            {t("common.tryAgain")}
           </button>
         )}
       </div>
@@ -80,25 +88,25 @@ function AdminExamList({
       <>
         <div className="ex-tools">
           <Segments
-            label="Examinations to show"
-            options={STATUSES}
+            label={t("results.examsToShow")}
+            options={withWords(STATUSES)}
             value={filters.status}
             onChange={(status) => changeFilters({ status })}
           />
           <CustomDropdown
             isSmall
             fits
-            label="Year"
+            label={t("common.year")}
             value={filters.year}
             onChange={(year) => changeFilters({ year })}
             options={[
-              { value: "all", label: "All years" },
+              { value: "all", label: t("common.allYears") },
               ...years.map((year) => ({ value: year, label: year })),
             ]}
           />
           <SearchField
-            label="Search examinations"
-            placeholder="Name or term"
+            label={t("results.searchExaminations")}
+            placeholder={t("results.nameOrTerm")}
             value={filters.search}
             onChange={(search) => changeFilters({ search })}
           />
@@ -106,7 +114,7 @@ function AdminExamList({
 
         {visibleGroups.length === 0 && (
           <p className="ex-none" role="status">
-            No examinations found.
+            {t("results.noneFound")}
           </p>
         )}
         {groupByTerm(visibleGroups).map((term) => (
@@ -133,14 +141,10 @@ function AdminExamList({
   return (
     <>
       <header className="ui-header">
-        <h1 className="ui-title">Examination results</h1>
-        <button
-          type="button"
-          className="ui-button is-primary is-new"
-          onClick={onCreate}
-        >
+        <h1 className="ui-title">{t("search.examResults")}</h1>
+        <button type="button" className="ui-button is-primary is-new" onClick={onCreate}>
           <Plus size={17} strokeWidth={2} aria-hidden="true" />
-          New examination
+          {t("results.new")}
         </button>
       </header>
       {content}

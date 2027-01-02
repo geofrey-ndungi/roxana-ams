@@ -1,4 +1,5 @@
 import i18next from "i18next";
+import { fromServer } from "../../i18n/server";
 import { formatDate, localeFor } from "../../utils/format";
 
 export const MAX_FILE_MB = 5;
@@ -34,7 +35,10 @@ export const formatSent = (iso) => {
 // "Grade 5", "Grade 5 and Grade 6" or "Grade 5, Grade 6 and Grade 7"
 export const joinNames = (names) =>
   names.length > 1
-    ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+    ? i18next.t("common.andLast", {
+        names: names.slice(0, -1).join(", "),
+        last: names[names.length - 1],
+      })
     : names[0];
 
 export const byName = (a, b) =>
@@ -59,7 +63,7 @@ export const toWhom = (item) => {
 
 export const senderOf = (item) => {
   if (item.is_mine) return i18next.t("announcements.you");
-  return item.from_office ? i18next.t("announcements.office") : item.sender;
+  return item.from_office ? i18next.t("announcements.office") : fromServer(item.sender);
 };
 
 // The grey line of a teacher or a student: "New · School office · yesterday"

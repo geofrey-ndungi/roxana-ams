@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, SquarePen } from "lucide-react";
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import ContactRow from "../../components/ContactRow";
 import LoadProblem from "../../components/LoadProblem";
 import PageSkeleton from "../../components/PageSkeleton";
 import ResetPassword from "../../components/ResetPassword";
-import { formatDate, plural } from "../../utils/format";
+import { formatDate } from "../../utils/format";
+import { genderWord, relationshipWord } from "../../utils/person";
 import { retryPause } from "../../utils/retry";
 import { shortTitle } from "../exams/results/examHelpers";
 import EditStudentDialog from "./EditStudentDialog";
@@ -17,16 +19,17 @@ import "./StudentProfile.css";
 const EXAMS_SHOWN = 5;
 
 const STATUSES = [
-  { key: "PRESENT", label: "Present", tone: "is-present" },
-  { key: "ABSENT", label: "Absent", tone: "is-absent" },
-  { key: "LATE", label: "Late", tone: "is-late" },
-  { key: "EXCUSED", label: "Excused", tone: "is-excused" },
+  { key: "PRESENT", label: "attendance.PRESENT", tone: "is-present" },
+  { key: "ABSENT", label: "attendance.ABSENT", tone: "is-absent" },
+  { key: "LATE", label: "attendance.LATE", tone: "is-late" },
+  { key: "EXCUSED", label: "attendance.EXCUSED", tone: "is-excused" },
 ];
 
 const examLink = (exam) =>
   `/examinations/analytics?exam=${exam.id}&student=${exam.enrollment}`;
 
 function Attendance({ counts }) {
+  const { t } = useTranslation();
   const total = STATUSES.reduce((sum, { key }) => sum + counts[key], 0);
   // Late counts as here, since the student did come to school.
   const here = counts.PRESENT + counts.LATE;
@@ -34,11 +37,11 @@ function Attendance({ counts }) {
   return (
     <section className="ui-card has-rows">
       <h2 className="ui-heading st-heading">
-        Attendance
-        {total > 0 && <span>{plural(total, "day")}</span>}
+        {t("nav.attendance")}
+        {total > 0 && <span>{t("common.day", { count: total })}</span>}
       </h2>
       {total === 0 ? (
-        <p className="ui-empty">No attendance recorded yet.</p>
+        <p className="ui-empty">{t("profile.noAttendance")}</p>
       ) : (
         <>
           <p className="st-rate">{Math.round((here / total) * 100)}%</p>
@@ -50,7 +53,7 @@ function Attendance({ counts }) {
           <dl className="st-counts">
             {STATUSES.map(({ key, label, tone }) => (
               <div key={key}>
-                <dt>{label}</dt>
+                <dt>{t(label)}</dt>
                 <dd className={counts[key] > 0 ? tone : undefined}>{counts[key]}</dd>
               </div>
             ))}
@@ -62,26 +65,27 @@ function Attendance({ counts }) {
 }
 
 function ExamResults({ exams }) {
+  const { t } = useTranslation();
   return (
     <section className="ui-card has-rows st-last">
       <h2 className="ui-heading st-heading">
-        Exam results
+        {t("students.examResults")}
         {exams.length > 0 && (
           <Link className="ui-link" to={examLink(exams[0])}>
-            See all
+            {t("common.seeAll")}
           </Link>
         )}
       </h2>
       {exams.length === 0 ? (
-        <p className="ui-empty">No results released yet.</p>
+        <p className="ui-empty">{t("students.noResultsReleased")}</p>
       ) : (
         <table className="ui-table has-links st-exams">
           <thead>
             <tr>
-              <th scope="col">Exam</th>
-              <th scope="col">Term</th>
-              <th scope="col">Mean marks</th>
-              <th scope="col">Level</th>
+              <th scope="col">{t("exams.exam")}</th>
+              <th scope="col">{t("attendance.term")}</th>
+              <th scope="col">{t("exams.mean")}</th>
+              <th scope="col">{t("exams.level")}</th>
             </tr>
           </thead>
           <tbody>
@@ -109,6 +113,7 @@ function ExamResults({ exams }) {
 }
 
 function StudentProfile() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const { studentId } = useParams();
   const isAdmin = user?.role === "ADMIN";
@@ -153,7 +158,7 @@ function StudentProfile() {
   const backLink = (
     <Link className="ui-link ui-back" to="/students">
       <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-      Students
+      {t("nav.students")}
     </Link>
   );
 
@@ -165,7 +170,6 @@ function StudentProfile() {
           <LoadProblem
             problem={problem}
             name="student"
-            list="students"
             listPath="/students"
             retrying={retrying}
             onRetry={() => {
@@ -175,7 +179,13 @@ function StudentProfile() {
           />
         )}
         {!problem && (
-          <PageSkeleton label="Loading student" cards={[[300, 230], [250, 320]]} />
+          <PageSkeleton
+            label={t("analytics.loadingStudent")}
+            cards={[
+              [300, 230],
+              [250, 320],
+            ]}
+          />
         )}
       </div>
     );
@@ -183,13 +193,13 @@ function StudentProfile() {
 
   const birth = student.date_of_birth;
   const details = [
-    ["Admission number", student.admission_number],
-    ["Username", student.username],
-    ["Gender", student.gender],
-    ["Date of birth", birth && `${formatDate(birth)} ${birth.slice(0, 4)}`],
-    ["Residence", student.residence],
+    [t("profile.admissionNumber"), student.admission_number],
+    [t("signIn.username"), student.username],
+    [t("profile.gender"), genderWord(student.gender)],
+    [t("profile.dateOfBirth"), birth && `${formatDate(birth)} ${birth.slice(0, 4)}`],
+    [t("profile.residence"), student.residence],
     // Most students have no phone of their own
-    ...(student.phone_number ? [["Phone", student.phone_number]] : []),
+    ...(student.phone_number ? [[t("profile.phone"), student.phone_number]] : []),
   ];
 
   return (
@@ -205,10 +215,11 @@ function StudentProfile() {
                 <Link className="ui-link" to={`/classes/${student.school_class_id}`}>
                   {student.school_class}
                 </Link>
-                {!student.is_current_class && ` in ${student.academic_year}`}
+                {!student.is_current_class &&
+                  ` ${t("students.inYear", { year: student.academic_year })}`}
               </>
             ) : (
-              "Not in a class yet"
+              t("students.notInClass")
             )}
           </p>
         </div>
@@ -220,7 +231,7 @@ function StudentProfile() {
             onClick={() => setEditing(true)}
           >
             <SquarePen size={17} strokeWidth={1.8} aria-hidden="true" />
-            Edit student
+            {t("students.edit")}
           </button>
         </div>
       </header>
@@ -228,12 +239,12 @@ function StudentProfile() {
       <div className="ui-row">
         <div className="st-column">
           <section className="ui-card has-rows">
-            <h2 className="ui-heading">Details</h2>
+            <h2 className="ui-heading">{t("profile.details")}</h2>
             <dl className="ui-facts">
               {details.map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
-                  <dd>{value || <span className="st-missing">Not given</span>}</dd>
+                  <dd>{value || <span className="st-missing">{t("profile.notGiven")}</span>}</dd>
                 </div>
               ))}
             </dl>
@@ -241,10 +252,12 @@ function StudentProfile() {
 
           <section className="ui-card has-rows st-last">
             <h2 className="ui-heading">
-              {student.guardians.length > 1 ? "Guardians" : "Guardian"}
+              {student.guardians.length > 1
+                ? t("profile.guardians")
+                : t("profile.relationships.guardian")}
             </h2>
             {student.guardians.length === 0 && (
-              <p className="ui-empty">No guardian added yet.</p>
+              <p className="ui-empty">{t("students.noGuardian")}</p>
             )}
             {student.guardians.map((guardian, index) => (
               <div className="st-guardian" key={index}>
@@ -252,7 +265,7 @@ function StudentProfile() {
                   <Avatar name={guardian.name} />
                   <div>
                     <strong>{guardian.name}</strong>
-                    <span>{guardian.relationship}</span>
+                    <span>{relationshipWord(guardian.relationship)}</span>
                   </div>
                 </div>
                 <ul className="contact-rows">

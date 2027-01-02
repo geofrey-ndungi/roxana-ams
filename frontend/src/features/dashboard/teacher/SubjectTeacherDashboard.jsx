@@ -1,20 +1,22 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { formatDayFull } from "../../../utils/format";
 import { examName } from "../../exams/examAnalytics";
 import { News } from "../Overview";
 import LessonsToday from "./LessonsToday";
 
 function ClassesTable({ rows }) {
+  const { t } = useTranslation();
   return (
     <section className="ov-classes">
-      <h2>Classes</h2>
+      <h2>{t("nav.classes")}</h2>
       <table className="ov-table cd-classes">
         <thead>
           <tr>
-            <th scope="col">Class</th>
-            <th scope="col">Learning area</th>
-            <th scope="col">Students</th>
-            <th scope="col">Lessons a week</th>
+            <th scope="col">{t("common.class")}</th>
+            <th scope="col">{t("exams.learningArea")}</th>
+            <th scope="col">{t("nav.students")}</th>
+            <th scope="col">{t("home.lessonsAWeek")}</th>
           </tr>
         </thead>
         <tbody>
@@ -23,7 +25,9 @@ function ClassesTable({ rows }) {
               <th scope="row">{row.class_name}</th>
               <td>{row.subject_name}</td>
               <td>{row.students}</td>
-              <td>{row.lessons || <span className="ui-soft">None yet</span>}</td>
+              <td>
+                {row.lessons || <span className="ui-soft">{t("home.noneYet")}</span>}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -33,9 +37,10 @@ function ClassesTable({ rows }) {
 }
 
 function MarksToEnter({ items }) {
+  const { t } = useTranslation();
   return (
     <section className="cd-marks">
-      <h2>Marks to enter</h2>
+      <h2>{t("home.marksToEnter")}</h2>
       <ul>
         {items.map((item) => (
           <li key={item.id}>
@@ -48,9 +53,12 @@ function MarksToEnter({ items }) {
             <Link
               className="ui-link"
               to={`/examinations/results?paper=${item.id}`}
-              aria-label={`Enter marks for ${item.class_name}, ${item.subject_name}`}
+              aria-label={t("home.enterMarksFor", {
+                class: item.class_name,
+                subject: item.subject_name,
+              })}
             >
-              Enter marks
+              {t("home.enterMarks")}
             </Link>
           </li>
         ))}
@@ -62,6 +70,7 @@ function MarksToEnter({ items }) {
 // For someone who teaches subjects without being a class teacher, and for
 // someone new who has no lessons yet.
 function SubjectTeacherDashboard({ data, onReload }) {
+  const { t } = useTranslation();
   const { teaches, marks_to_enter: marks } = data;
   const isNew = teaches.length === 0 && marks.length === 0;
 
@@ -70,10 +79,10 @@ function SubjectTeacherDashboard({ data, onReload }) {
       <div className="ov-main">
         {isNew ? (
           <div className="ui-message ov-message">
-            <h2>No classes yet</h2>
-            <p>They show here once the school office gives you a subject.</p>
+            <h2>{t("printing.noClasses")}</h2>
+            <p>{t("home.noClassesNote")}</p>
             <button type="button" className="ui-button is-small" onClick={onReload}>
-              Check again
+              {t("common.checkAgain")}
             </button>
           </div>
         ) : (
@@ -89,7 +98,7 @@ function SubjectTeacherDashboard({ data, onReload }) {
           </>
         )}
       </div>
-      <aside className="ov-side" aria-label="Today">
+      <aside className="ov-side" aria-label={t("dates.today")}>
         {data.news && <News items={data.news} />}
         <LessonsToday />
       </aside>

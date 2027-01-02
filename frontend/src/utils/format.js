@@ -60,10 +60,6 @@ export const formatLastSeen = (iso) => {
   });
 };
 
-// plural(1, "student") gives "1 student", plural(3, "class", "classes") gives "3 classes".
-export const plural = (n, word, pluralWord) =>
-  `${n} ${n === 1 ? word : pluralWord || word + "s"}`;
-
 // Downloads rows (a list of lists) as a CSV file that Excel can open.
 export const downloadCsv = (filename, rows) => {
   // Every cell goes in quotes, with any quote inside it doubled,

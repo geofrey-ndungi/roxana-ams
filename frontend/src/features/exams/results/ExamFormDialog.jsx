@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import AlertDialog from "../../../components/AlertDialog";
 import CustomDropdown from "../../../components/CustomDropdown";
 import Dialog from "../../../components/Dialog";
@@ -26,6 +27,7 @@ function ExamFormDialog({
   onSubmit,
   onClose,
 }) {
+  const { t } = useTranslation();
   const formId = useId();
   const nameRef = useRef(null);
   const classesRef = useRef(null);
@@ -92,9 +94,9 @@ function ExamFormDialog({
   };
 
   const close = () => (isChanged ? setDiscarding(true) : onClose());
-  const heading = group ? "Edit examination" : "New examination";
-  let word = group ? "Save" : "Create";
-  if (busy) word = group ? "Saving" : "Creating";
+  const heading = group ? t("results.edit") : t("results.new");
+  let word = group ? t("common.save") : t("common.create");
+  if (busy) word = group ? t("common.savingShort") : t("common.creating");
 
   return (
     <>
@@ -110,7 +112,7 @@ function ExamFormDialog({
         <form noValidate aria-busy={busy} onSubmit={submit}>
           <header className="sheet-head">
             <button type="button" className="ui-link" disabled={busy} onClick={close}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <h2>{heading}</h2>
             <button
@@ -130,7 +132,7 @@ function ExamFormDialog({
             )}
             <div className="sheet-group">
               <div className={`sheet-row ${isNameMissing || isTwice ? "is-bad" : ""}`}>
-                <label htmlFor={`${formId}-name`}>Name</label>
+                <label htmlFor={`${formId}-name`}>{t("common.name")}</label>
                 <input
                   ref={nameRef}
                   id={`${formId}-name`}
@@ -140,22 +142,25 @@ function ExamFormDialog({
                   aria-describedby={isTwice ? `${formId}-twice` : undefined}
                   maxLength={100}
                   autoComplete="off"
-                  placeholder="Required"
+                  placeholder={t("password.required")}
                   value={title}
                   onChange={(event) => change(setTitle)(event.target.value)}
                 />
               </div>
               {isTwice && (
                 <p className="ui-error exam-sheet-twice" id={`${formId}-twice`} role="alert">
-                  {term ? termLabel(term) : "That term"} already has {name}
+                  {t("results.alreadyHas", {
+                    term: term ? termLabel(term) : t("results.thatTerm"),
+                    name,
+                  })}
                 </p>
               )}
               <div className={`sheet-row ${hasTried && !termId ? "is-bad" : ""}`}>
-                <label htmlFor={`${formId}-term`}>Term</label>
+                <label htmlFor={`${formId}-term`}>{t("attendance.term")}</label>
                 <CustomDropdown
                   id={`${formId}-term`}
-                  label="Term"
-                  placeholder="Required"
+                  label={t("attendance.term")}
+                  placeholder={t("password.required")}
                   value={termId}
                   invalid={hasTried && !termId}
                   onChange={change(setChosenTerm)}
@@ -168,7 +173,7 @@ function ExamFormDialog({
             </div>
 
             <div className="exam-sheet-head">
-              <h3 id={`${formId}-classes`}>Classes</h3>
+              <h3 id={`${formId}-classes`}>{t("nav.classes")}</h3>
               {classes.length > 0 && (
                 <button
                   type="button"
@@ -176,7 +181,7 @@ function ExamFormDialog({
                   disabled={busy}
                   onClick={() => pick(hasAll ? [] : sortedClasses.map(({ id }) => id))}
                 >
-                  {hasAll ? "Clear" : "Select all"}
+                  {hasAll ? t("common.clear") : t("common.selectAll")}
                 </button>
               )}
             </div>
@@ -207,13 +212,11 @@ function ExamFormDialog({
                   </span>
                 </label>
               ))}
-              {classes.length === 0 && (
-                <p className="exam-sheet-empty">There are no classes from Grade 4 to 9</p>
-              )}
+              {classes.length === 0 && <p className="exam-sheet-empty">{t("results.noGrades")}</p>}
             </div>
             {isClassMissing && (
               <p className="ui-error exam-sheet-error is-below" id={`${formId}-none`} role="alert">
-                Choose at least one class
+                {t("results.chooseClass")}
               </p>
             )}
           </div>
@@ -222,9 +225,9 @@ function ExamFormDialog({
 
       {discarding && (
         <AlertDialog
-          title={group ? "Discard changes?" : "Discard this examination?"}
-          left={{ label: "Keep editing", onClick: () => setDiscarding(false) }}
-          right={{ label: "Discard", onClick: onClose, isDanger: true }}
+          title={group ? t("announcements.askDiscardChanges") : t("results.askDiscardExam")}
+          left={{ label: t("announcements.keepEditing"), onClick: () => setDiscarding(false) }}
+          right={{ label: t("announcements.discard"), onClick: onClose, isDanger: true }}
           onClose={() => setDiscarding(false)}
         />
       )}

@@ -1,3 +1,6 @@
+import i18next from "i18next";
+import { localeFor } from "./format";
+
 // Today where this computer is, as "2026-10-15"
 const todayIso = () => new Date().toLocaleDateString("en-CA");
 
@@ -14,7 +17,7 @@ export const upcomingOf = (items, today = todayIso()) =>
   byStart(items).find((item) => item.end_date >= today) || byStart(items).at(-1);
 
 const dayOf = (iso, options) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(localeFor("en-GB"), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
@@ -24,10 +27,16 @@ const dayOf = (iso, options) =>
 // What the office should know when the year isn't simply the one going on now
 const startingNote = (year, current, next, today) => {
   if (year.id !== current.id) {
-    return `Shows in the class list from ${dayOf(year.start_date, { year: "numeric" })}`;
+    return i18next.t("years.showsFrom", {
+      date: dayOf(year.start_date, { year: "numeric" }),
+    });
   }
   if (year.end_date < today && next) {
-    return `${year.year} ended on ${dayOf(year.end_date)}. Enroll them for ${next.year} too.`;
+    return i18next.t("years.enrollNext", {
+      year: year.year,
+      date: dayOf(year.end_date),
+      next: next.year,
+    });
   }
   return "";
 };
@@ -55,5 +64,8 @@ export const enrollmentYear = (years, today = todayIso()) => {
 export const yearOptions = (years, today = todayIso()) =>
   years.map((year) => ({
     value: String(year.id),
-    label: year.end_date < today ? `${year.year} (ended)` : String(year.year),
+    label:
+      year.end_date < today
+        ? i18next.t("years.endedYear", { year: year.year })
+        : String(year.year),
   }));

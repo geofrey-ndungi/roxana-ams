@@ -1,7 +1,11 @@
 import { useId, useRef } from "react";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import CustomDropdown from "../../components/CustomDropdown";
 import Segments from "../../components/Segments";
-import { GENDERS, MONTHS, RELATIONSHIPS } from "./studentForm";
+import { GENDERS, RELATIONSHIPS, months } from "./studentForm";
+import { relationshipWord } from "../../utils/person";
+import { withWords } from "../../i18n/words";
 import "./StudentRows.css";
 
 // The rows that "New student", "Edit student" and "New teacher" have in common.
@@ -31,6 +35,7 @@ export function Row({ label, htmlFor, error, errorId, note, children }) {
 }
 
 export function TextRow({ label, error, required = false, onChange, ...input }) {
+  const { t } = useTranslation();
   const id = useId();
   return (
     <Row label={label} htmlFor={id} error={error} errorId={`${id}-error`}>
@@ -38,7 +43,7 @@ export function TextRow({ label, error, required = false, onChange, ...input }) 
         id={id}
         type="text"
         autoComplete="off"
-        placeholder={required ? "Required" : "Optional"}
+        placeholder={required ? t("password.required") : t("common.optional")}
         aria-required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={typeof error === "string" ? `${id}-error` : undefined}
@@ -50,13 +55,14 @@ export function TextRow({ label, error, required = false, onChange, ...input }) 
 }
 
 export function BirthRow({ birth, error, onChange }) {
+  const { t } = useTranslation();
   const changeBirth = (changes) => onChange({ ...birth, ...changes });
   return (
-    <Row label="Date of birth" error={error}>
-      <div className="ns-birth" role="group" aria-label="Date of birth">
+    <Row label={t("profile.dateOfBirth")} error={error}>
+      <div className="ns-birth" role="group" aria-label={t("profile.dateOfBirth")}>
         <input
-          aria-label="Day of birth"
-          placeholder="Day"
+          aria-label={t("students.dayOfBirth")}
+          placeholder={t("students.day")}
           inputMode="numeric"
           autoComplete="off"
           maxLength={2}
@@ -65,16 +71,16 @@ export function BirthRow({ birth, error, onChange }) {
           onChange={(event) => changeBirth({ day: event.target.value })}
         />
         <CustomDropdown
-          label="Month of birth"
-          placeholder="Month"
-          options={MONTHS}
+          label={t("students.monthOfBirth")}
+          placeholder={t("students.month")}
+          options={months()}
           value={birth.month}
           invalid={Boolean(error)}
           onChange={(month) => changeBirth({ month })}
         />
         <input
-          aria-label="Year of birth"
-          placeholder="Year"
+          aria-label={t("students.yearOfBirth")}
+          placeholder={t("common.year")}
           inputMode="numeric"
           autoComplete="off"
           maxLength={4}
@@ -89,15 +95,16 @@ export function BirthRow({ birth, error, onChange }) {
 
 // Buttons to choose a photo, or take it away again
 export function PhotoButtons({ hasPhoto, onChange }) {
+  const { t } = useTranslation();
   const inputRef = useRef(null);
   return (
     <div className="ns-photo-actions">
       <button type="button" className="ui-link" onClick={() => inputRef.current.click()}>
-        {hasPhoto ? "Change photo" : "Add photo"}
+        {hasPhoto ? t("students.changePhoto") : t("students.addPhoto")}
       </button>
       {hasPhoto && (
         <button type="button" className="ui-link is-danger" onClick={() => onChange(null)}>
-          Remove
+          {t("common.remove")}
         </button>
       )}
       <input
@@ -105,7 +112,7 @@ export function PhotoButtons({ hasPhoto, onChange }) {
         type="file"
         accept="image/jpeg,image/png,image/webp"
         hidden
-        aria-label="Photo"
+        aria-label={t("students.photo")}
         onChange={(event) => {
           const file = event.target.files[0];
           // Emptied so that the same file can be chosen again after "Remove"
@@ -123,18 +130,19 @@ export function PhotoButtons({ hasPhoto, onChange }) {
 export function StudentRows({
   student,
   classes,
-  classHint = "Required",
+  classHint = i18next.t("password.required"),
   years = [],
   errorOf,
   onChange,
 }) {
+  const { t } = useTranslation();
   const classFieldId = useId();
   const yearFieldId = useId();
 
   return (
     <>
       <TextRow
-        label="First name"
+        label={t("students.firstName")}
         required
         maxLength={150}
         value={student.first_name}
@@ -142,26 +150,26 @@ export function StudentRows({
         onChange={(value) => onChange({ first_name: value })}
       />
       <TextRow
-        label="Last name"
+        label={t("students.lastName")}
         required
         maxLength={150}
         value={student.last_name}
         error={errorOf("last_name")}
         onChange={(value) => onChange({ last_name: value })}
       />
-      <Row label="Gender" error={errorOf("gender")}>
+      <Row label={t("profile.gender")} error={errorOf("gender")}>
         <Segments
           className="ns-gender"
-          label="Gender"
-          options={GENDERS}
+          label={t("profile.gender")}
+          options={withWords(GENDERS)}
           value={student.gender}
           onChange={(gender) => onChange({ gender })}
         />
       </Row>
-      <Row label="Class" htmlFor={classFieldId} error={errorOf("classId")}>
+      <Row label={t("common.class")} htmlFor={classFieldId} error={errorOf("classId")}>
         <CustomDropdown
           id={classFieldId}
-          label="Class"
+          label={t("common.class")}
           placeholder={classHint}
           options={classes.map(({ id, name }) => ({ value: id, label: name }))}
           value={student.classId}
@@ -171,13 +179,13 @@ export function StudentRows({
       </Row>
       {years.length > 1 && (
         <Row
-          label="Year"
+          label={t("common.year")}
           htmlFor={yearFieldId}
           note={years.find(({ value }) => value === student.yearId)?.note}
         >
           <CustomDropdown
             id={yearFieldId}
-            label="Year"
+            label={t("common.year")}
             options={years}
             value={student.yearId}
             onChange={(yearId) => onChange({ yearId })}
@@ -185,7 +193,7 @@ export function StudentRows({
         </Row>
       )}
       <TextRow
-        label="Admission number"
+        label={t("profile.admissionNumber")}
         required
         maxLength={20}
         value={student.admission_number}
@@ -198,14 +206,14 @@ export function StudentRows({
         onChange={(birth) => onChange({ birth })}
       />
       <TextRow
-        label="Residence"
+        label={t("profile.residence")}
         maxLength={255}
         value={student.residence}
         error={errorOf("residence")}
         onChange={(value) => onChange({ residence: value })}
       />
       <TextRow
-        label="Student’s phone"
+        label={t("students.studentPhone")}
         type="tel"
         maxLength={20}
         value={student.phone_number}
@@ -217,41 +225,39 @@ export function StudentRows({
 }
 
 export function GuardianRows({ guardian, errorOf, onChange }) {
+  const { t } = useTranslation();
   const relationshipId = useId();
-  const known =
-    !guardian.relationship ||
-    RELATIONSHIPS.some(({ value }) => value === guardian.relationship);
   // Keeps one that was typed in before there was a list to choose from
-  const relationships = known
-    ? RELATIONSHIPS
-    : [
-        { value: guardian.relationship, label: guardian.relationship },
-        ...RELATIONSHIPS,
-      ];
+  const known = !guardian.relationship || RELATIONSHIPS.includes(guardian.relationship);
+  const relationships = known ? RELATIONSHIPS : [guardian.relationship, ...RELATIONSHIPS];
 
   return (
     <>
       <TextRow
-        label="Full name"
+        label={t("students.fullName")}
         required
         maxLength={100}
         value={guardian.name}
         error={errorOf("name")}
         onChange={(name) => onChange({ name })}
       />
-      <Row label="Relationship" htmlFor={relationshipId} error={errorOf("relationship")}>
+      <Row
+        label={t("students.relationship")}
+        htmlFor={relationshipId}
+        error={errorOf("relationship")}
+      >
         <CustomDropdown
           id={relationshipId}
-          label="Relationship"
-          placeholder="Required"
-          options={relationships}
+          label={t("students.relationship")}
+          placeholder={t("password.required")}
+          options={relationships.map((value) => ({ value, label: relationshipWord(value) }))}
           value={guardian.relationship}
           invalid={Boolean(errorOf("relationship"))}
           onChange={(relationship) => onChange({ relationship })}
         />
       </Row>
       <TextRow
-        label="Phone number"
+        label={t("students.phoneNumber")}
         type="tel"
         required
         maxLength={20}
@@ -260,7 +266,7 @@ export function GuardianRows({ guardian, errorOf, onChange }) {
         onChange={(value) => onChange({ phone_number: value })}
       />
       <TextRow
-        label="Email"
+        label={t("profile.email")}
         type="email"
         maxLength={254}
         value={guardian.email}

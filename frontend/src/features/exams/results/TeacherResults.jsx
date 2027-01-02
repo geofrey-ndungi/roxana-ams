@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../../../api/axios";
 import AlertDialog from "../../../components/AlertDialog";
 import CustomDropdown from "../../../components/CustomDropdown";
@@ -43,6 +44,7 @@ const toGroups = (examinations) =>
 const hasBad = ({ students, max }) => students.some(({ score }) => isBad(score, max));
 
 function PaperRow({ paper, sheet, isOpen, onOpen }) {
+  const { t } = useTranslation();
   const submitted = sheet?.submitted ?? (paper.submitted || Boolean(paper.exam.released_at));
   const done = sheet ? countDone(sheet) : paper.done;
   const total = sheet ? sheet.students.length : paper.exam.student_count;
@@ -57,7 +59,11 @@ function PaperRow({ paper, sheet, isOpen, onOpen }) {
         <span>{nameOf(paper)}</span>
       </span>
       <span className={`an-line ${submitted ? "" : "is-waiting"}`}>
-        {submitted ? "Submitted" : done ? `${done} of ${total} marked` : "Not started"}
+        {submitted
+          ? t("results.submitted")
+          : done
+            ? t("results.marked", { done, of: total })
+            : t("results.notStarted")}
       </span>
     </button>
   );
@@ -82,6 +88,7 @@ function PaperRankings({ paper, onError }) {
 }
 
 function TeacherResults() {
+  const { t } = useTranslation();
   const { openId, open, close, isNarrow } = useOpenItem("paper");
   const [groups, setGroups] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -170,7 +177,7 @@ function TeacherResults() {
     try {
       await action();
     } catch (error) {
-      setToast(errorMessage(error, "Check your connection and try again"));
+      setToast(errorMessage(error, t("common.checkConnection")));
     }
     setBusy(false);
     setAsking(false);
@@ -199,7 +206,7 @@ function TeacherResults() {
     return (
       <div className="ui-panes an-page xp-page">
         <PaneProblem
-          title="Examinations didn’t load"
+          title={t("results.examsFailed")}
           onRetry={() => {
             setFailed(false);
             setTries(tries + 1);
@@ -211,7 +218,7 @@ function TeacherResults() {
   if (!groups) {
     return (
       <PanesSkeleton
-        label="Loading examinations"
+        label={t("results.loadingExams")}
         showsList={!isNarrow || !openId}
         showsPane={showsPane}
       />
@@ -225,18 +232,18 @@ function TeacherResults() {
   return (
     <div className="ui-panes an-page xp-page tr-page is-loaded">
       {showsList && (
-        <section className="an-list is-office" aria-label="Your classes">
+        <section className="an-list is-office" aria-label={t("results.yourClasses")}>
           <header className="an-head">
-            <h1>Examination results</h1>
+            <h1>{t("search.examResults")}</h1>
           </header>
           {!isEmpty && (
             <>
               <div className="xp-picker">
                 <CustomDropdown
                   isSmall
-                  label="Examination"
+                  label={t("results.examination")}
                   value={group.key}
-                  search="Search exams"
+                  search={t("exams.searchExams")}
                   options={examOptions(groups.map((item) => ({ ...item, value: item.key })))}
                   onChange={(key) => {
                     setGroupKey(key);
@@ -264,7 +271,7 @@ function TeacherResults() {
       {isEmpty && (
         <div className="an-reader">
           {!isNarrow && <div className="an-head" />}
-          <EmptyPane title="No examinations yet" />
+          <EmptyPane title={t("analytics.noExams")} />
         </div>
       )}
 
@@ -282,7 +289,7 @@ function TeacherResults() {
                 aria-busy={busy}
                 onClick={() => (left ? setAsking(true) : submit())}
               >
-                Submit marks
+                {t("results.submitMarks")}
               </button>
             )}
             {sheet?.submitted && !isReleased && (
@@ -293,7 +300,7 @@ function TeacherResults() {
                 aria-busy={busy}
                 onClick={reopen}
               >
-                Change marks
+                {t("results.changeMarks")}
               </button>
             )}
           </header>
@@ -304,22 +311,22 @@ function TeacherResults() {
               {sheet && (
                 <p className="ui-soft">
                   {isReleased
-                    ? "Results released"
+                    ? t("results.resultsReleased")
                     : sheet.submitted
-                      ? "Submitted"
+                      ? t("results.submitted")
                       : sheet.students.length
-                        ? `${done} of ${sheet.students.length} marked`
-                        : "No students in this class yet"}
+                        ? t("results.marked", { done, of: sheet.students.length })
+                        : t("results.noStudentsInClass")}
                 </p>
               )}
               {mustLoad && (
-                <div role="status" aria-label="Loading marks">
+                <div role="status" aria-label={t("results.loadingMarks")}>
                   <RowBones />
                 </div>
               )}
             </div>
             {sheetFailed === paperId && (
-              <PaneProblem title="The marks didn’t load" onRetry={() => setSheetFailed(null)} />
+              <PaneProblem title={t("results.marksFailed")} onRetry={() => setSheetFailed(null)} />
             )}
             {sheet?.students.length > 0 && (
               <MarkSheet sheet={sheet} onChange={changeMark} onLeaveField={flush} />
@@ -333,10 +340,10 @@ function TeacherResults() {
 
       {asking && (
         <AlertDialog
-          title={left === 1 ? "1 student has no mark" : `${left} students have no mark`}
-          text="Submit anyway?"
-          left={{ label: "Cancel", onClick: () => setAsking(false) }}
-          right={{ label: busy ? "Submitting" : "Submit", onClick: submit }}
+          title={t("results.noMarkLeft", { count: left })}
+          text={t("results.submitAnyway")}
+          left={{ label: t("common.cancel"), onClick: () => setAsking(false) }}
+          right={{ label: busy ? t("results.submitting") : t("results.submit"), onClick: submit }}
           busy={busy}
           onClose={() => setAsking(false)}
         />

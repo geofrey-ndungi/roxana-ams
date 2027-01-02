@@ -1,9 +1,12 @@
+import { useTranslation } from "react-i18next";
+
 function ExamNotFound({ onBack }) {
+  const { t } = useTranslation();
   return (
     <section className="ui-message">
-      <h2>Examination not found</h2>
+      <h2>{t("results.notFound")}</h2>
       <button type="button" className="ui-button" onClick={onBack}>
-        All examinations
+        {t("results.allExams")}
       </button>
     </section>
   );

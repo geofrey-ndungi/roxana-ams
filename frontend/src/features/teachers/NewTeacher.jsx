@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AccountAdded from "../students/AccountAdded";
 import { sortSubjects } from "../subjects/subject";
@@ -7,15 +9,22 @@ import NewTeacherForm from "./NewTeacherForm";
 import "./NewTeacher.css";
 
 const lineOf = ({ class_teacher_of: classes }) =>
-  classes.length ? `Class teacher, ${classes.join(", ")}` : "Teacher";
+  classes.length
+    ? i18next.t("profile.classTeacher", { classes: classes.join(", ") })
+    : i18next.t("common.teacher");
 
 function Skeleton() {
+  const { t } = useTranslation();
   const bones = (width) =>
     [1, 2, 3, 4, 5, 6, 7].map((row) => (
       <span key={row} className="ui-bone" style={{ width, height: 12 }} />
     ));
   return (
-    <div className="nt-columns" role="status" aria-label="Loading the form">
+    <div
+      className="nt-columns"
+      role="status"
+      aria-label={t("students.loadingForm")}
+    >
       <div className="nt-bones">{bones("70%")}</div>
       <div className="nt-bones">{bones("90%")}</div>
     </div>
@@ -23,6 +32,7 @@ function Skeleton() {
 }
 
 function NewTeacher() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
   const [options, setOptions] = useState(null);
@@ -79,9 +89,9 @@ function NewTeacher() {
   if (failed) {
     content = (
       <div className="ui-message nt-message" role="alert">
-        <h2>The form didn’t load</h2>
+        <h2>{t("students.formFailed")}</h2>
         <button type="button" className="ui-button is-small" onClick={load}>
-          Try again
+          {t("common.tryAgain")}
         </button>
       </div>
     );
@@ -91,7 +101,7 @@ function NewTeacher() {
         person={created}
         line={lineOf(created)}
         profile={`/teachers/${created.id}`}
-        addLabel="Add another teacher"
+        addLabel={t("teachers.addAnother")}
         onAddAnother={() => {
           setCreated(null);
           load();
@@ -103,7 +113,7 @@ function NewTeacher() {
   return (
     <div className="ui-panes nt-page">
       <header className="nt-head">
-        <h1>New teacher</h1>
+        <h1>{t("teachers.new")}</h1>
       </header>
       {content}
     </div>

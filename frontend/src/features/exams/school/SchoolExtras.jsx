@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Avatar from "../../../components/Avatar";
+import { fromServer } from "../../../i18n/server";
 import Trend from "../Trend";
 import { AreaRow } from "./NeedsAttention";
 import {
@@ -71,6 +73,7 @@ function SmallTable({ title, heads, rows }) {
 
 // The smaller questions under the classes. One without an answer isn't there.
 function SchoolExtras({ data, cells, onOpen }) {
+  const { t } = useTranslation();
   const improved = mostImproved(cells);
   const top = data.classes.map((row) => row.top).filter(Boolean);
   const moved = data.classes.filter(({ moves }) => moves);
@@ -81,7 +84,7 @@ function SchoolExtras({ data, cells, onOpen }) {
     <div className="sa-extras">
       {improved.length > 0 && (
         <section>
-          <h2>Most improved</h2>
+          <h2>{t("analytics.mostImproved")}</h2>
           <ul>
             {improved.map((cell) => (
               <AreaRow key={cell.key} cell={cell} onOpen={onOpen} />
@@ -90,20 +93,18 @@ function SchoolExtras({ data, cells, onOpen }) {
         </section>
       )}
       {data.support.length > 0 && (
-        <Students title="Students to support" students={data.support} />
+        <Students title={t("analytics.toSupport")} students={data.support} />
       )}
-      {top.length > 0 && <Students title="Top student in each class" students={top} />}
+      {top.length > 0 && <Students title={t("analytics.topInEach")} students={top} />}
       {days.length > 0 && (
         <section>
-          <h2>Attendance and results</h2>
+          <h2>{t("analytics.attendanceAndResults")}</h2>
           <dl className="sa-days">
             {days.map(({ label, mean, students }) => (
               <div key={label}>
                 <dt>
-                  {label}
-                  <small>
-                    {students} {students === 1 ? "student" : "students"}
-                  </small>
+                  {fromServer(label)}
+                  <small>{t("common.studentCountIn", { count: students })}</small>
                 </dt>
                 <dd>
                   <i style={{ width: `${mean}%` }} />
@@ -116,8 +117,13 @@ function SchoolExtras({ data, cells, onOpen }) {
       )}
       {moved.length > 0 && (
         <SmallTable
-          title="Students who changed level"
-          heads={["Class", "Up", "Same", "Down"]}
+          title={t("analytics.changedLevel")}
+          heads={[
+            t("common.class"),
+            t("analytics.upShort"),
+            t("analytics.same"),
+            t("analytics.downShort"),
+          ]}
           rows={moved.map(({ name, moves }) => [
             name,
             <span key="up" className={moves.up ? "xa-up" : "xa-soft"}>
@@ -132,8 +138,8 @@ function SchoolExtras({ data, cells, onOpen }) {
       )}
       {gender.length > 0 && (
         <SmallTable
-          title="Girls and boys"
-          heads={["Learning area", "Girls", "Boys"]}
+          title={t("analytics.girlsAndBoys")}
+          heads={[t("exams.learningArea"), t("analytics.girls"), t("analytics.boys")]}
           rows={gender.map(({ subject, girls, boys }) => [subject, whole(girls), whole(boys)])}
         />
       )}

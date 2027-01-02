@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { birthDate } from "../students/studentForm";
 
 // What "New teacher" and "Edit teacher" have in common, apart from how it looks.
@@ -7,9 +8,9 @@ export const TEXT_FIELDS = [...REQUIRED, "residence"];
 
 // What to say when something is filled in wrongly, here or by the server
 export const WRONG = {
-  phone_number: "Check the phone number",
-  email: "Check the email",
-  birth: "Check the date of birth",
+  phone_number: "teachers.checkPhone",
+  email: "teachers.checkEmail",
+  birth: "teachers.checkBirth",
 };
 
 // The same phone rule as the server's check_phone. The server checks the email
@@ -23,7 +24,7 @@ export const findWrong = (teacher) =>
   Object.fromEntries(
     Object.entries(LOOKS_RIGHT)
       .filter(([field, rule]) => teacher[field].trim() && !rule.test(teacher[field].trim()))
-      .map(([field]) => [field, WRONG[field]]),
+      .map(([field]) => [field, i18next.t(WRONG[field])]),
   );
 
 // A photo can't travel inside JSON, so everything goes as a form.

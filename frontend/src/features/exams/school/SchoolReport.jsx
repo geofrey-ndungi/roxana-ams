@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { isMissing, LEVEL_NAMES, oneDecimal } from "../examAnalytics";
+import { useTranslation } from "react-i18next";
+import { isMissing, levelName, oneDecimal } from "../examAnalytics";
 import ExamLineChart from "../ExamLineChart";
 import { LevelBar, LevelNames } from "../LevelBar";
 import Trend from "../Trend";
@@ -19,24 +20,27 @@ import {
 } from "./schoolAnalytics";
 
 function SchoolMean({ data }) {
+  const { t } = useTranslation();
   const { sittings, current, levels } = data;
   const mean = sittings[current].mean;
   const before = sittings[current - 1];
   const change = before ? changeOf(mean, before.mean, 1) : null;
   return (
     <section className="sa-mean" aria-labelledby="sa-mean-title">
-      <h2 id="sa-mean-title">School mean</h2>
+      <h2 id="sa-mean-title">{t("analytics.schoolMean")}</h2>
       <p className="sa-big">
         <b>{oneDecimal(mean)}</b>
         {change !== null && (
           <>
             <Trend change={change} digits={1} size={22} />
-            <span className="sa-from">from {sittingName(before)}</span>
+            <span className="sa-from">
+              {t("analytics.fromExam", { exam: sittingName(before) })}
+            </span>
           </>
         )}
       </p>
       <p className="ui-soft">
-        {data.sat} of {data.student_count} students sat it
+        {t("analytics.satIt", { sat: data.sat, of: data.student_count })}
       </p>
       <div className="sa-levels">
         <div className="sa-bar" aria-hidden="true">
@@ -50,7 +54,7 @@ function SchoolMean({ data }) {
         <dl className="ex-level-names">
           {Object.entries(levels).map(([level, count]) => (
             <div key={level}>
-              <dt>{LEVEL_NAMES[level]}</dt>
+              <dt>{levelName(level)}</dt>
               <dd className={`is-${level}`}>{count}</dd>
             </div>
           ))}
@@ -61,25 +65,26 @@ function SchoolMean({ data }) {
 }
 
 function Classes({ classes, hasPrevious }) {
+  const { t } = useTranslation();
   return (
     <section aria-labelledby="sa-classes-title">
       <div className="ex-head">
-        <h2 id="sa-classes-title">Classes</h2>
+        <h2 id="sa-classes-title">{t("nav.classes")}</h2>
       </div>
       <div className="ui-table-wrap">
         <table className="ui-table has-links sa-classes">
           <thead>
             <tr>
-              <th scope="col">Class</th>
-              <th scope="col">Class teacher</th>
-              <th scope="col">Sat it</th>
-              <th scope="col">Mean</th>
-              {hasPrevious && <th scope="col">Change</th>}
-              <th scope="col">Attendance</th>
+              <th scope="col">{t("common.class")}</th>
+              <th scope="col">{t("account.classTeacherPlain")}</th>
+              <th scope="col">{t("analytics.satItHead")}</th>
+              <th scope="col">{t("analytics.mean")}</th>
+              {hasPrevious && <th scope="col">{t("analytics.change")}</th>}
+              <th scope="col">{t("nav.attendance")}</th>
               <th scope="col">
                 <LevelNames />
               </th>
-              <th aria-label="Open" />
+              <th aria-label={t("common.open")} />
             </tr>
           </thead>
           <tbody>
@@ -96,11 +101,9 @@ function Classes({ classes, hasPrevious }) {
                     </Link>
                   </th>
                   <td className={row.teacher ? undefined : "xa-soft"}>
-                    {row.teacher || "No class teacher"}
+                    {row.teacher || t("analytics.noClassTeacher")}
                   </td>
-                  <td>
-                    {row.sat} of {row.student_count}
-                  </td>
+                  <td>{t("common.outOf", { done: row.sat, of: row.student_count })}</td>
                   <td className="sa-number">
                     {isMissing(row.mean) ? "–" : oneDecimal(row.mean)}
                   </td>
@@ -116,7 +119,7 @@ function Classes({ classes, hasPrevious }) {
                     {row.sat > 0 ? (
                       <LevelBar counts={row.levels} />
                     ) : (
-                      <span className="xa-soft">No marks yet</span>
+                      <span className="xa-soft">{t("exams.noMarks")}</span>
                     )}
                   </td>
                   <td className="is-arrow">
@@ -133,6 +136,7 @@ function Classes({ classes, hasPrevious }) {
 }
 
 function SchoolReport({ data, isStale }) {
+  const { t } = useTranslation();
   const [openKey, setOpenKey] = useState(null);
   const cells = useMemo(() => cellsOf(data), [data]);
   const open = cells.find(({ key }) => key === openKey);
@@ -157,7 +161,7 @@ function SchoolReport({ data, isStale }) {
       <div className="ex-row sa-row">
         <SchoolMean data={data} />
         <ExamLineChart
-          title="School mean over time"
+          title={t("analytics.schoolMeanOverTime")}
           items={items}
           selected={current}
           digits={1}

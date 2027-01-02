@@ -8,16 +8,19 @@ import {
   useOutletContext,
   useParams,
 } from "react-router-dom";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import LoadProblem from "../../components/LoadProblem";
 import PageSkeleton from "../../components/PageSkeleton";
 import SearchField from "../../components/SearchField";
 import Segments from "../../components/Segments";
-import { downloadCsv, formatDate, plural } from "../../utils/format";
+import { downloadCsv, formatDate } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
 import AttendanceBars from "./AttendanceBars";
 import EditClassDialog from "./EditClassDialog";
+import { withWords } from "../../i18n/words";
 import "./ClassProfile.css";
 
 // Below this, a student's attendance is shown in red.
@@ -28,9 +31,9 @@ const FIRST_STUDENTS = 10;
 const DAYS_SHOWN = 5;
 
 const GENDERS = [
-  { value: "all", label: "All" },
-  { value: "boys", label: "Boys" },
-  { value: "girls", label: "Girls" },
+  { value: "all", label: "common.all" },
+  { value: "boys", label: "analytics.boys" },
+  { value: "girls", label: "analytics.girls" },
 ];
 
 const hasClassTeacher = (schoolClass) =>
@@ -40,14 +43,19 @@ const hasClassTeacher = (schoolClass) =>
 const studentName = (student) =>
   student.name ||
   [student.first_name, student.last_name].filter(Boolean).join(" ") ||
-  "Unnamed student";
+  i18next.t("classes.unnamed");
 
 const genderOf = (student) => {
-  const value = String(student.gender || "").trim().toLowerCase();
-  if (value === "male" || value === "m") return "Boy";
-  if (value === "female" || value === "f") return "Girl";
+  const value = String(student.gender || "")
+    .trim()
+    .toLowerCase();
+  if (value === "male" || value === "m") return "boy";
+  if (value === "female" || value === "f") return "girl";
   return "";
 };
+
+const genderLabel = (student) =>
+  genderOf(student) && i18next.t(`students.${genderOf(student)}`);
 
 // Pressing the heading goes: lowest first, highest first, back to by name
 const NEXT_ORDER = { none: "ascending", ascending: "descending", descending: "none" };
@@ -79,17 +87,18 @@ function AttendanceRate({ rate }) {
 }
 
 function StudentTable({ students, hasAttendance, order, onSort }) {
+  const { t } = useTranslation();
   const OrderIcon = ORDER_ICONS[order];
   return (
     <table className="ui-table has-links cp-table">
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Gender</th>
+          <th scope="col">{t("common.name")}</th>
+          <th scope="col">{t("profile.gender")}</th>
           {hasAttendance && (
             <th scope="col" aria-sort={order}>
               <button type="button" className="cp-sort" onClick={onSort}>
-                Here this term
+                {t("classes.hereThisTerm")}
                 <OrderIcon size={14} aria-hidden="true" />
               </button>
             </th>
@@ -107,7 +116,7 @@ function StudentTable({ students, hasAttendance, order, onSort }) {
                 </Link>
               </span>
             </th>
-            <td className="ui-soft">{genderOf(student) || "–"}</td>
+            <td className="ui-soft">{genderLabel(student) || "–"}</td>
             {hasAttendance && (
               <td>
                 <AttendanceRate rate={student.attendance_rate} />
@@ -121,6 +130,7 @@ function StudentTable({ students, hasAttendance, order, onSort }) {
 }
 
 function ClassProfile() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const { id } = useParams();
   const isAdmin = user?.role === "ADMIN";
@@ -167,7 +177,7 @@ function ClassProfile() {
           !Array.isArray(studentResponse.data?.students) ||
           !Array.isArray(teacherResponse.data)
         ) {
-          throw new Error("The class page returned unexpected data.");
+          throw new Error(i18next.t("classes.pageUnexpected"));
         }
 
         if (active) {
@@ -216,8 +226,8 @@ function ClassProfile() {
       .sort((a, b) => studentName(a).localeCompare(studentName(b)));
   }, [students, schoolClass, extras]);
 
-  const boys = classStudents.filter((s) => genderOf(s) === "Boy").length;
-  const girls = classStudents.filter((s) => genderOf(s) === "Girl").length;
+  const boys = classStudents.filter((s) => genderOf(s) === "boy").length;
+  const girls = classStudents.filter((s) => genderOf(s) === "girl").length;
 
   const visibleStudents = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
@@ -225,7 +235,7 @@ function ClassProfile() {
       const matchesName = !term || studentName(student).toLocaleLowerCase().includes(term);
       const matchesGender =
         genderFilter === "all" ||
-        genderOf(student) === (genderFilter === "boys" ? "Boy" : "Girl");
+        genderOf(student) === (genderFilter === "boys" ? "boy" : "girl");
       return matchesName && matchesGender;
     });
     return sortByRate(found, order);
@@ -236,7 +246,7 @@ function ClassProfile() {
   const backLink = (
     <Link className="ui-link ui-back" to="/classes">
       <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-      Classes
+      {t("nav.classes")}
     </Link>
   );
 
@@ -245,7 +255,7 @@ function ClassProfile() {
     return (
       <div className="ui-page is-compact">
         {backLink}
-        <PageSkeleton label="Loading class" cards={[260, [640, 420]]} />
+        <PageSkeleton label={t("attendance.loadingClass")} cards={[260, [640, 420]]} />
       </div>
     );
   }
@@ -257,7 +267,6 @@ function ClassProfile() {
         <LoadProblem
           problem={failed ? "offline" : "missing"}
           name="class"
-          list="classes"
           listPath="/classes"
           icon="door"
           retrying={retrying}
@@ -282,8 +291,8 @@ function ClassProfile() {
 
   const exportList = () => {
     downloadCsv(`${schoolClass.name}-students.csv`, [
-      ["Student", "Gender"],
-      ...classStudents.map((student) => [studentName(student), genderOf(student)]),
+      [t("common.student"), t("profile.gender")],
+      ...classStudents.map((student) => [studentName(student), genderLabel(student)]),
     ]);
   };
 
@@ -316,23 +325,23 @@ function ClassProfile() {
           <h1 className="ui-title">{schoolClass.name}</h1>
           <p className="ui-sub">
             {[
-              plural(classStudents.length, "student"),
-              plural(boys, "boy"),
-              plural(girls, "girl"),
+              t("common.studentCount", { count: classStudents.length }),
+              t("common.boyCount", { count: boys }),
+              t("common.girlCount", { count: girls }),
             ].join(", ")}
           </p>
         </div>
         <div className="ui-actions">
           <button type="button" className="ui-button is-white" onClick={exportList}>
             <Share size={20} strokeWidth={1.8} aria-hidden="true" />
-            Export list
+            {t("classes.exportList")}
           </button>
           <button
             type="button"
             className="ui-button is-primary"
             onClick={() => setEditing(true)}
           >
-            Edit class
+            {t("classes.edit")}
           </button>
         </div>
       </header>
@@ -340,11 +349,15 @@ function ClassProfile() {
       <div className="ui-row cp-columns">
         <section className="ui-card has-rows cp-students">
           <div className="cp-tools">
-            <h2 className="ui-heading">Students</h2>
-            <SearchField label="Search this class" value={query} onChange={setQuery} />
+            <h2 className="ui-heading">{t("nav.students")}</h2>
+            <SearchField
+              label={t("classes.searchThis")}
+              value={query}
+              onChange={setQuery}
+            />
             <Segments
-              label="Students to show"
-              options={GENDERS}
+              label={t("reportCards.studentsToShow")}
+              options={withWords(GENDERS)}
               value={genderFilter}
               onChange={setGenderFilter}
             />
@@ -352,7 +365,9 @@ function ClassProfile() {
 
           {visibleStudents.length === 0 ? (
             <p className="ui-empty" role="status">
-              {classStudents.length ? "No students found." : "No students in this class yet."}
+              {classStudents.length
+                ? t("students.noneFoundStop")
+                : t("results.noStudentsYet")}
             </p>
           ) : (
             <StudentTable
@@ -368,14 +383,14 @@ function ClassProfile() {
               className="ui-link cp-more"
               onClick={() => setShowAll(true)}
             >
-              Show all {visibleStudents.length}
+              {t("common.showAll", { count: visibleStudents.length })}
             </button>
           )}
         </section>
 
         <div className="ui-stack cp-side">
           <section className="ui-card">
-            <h2 className="ui-heading">Class teacher</h2>
+            <h2 className="ui-heading">{t("account.classTeacherPlain")}</h2>
             <div className="cp-teacher">
               {classTeacher ? (
                 <>
@@ -385,39 +400,41 @@ function ClassProfile() {
                   </Link>
                 </>
               ) : (
-                <span className="ui-soft">No class teacher</span>
+                <span className="ui-soft">{t("analytics.noClassTeacher")}</span>
               )}
               <button type="button" className="ui-link" onClick={() => setEditing(true)}>
-                {classTeacher ? "Change" : "Choose"}
+                {classTeacher ? t("profile.change") : t("common.choose")}
               </button>
             </div>
           </section>
 
           <section className="ui-card">
-            <h2 className="ui-heading">Attendance</h2>
+            <h2 className="ui-heading">{t("nav.attendance")}</h2>
             {week.length > 0 ? (
               <>
-                <p className="cp-marked">Last marked {formatDate(week.at(-1).date)}</p>
+                <p className="cp-marked">
+                  {t("classes.lastMarked", { date: formatDate(week.at(-1).date) })}
+                </p>
                 <AttendanceBars days={week} />
               </>
             ) : (
-              <p className="cp-none">No attendance recorded yet</p>
+              <p className="cp-none">{t("classes.noAttendance")}</p>
             )}
           </section>
 
           <section className={`ui-card ${subjects.length > 0 ? "has-rows" : ""}`}>
-            <h2 className="ui-heading">Subjects</h2>
+            <h2 className="ui-heading">{t("nav.subjects")}</h2>
             {subjects.length > 0 ? (
               <dl className="ui-facts cp-subjects">
                 {subjects.map((subject) => (
                   <div key={subject.name}>
                     <dt>{subject.name}</dt>
-                    <dd>{subject.teacher || "No teacher"}</dd>
+                    <dd>{subject.teacher || t("attendance.noTeacher")}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <p className="cp-none">No subjects yet</p>
+              <p className="cp-none">{t("classes.noSubjects")}</p>
             )}
           </section>
         </div>

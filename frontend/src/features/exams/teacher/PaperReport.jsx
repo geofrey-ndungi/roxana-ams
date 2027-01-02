@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Avatar from "../../../components/Avatar";
 import Segments from "../../../components/Segments";
-import { isMissing, LEVEL_NAMES, mark } from "../examAnalytics";
+import { isMissing, levelName, mark } from "../examAnalytics";
 import ExamLineChart from "../ExamLineChart";
 import Trend from "../Trend";
 import useMovingRows from "../useMovingRows";
@@ -13,13 +14,14 @@ const LONGEST_FULL_LIST = 15;
 const TALLEST_BAR = 164;
 
 function Facts({ paper }) {
+  const { t } = useTranslation();
   const { marks, change } = paper;
   const facts = [
-    ["Mean", Math.round(paper.mean)],
-    !isMissing(change) && ["Change", <Trend key="change" change={change} size={22} />],
-    ["Highest", mark(Math.max(...marks))],
-    ["Lowest", mark(Math.min(...marks))],
-    [`Below ${LOW}`, marks.filter(isLow).length],
+    [t("analytics.mean"), Math.round(paper.mean)],
+    !isMissing(change) && [t("analytics.change"), <Trend key="change" change={change} size={22} />],
+    [t("analytics.highest"), mark(Math.max(...marks))],
+    [t("analytics.lowest"), mark(Math.min(...marks))],
+    [t("analytics.below", { mark: LOW }), marks.filter(isLow).length],
   ].filter(Boolean);
   return (
     <dl className="ta-facts">
@@ -35,17 +37,18 @@ function Facts({ paper }) {
 
 // How many students have marks in the thirties, forties and so on
 function Marks({ students }) {
+  const { t } = useTranslation();
   const bins = marksInTens(students);
   const most = Math.max(1, ...bins.map(({ count }) => count));
   const hasLevels = students.some(({ level }) => level);
   return (
     <section aria-labelledby="ta-marks-title">
       <div className="ex-head">
-        <h2 id="ta-marks-title">Marks</h2>
+        <h2 id="ta-marks-title">{t("exams.marks")}</h2>
         {hasLevels && (
           <ul className="ta-key">
             {LEVELS.map((level) => (
-              <li key={level} className={`is-${level}`} title={LEVEL_NAMES[level]}>
+              <li key={level} className={`is-${level}`} title={levelName(level)}>
                 {students.filter((student) => student.level === level).length} {level}
               </li>
             ))}
@@ -74,10 +77,11 @@ function Marks({ students }) {
 }
 
 function TopStudents({ students, onOpen }) {
+  const { t } = useTranslation();
   return (
     <section aria-labelledby="ta-top-title">
       <div className="ex-head">
-        <h2 id="ta-top-title">Top students</h2>
+        <h2 id="ta-top-title">{t("analytics.topStudentsPlain")}</h2>
       </div>
       <ol className="ta-top">
         {topThree(students).map((student) => (
@@ -129,6 +133,7 @@ const FILTERS = {
 };
 
 function Students({ paper, others, current, onOpen }) {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState({ key: "mark", descending: true });
   const [showAll, setShowAll] = useState(false);
@@ -141,13 +146,13 @@ function Students({ paper, others, current, onOpen }) {
     ),
   }));
   const options = [
-    { value: "all", label: "All" },
-    { value: "low", label: `Below ${LOW}` },
+    { value: "all", label: t("common.all") },
+    { value: "low", label: t("analytics.below", { mark: LOW }) },
     others.length && {
       value: "both",
-      label: `Below ${LOW} in ${others.length > 1 ? "all" : "both"}`,
+      label: t(others.length > 1 ? "analytics.belowInAll" : "analytics.belowInBoth", { mark: LOW }),
     },
-    paper.hasPrevious && { value: "down", label: "Going down" },
+    paper.hasPrevious && { value: "down", label: t("analytics.goingDown") },
   ].filter(Boolean);
 
   const { key: sortKey, descending } = sort;
@@ -187,10 +192,10 @@ function Students({ paper, others, current, onOpen }) {
   return (
     <section aria-labelledby="ta-students-title">
       <div className="ex-head">
-        <h2 id="ta-students-title">Students</h2>
+        <h2 id="ta-students-title">{t("nav.students")}</h2>
         <div className="ta-filter xa-noprint">
           <Segments
-            label="Which students"
+            label={t("analytics.whichStudents")}
             options={options}
             value={filter}
             onChange={(value) => {
@@ -204,11 +209,11 @@ function Students({ paper, others, current, onOpen }) {
         <table className="ui-table ta-students">
           <thead>
             <tr>
-              {head("name", "Student")}
-              {head("mark", "Mark", "is-end", true)}
-              <th scope="col">Level</th>
+              {head("name", t("common.student"))}
+              {head("mark", t("exams.mark"), "is-end", true)}
+              <th scope="col">{t("exams.level")}</th>
               {/* The biggest drop first */}
-              {paper.hasPrevious && head("change", "Change")}
+              {paper.hasPrevious && head("change", t("analytics.change"))}
               {others.map((other) => (
                 <th key={other.key} scope="col" className="is-end is-extra-column">
                   {other.subject_name}
@@ -216,7 +221,7 @@ function Students({ paper, others, current, onOpen }) {
               ))}
               {paper.sat.length > 1 && (
                 <th scope="col" className="is-end is-extra-column">
-                  Over time
+                  {t("analytics.overTime")}
                 </th>
               )}
             </tr>
@@ -247,7 +252,7 @@ function Students({ paper, others, current, onOpen }) {
                 </th>
                 <td className="is-end">
                   {isMissing(student.mark) ? (
-                    <span className="xa-soft">Absent</span>
+                    <span className="xa-soft">{t("exams.absent")}</span>
                   ) : (
                     <b>{mark(student.mark)}</b>
                   )}
@@ -276,7 +281,7 @@ function Students({ paper, others, current, onOpen }) {
       </div>
       {rows.length === 0 && (
         <p className="ui-soft ex-empty" role="status">
-          No students
+          {t("reportCards.noStudents")}
         </p>
       )}
       {isLong && (
@@ -286,7 +291,9 @@ function Students({ paper, others, current, onOpen }) {
           aria-expanded={showAll}
           onClick={() => setShowAll(!showAll)}
         >
-          {showAll ? `Show first ${FIRST_ROWS}` : `Show all ${rows.length}`}
+          {showAll
+            ? t("analytics.showFirst", { count: FIRST_ROWS })
+            : t("common.showAll", { count: rows.length })}
         </button>
       )}
     </section>
@@ -295,6 +302,7 @@ function Students({ paper, others, current, onOpen }) {
 
 // One learning area in one class
 function PaperReport({ paper, others, data, onOpen }) {
+  const { t } = useTranslation();
   const { sittings, current } = data;
   const items = timeline(sittings, paper.trend, paper.class_trend);
   return (
@@ -304,8 +312,12 @@ function PaperReport({ paper, others, data, onOpen }) {
         <Marks students={paper.students} />
         {items.length > 1 && (
           <ExamLineChart
-            title={isOneYear(paper.sat.map((index) => sittings[index])) ? "Mean this year" : "Mean over time"}
-            names={[paper.subject_name, "All subjects"]}
+            title={
+              isOneYear(paper.sat.map((index) => sittings[index]))
+                ? t("analytics.meanThisYear")
+                : t("analytics.meanOverTime")
+            }
+            names={[paper.subject_name, t("analytics.allSubjects")]}
             items={items}
             selected={current}
             columnWidth={72}

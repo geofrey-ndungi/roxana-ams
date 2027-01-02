@@ -1,4 +1,6 @@
 import { ChevronRight } from "lucide-react";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import Breadcrumbs from "../../../components/Breadcrumbs";
 import { downloadCsv } from "../../../utils/format";
 import { examName } from "../examAnalytics";
@@ -7,13 +9,21 @@ import { formatExamDate, isExamComplete } from "./examHelpers";
 // Downloads the classes table of one examination as a CSV file.
 const exportGroupCsv = (group) =>
   downloadCsv(`${group.title} - ${group.term}.csv`, [
-    ["Class", "Students", "Subjects submitted", "Completion", "Results"],
+    [
+      i18next.t("common.class"),
+      i18next.t("nav.students"),
+      i18next.t("results.subjectsSubmitted"),
+      i18next.t("results.completion"),
+      i18next.t("nav.results"),
+    ],
     ...group.exams.map((exam) => [
       exam.class_name,
       exam.student_count,
-      `${exam.submitted_count} of ${exam.subject_count}`,
-      isExamComplete(exam) ? "Complete" : "Incomplete",
-      exam.released_at ? "Released" : "Not released",
+      i18next.t("common.outOf", { done: exam.submitted_count, of: exam.subject_count }),
+      isExamComplete(exam)
+        ? i18next.t("results.complete")
+        : i18next.t("results.incomplete"),
+      exam.released_at ? i18next.t("results.released") : i18next.t("results.notReleased"),
     ]),
   ]);
 
@@ -26,20 +36,23 @@ function AdminExamClasses({
   onDelete,
   onRelease,
 }) {
+  const { t } = useTranslation();
   const canRelease = group.exams.every(isExamComplete) && !group.isReleased;
 
   return (
     <>
       <Breadcrumbs
         items={[
-          { label: "Examination results", onClick: onBack },
+          { label: t("search.examResults"), onClick: onBack },
           { label: group.title, current: true },
         ]}
       />
       <header className="ui-header">
         <div>
           <h1 className="ui-title">{examName(group.title, group.term)}</h1>
-          <p className="ui-sub">Created {formatExamDate(group.createdAt)}</p>
+          <p className="ui-sub">
+            {t("results.created", { date: formatExamDate(group.createdAt) })}
+          </p>
         </div>
         <div className="ui-actions">
           <button
@@ -48,7 +61,7 @@ function AdminExamClasses({
             disabled={busy}
             onClick={() => onDelete(group)}
           >
-            Delete
+            {t("common.delete")}
           </button>
           <button
             type="button"
@@ -56,42 +69,42 @@ function AdminExamClasses({
             disabled={busy}
             onClick={() => onEdit(group)}
           >
-            Edit
+            {t("common.edit")}
           </button>
           <button
             type="button"
             className="ui-button"
             onClick={() => exportGroupCsv(group)}
           >
-            Export
+            {t("common.export")}
           </button>
           {!group.isReleased && (
             <button
               type="button"
               className="ui-button is-primary"
               disabled={busy || !canRelease}
-              title={canRelease ? undefined : "Some subjects aren’t submitted yet"}
+              title={canRelease ? undefined : t("results.notAllSubmitted")}
               onClick={onRelease}
             >
-              Release results
+              {t("results.release")}
             </button>
           )}
         </div>
       </header>
 
-      <section className="ui-card has-rows" aria-label="Classes">
+      <section className="ui-card has-rows" aria-label={t("nav.classes")}>
         <div className="ui-table-wrap">
           <table className="ui-table ex-classes has-links">
             <thead>
               <tr>
-                <th scope="col">Class</th>
+                <th scope="col">{t("common.class")}</th>
                 <th scope="col" className="is-number">
-                  Students
+                  {t("nav.students")}
                 </th>
-                <th scope="col">Subjects submitted</th>
-                <th scope="col">Results</th>
+                <th scope="col">{t("results.subjectsSubmitted")}</th>
+                <th scope="col">{t("nav.results")}</th>
                 <th scope="col">
-                  <span className="ui-hidden">Open</span>
+                  <span className="ui-hidden">{t("common.open")}</span>
                 </th>
               </tr>
             </thead>
@@ -115,14 +128,19 @@ function AdminExamClasses({
                         max={exam.subject_count || 1}
                         aria-hidden="true"
                       />
-                      {exam.submitted_count} of {exam.subject_count}
+                      {t("common.outOf", {
+                        done: exam.submitted_count,
+                        of: exam.subject_count,
+                      })}
                     </span>
                   </td>
                   <td>
                     <span
                       className={`ui-status ${exam.released_at ? "is-green" : "is-orange"}`}
                     >
-                      {exam.released_at ? "Released" : "Not released"}
+                      {exam.released_at
+                        ? t("results.released")
+                        : t("results.notReleased")}
                     </span>
                   </td>
                   <td className="is-arrow">

@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartColumn } from "lucide-react";
 import { flushSync } from "react-dom";
-import { useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useSearchParams,
+} from "react-router-dom";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import CustomDropdown from "../../components/CustomDropdown";
@@ -25,8 +32,6 @@ import "./ExamAnalytics.css";
 // still cover everyone.
 const FIRST_ROWS = 10;
 const LONGEST_FULL_LIST = 15;
-
-const PLACES = ["1st", "2nd", "3rd"];
 
 // Grades 7-9 split each level in two (EE1, EE2...), so levels are matched on
 // their first two letters.
@@ -71,9 +76,10 @@ function Deviation({ value }) {
 }
 
 function TopStudents({ ranked, positions, where, onOpen }) {
+  const { t } = useTranslation();
   return (
     <section className="ex-top" aria-labelledby="ex-top-title">
-      <h2 id="ex-top-title">Top students{where}</h2>
+      <h2 id="ex-top-title">{t("analytics.topStudents", { where })}</h2>
       <ol>
         {ranked.slice(0, 3).map((student) => (
           <li key={student.id}>
@@ -87,9 +93,9 @@ function TopStudents({ ranked, positions, where, onOpen }) {
                 {student.name}
               </button>
               <p>
-                {PLACES[positions.get(student.id) - 1]}
+                {t(`analytics.places.${positions.get(student.id)}`)}
                 {!isMissing(student.points) &&
-                  `, ${student.points} ${student.points === 1 ? "point" : "points"}`}
+                  `, ${t("analytics.pointCount", { count: student.points })}`}
               </p>
             </div>
             <b>{mark(student.total)}</b>
@@ -111,6 +117,7 @@ function StudentMarks({
   onViewChange,
   onOpen,
 }) {
+  const { t } = useTranslation();
   const { sort, query, showAll } = view;
   const moreRef = useRef(null);
   const { rowRef, rememberRows } = useMovingRows(sort);
@@ -129,14 +136,14 @@ function StudentMarks({
       ? [
           {
             key: "total",
-            label: "Total",
+            label: t("analytics.total"),
             value: (student) => student.total,
             show: mark,
             className: "xa-soft",
           },
           {
             key: "mean",
-            label: "Mean",
+            label: t("analytics.mean"),
             value: (student) => student.mean,
             show: oneDecimal,
             className: "xa-strong",
@@ -147,7 +154,7 @@ function StudentMarks({
       ? [
           {
             key: "deviation",
-            label: "Dev",
+            label: t("analytics.dev"),
             value: (student) => student.deviation,
             show: (value) => <Deviation value={value} />,
             className: "xa-dev",
@@ -219,11 +226,15 @@ function StudentMarks({
   return (
     <section aria-labelledby="xa-marks-title">
       <div className="ex-head">
-        <h2 id="xa-marks-title">Student marks</h2>
+        <h2 id="xa-marks-title">{t("analytics.studentMarks")}</h2>
         <SearchField
           className="xa-noprint"
-          label="Find a student in this class"
-          placeholder={className ? `Search ${className}` : "Search"}
+          label={t("home.findStudent")}
+          placeholder={
+            className
+              ? t("common.searchIn", { name: className })
+              : t("common.search")
+          }
           value={query}
           onChange={(value) => onViewChange({ ...view, query: value })}
         />
@@ -240,7 +251,7 @@ function StudentMarks({
         >
           <thead>
             <tr>
-              {headerCell("name", "Student", "xa-name")}
+              {headerCell("name", t("common.student"), "xa-name")}
               {columns.map((column) =>
                 headerCell(column.key, column.label, column.className)
               )}
@@ -298,13 +309,13 @@ function StudentMarks({
           onClick={toggleAll}
         >
           {showAll
-            ? `Show first ${FIRST_ROWS}`
-            : `Show all ${students.length}`}
+            ? t("analytics.showFirst", { count: FIRST_ROWS })
+            : t("common.showAll", { count: students.length })}
         </button>
       )}
       {rows.length === 0 && (
         <p className="ui-soft ex-empty" role="status">
-          No results
+          {t("search.none")}
         </p>
       )}
     </section>
@@ -312,10 +323,11 @@ function StudentMarks({
 }
 
 function LearningAreas({ subjects, hasPrevious, hasLevels }) {
+  const { t } = useTranslation();
   return (
     <section aria-labelledby="ex-areas-title">
       <div className="ex-head">
-        <h2 id="ex-areas-title">Learning areas</h2>
+        <h2 id="ex-areas-title">{t("exams.learningAreas")}</h2>
       </div>
       <div
         className="ui-table-wrap"
@@ -326,11 +338,11 @@ function LearningAreas({ subjects, hasPrevious, hasLevels }) {
         <table className={`ui-table ex-areas ${hasLevels ? "has-levels" : ""}`}>
           <thead>
             <tr>
-              <th scope="col">Learning area</th>
-              <th scope="col">Mean</th>
-              {hasPrevious && <th scope="col">Dev</th>}
-              <th scope="col">Highest</th>
-              <th scope="col">Lowest</th>
+              <th scope="col">{t("exams.learningArea")}</th>
+              <th scope="col">{t("analytics.mean")}</th>
+              {hasPrevious && <th scope="col">{t("analytics.dev")}</th>}
+              <th scope="col">{t("analytics.highest")}</th>
+              <th scope="col">{t("analytics.lowest")}</th>
               {hasLevels && (
                 <th scope="col">
                   <LevelNames />
@@ -372,6 +384,7 @@ function LearningAreas({ subjects, hasPrevious, hasLevels }) {
 }
 
 function Skeleton() {
+  const { t } = useTranslation();
   const bone = (width, height, margin = 0) => (
     <span className="ui-bone" style={{ width, height, margin }} />
   );
@@ -380,7 +393,7 @@ function Skeleton() {
       <span key={width}>{bone(`${width}%`, 12, "0 0 30px")}</span>
     ));
   return (
-    <div role="status" aria-label="Loading exam analytics">
+    <div role="status" aria-label={t("analytics.loading")}>
       <div className="ex-row">
         <div className="ex-bones">
           {bone(220, 16)}
@@ -401,6 +414,7 @@ function Skeleton() {
 
 // backLink: the admin opens this page for one class, from the one of the whole school
 function ExamAnalytics({ backLink }) {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
@@ -438,7 +452,7 @@ function ExamAnalytics({ backLink }) {
       })
       .catch((requestError) => {
         setError(
-          requestError.response?.data?.detail || "Exam analytics didn’t load"
+          requestError.response?.data?.detail || i18next.t("analytics.failed"),
         );
       });
   }, [user?.role, asked]);
@@ -461,7 +475,7 @@ function ExamAnalytics({ backLink }) {
         if (active) {
           setError(
             requestError.response?.data?.detail ||
-              "Exam analytics didn’t load"
+              i18next.t("analytics.failed"),
           );
         }
       });
@@ -507,7 +521,7 @@ function ExamAnalytics({ backLink }) {
     setParams({ exam: examinationId, student: String(id) });
 
   // Marks can only be missing after release if the student didn't sit the paper.
-  const missing = exam?.released_at ? "Absent" : "–";
+  const missing = exam?.released_at ? t("exams.absent") : "–";
 
   if (openStudent && !error) {
     // In the order of their positions, then the ones without marks
@@ -538,7 +552,11 @@ function ExamAnalytics({ backLink }) {
         previous={inOrder[index - 1]}
         next={inOrder[index + 1]}
         missing={missing}
-        backLabel={backLink && !isFromSchool ? analytics.class_name : "Exam analytics"}
+        backLabel={
+          backLink && !isFromSchool
+            ? analytics.class_name
+            : t("search.examAnalytics")
+        }
         onExamChange={(id) => change({ exam: String(id) })}
         onStudentChange={(id) => change({ student: String(id) })}
         onBack={() => (isFromSchool ? navigate(-1) : setParams({ exam: examinationId }))}
@@ -563,7 +581,7 @@ function ExamAnalytics({ backLink }) {
             setAsked(asked + 1);
           }}
         >
-          Try again
+          {t("common.tryAgain")}
         </button>
       </section>
     );
@@ -573,8 +591,8 @@ function ExamAnalytics({ backLink }) {
         <ChartColumn size={56} strokeWidth={1.1} aria-hidden="true" />
         <h2>
           {user?.role === "TEACHER"
-            ? "No results have been released"
-            : "No examinations yet"}
+            ? t("analytics.noneReleased")
+            : t("analytics.noExams")}
         </h2>
       </section>
     );
@@ -587,14 +605,14 @@ function ExamAnalytics({ backLink }) {
     content = (
       <section className={`ui-message ex-message ${isStale ? "is-stale" : ""}`}>
         <ChartColumn size={56} strokeWidth={1.1} aria-hidden="true" />
-        <h2>No marks yet</h2>
+        <h2>{t("exams.noMarks")}</h2>
         {other && (
           <button
             type="button"
             className="ui-button is-small"
             onClick={() => pickExam(other.id)}
           >
-            Show {labelOf(other)}
+            {t("analytics.showOther", { name: labelOf(other) })}
           </button>
         )}
       </section>
@@ -612,7 +630,7 @@ function ExamAnalytics({ backLink }) {
         <div className="ex-row">
           {subjects.length > 1 && (
             <ExamLineChart
-              title="Class average by learning area"
+              title={t("analytics.classAverageByArea")}
               items={subjects.map((subject) => ({
                 key: subject.id,
                 label: subject.name,
@@ -655,20 +673,20 @@ function ExamAnalytics({ backLink }) {
       <header className="ex-title">
         <div>
           {backLink}
-          <h1>{backLink ? exam?.class_name : "Exam analytics"}</h1>
+          <h1>{backLink ? exam?.class_name : t("search.examAnalytics")}</h1>
         </div>
         {examinations?.length > 0 && (
           <div>
             <span className="ui-soft xa-noprint" aria-hidden="true">
-              Exam
+              {t("exams.exam")}
             </span>
             <CustomDropdown
               isSmall
               fits
               className="ex-picker"
-              label="Exam"
+              label={t("exams.exam")}
               value={examinationId}
-              search="Search exams"
+              search={t("exams.searchExams")}
               options={examOptionsOf(examinations)}
               onChange={pickExam}
             />
@@ -677,7 +695,7 @@ function ExamAnalytics({ backLink }) {
               className="ui-button is-beside-new xa-noprint"
               onClick={() => window.print()}
             >
-              Print
+              {t("common.print")}
             </button>
           </div>
         )}

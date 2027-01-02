@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import Avatar from "../../components/Avatar";
@@ -7,7 +8,6 @@ import CustomDropdown from "../../components/CustomDropdown";
 import PageSkeleton from "../../components/PageSkeleton";
 import Pager from "../../components/Pager";
 import SearchField from "../../components/SearchField";
-import { plural } from "../../utils/format";
 import { enrollmentYear, yearOptions } from "../../utils/years";
 import EnrollHeader, { EnrollBreadcrumbs } from "./EnrollHeader";
 import { loadLists, placeStudents } from "./enrollment";
@@ -39,6 +39,7 @@ const wasIn = (student, choice) =>
   choice === "all" || student.lastClass === (choice === "none" ? "" : choice);
 
 function StudentTable({ students, selected, allSelected, someSelected, onToggle, onToggleAll }) {
+  const { t } = useTranslation();
   return (
     <div className="ui-table-wrap">
       <table className="ui-table en-table">
@@ -54,11 +55,11 @@ function StudentTable({ students, selected, allSelected, someSelected, onToggle,
                   }}
                   onChange={(event) => onToggleAll(event.target.checked)}
                 />
-                Select all
+                {t("common.selectAll")}
               </label>
             </th>
-            <th scope="col">Admission number</th>
-            <th scope="col">Last class</th>
+            <th scope="col">{t("profile.admissionNumber")}</th>
+            <th scope="col">{t("enroll.lastClass")}</th>
           </tr>
         </thead>
         <tbody>
@@ -86,6 +87,7 @@ function StudentTable({ students, selected, allSelected, someSelected, onToggle,
 }
 
 function EnrollStudents() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
 
@@ -135,7 +137,7 @@ function EnrollStudents() {
         <EnrollBreadcrumbs />
         {failed ? (
           <div className="ui-message" role="alert">
-            <h2>Students didn’t load</h2>
+            <h2>{t("students.failed")}</h2>
             <button
               type="button"
               className="ui-button"
@@ -144,11 +146,11 @@ function EnrollStudents() {
                 setRetryKey((current) => current + 1);
               }}
             >
-              Try again
+              {t("common.tryAgain")}
             </button>
           </div>
         ) : (
-          <PageSkeleton label="Loading students" cards={[110, 560]} />
+          <PageSkeleton label={t("students.loading")} cards={[110, 560]} />
         )}
       </div>
     );
@@ -215,15 +217,11 @@ function EnrollStudents() {
       setSelected(new Set());
       showAllStudents();
       setNotice(
-        `${plural(data.enrolled, "student")} enrolled in ${schoolClass.name} for ${year.year}.`,
+        t("enroll.enrolled", { count: data.enrolled, class: schoolClass.name, year: year.year }),
       );
     } catch (requestError) {
       const detail = requestError.response?.data?.detail;
-      setError(
-        typeof detail === "string"
-          ? detail
-          : "Couldn’t confirm the enrollment. Check the list before you try again.",
-      );
+      setError(typeof detail === "string" ? detail : t("enroll.enrollNotSure"));
     }
 
     // Fresh lists either way: after an error, someone else may have changed them
@@ -256,25 +254,25 @@ function EnrollStudents() {
 
       {!year || lists.classes.length === 0 ? (
         <div className="ui-message">
-          <h2>{year ? "No classes yet" : "No academic year yet"}</h2>
+          <h2>{year ? t("printing.noClasses") : t("years.noYear")}</h2>
         </div>
       ) : (
         <div className="ui-stack">
-          <section className="ui-card en-place" aria-label="Where to enroll">
+          <section className="ui-card en-place" aria-label={t("enroll.where")}>
             <div className="ui-label">
-              <span aria-hidden="true">Year</span>
+              <span aria-hidden="true">{t("common.year")}</span>
               <CustomDropdown
-                label="Year"
+                label={t("common.year")}
                 options={yearOptions(lists.years)}
                 value={yearId}
                 onChange={changeYear}
               />
             </div>
             <div className="ui-label">
-              <span aria-hidden="true">Class</span>
+              <span aria-hidden="true">{t("common.class")}</span>
               <CustomDropdown
-                label="Class"
-                placeholder="Choose a class"
+                label={t("common.class")}
+                placeholder={t("common.chooseClass")}
                 options={lists.classes.map(({ id, name }) => ({ value: id, label: name }))}
                 value={classId}
                 onChange={setClassId}
@@ -286,23 +284,25 @@ function EnrollStudents() {
               disabled={!schoolClass || chosen.length === 0}
               onClick={() => setConfirming(true)}
             >
-              {chosen.length ? `Enroll ${plural(chosen.length, "student")}` : "Enroll"}
+              {chosen.length
+                ? t("enroll.enrollCount", { count: chosen.length })
+                : t("enroll.enroll")}
             </button>
           </section>
 
           {waiting.length === 0 ? (
             <div className="ui-message">
-              <h2>Every student has a class for {year.year}</h2>
+              <h2>{t("enroll.everyoneHas", { year: year.year })}</h2>
               <Link className="ui-button" to="/students">
-                All students
+                {t("enroll.allStudents")}
               </Link>
             </div>
           ) : (
-            <section className="ui-card has-rows" aria-label="Students without a class">
+            <section className="ui-card has-rows" aria-label={t("enroll.withoutClass")}>
               <div className="ui-toolbar en-toolbar">
                 <SearchField
-                  label="Search students"
-                  placeholder="Name or admission number"
+                  label={t("common.searchStudents")}
+                  placeholder={t("enroll.nameOrNumber")}
                   value={query}
                   onChange={(value) => {
                     setQuery(value);
@@ -311,24 +311,24 @@ function EnrollStudents() {
                 />
                 <CustomDropdown
                   fits
-                  label="Last class"
+                  label={t("enroll.lastClass")}
                   value={lastClass}
                   onChange={changeLastClass}
                   options={[
-                    { value: "all", label: "Any last class" },
+                    { value: "all", label: t("enroll.anyLastClass") },
                     ...lastClasses.map((name) => ({ value: name, label: name })),
-                    { value: "none", label: "New students" },
+                    { value: "none", label: t("enroll.newStudents") },
                   ]}
                 />
                 {chosen.length > 0 && (
                   <span className="en-count">
-                    {chosen.length} selected
+                    {t("enroll.selected", { count: chosen.length })}
                     <button
                       type="button"
                       className="ui-link"
                       onClick={() => setSelected(new Set())}
                     >
-                      Clear
+                      {t("common.clear")}
                     </button>
                   </span>
                 )}
@@ -337,8 +337,12 @@ function EnrollStudents() {
               {found.length === 0 ? (
                 <p className="ui-empty" role="status">
                   {alreadyPlaced.length
-                    ? `${alreadyPlaced[0].name} is already in ${alreadyPlaced[0].className} for ${year.year}.`
-                    : "No students found."}
+                    ? t("enroll.alreadyIn", {
+                        name: alreadyPlaced[0].name,
+                        class: alreadyPlaced[0].className,
+                        year: year.year,
+                      })
+                    : t("students.noneFoundStop")}
                 </p>
               ) : (
                 <>
@@ -372,10 +376,14 @@ function EnrollStudents() {
 
       {confirming && (
         <AlertDialog
-          title={`Enroll ${plural(chosen.length, "student")}?`}
-          text={`${chosen.length === 1 ? chosen[0].name : "They"} will join ${schoolClass.name} in ${year.year}.`}
-          left={{ label: "Cancel", onClick: () => setConfirming(false) }}
-          right={{ label: busy ? "Enrolling" : "Enroll", onClick: enroll }}
+          title={t("enroll.askEnroll", { count: chosen.length })}
+          text={t(chosen.length === 1 ? "enroll.willJoinOne" : "enroll.willJoinMany", {
+            name: chosen[0].name,
+            class: schoolClass.name,
+            year: year.year,
+          })}
+          left={{ label: t("common.cancel"), onClick: () => setConfirming(false) }}
+          right={{ label: busy ? t("enroll.enrolling") : t("enroll.enroll"), onClick: enroll }}
           busy={busy}
           onClose={() => setConfirming(false)}
         />

@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import CustomDropdown from "../../components/CustomDropdown";
 import Dialog from "../../components/Dialog";
@@ -6,6 +7,7 @@ import "./EditClassDialog.css";
 
 // Changes the name of a class, and who its class teacher is.
 function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
+  const { t } = useTranslation();
   const formId = useId();
   const nameRef = useRef(null);
   const [name, setName] = useState(schoolClass.name);
@@ -46,7 +48,7 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
       const { status, data } = requestError.response || {};
       if (!status) {
         setError({
-          form: "Couldn’t reach the server. Check your connection and try again.",
+          form: t("common.serverUnreachable"),
         });
       } else if (data?.name) {
         const taken = classes.some(
@@ -55,10 +57,10 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
             item.name.toLowerCase() === name.trim().toLowerCase(),
         );
         setError({
-          name: taken ? "Another class already has this name." : [data.name].flat()[0],
+          name: taken ? t("classes.nameTaken") : [data.name].flat()[0],
         });
       } else {
-        setError({ form: "The changes were not saved. Please try again." });
+        setError({ form: t("common.changesNotSaved") });
       }
       setSaving(false);
     }
@@ -74,7 +76,7 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
       bare
       size="sheet"
       className="edit-class"
-      title="Edit class"
+      title={t("classes.edit")}
       canClose={!saving}
       closeOnBackdrop={false}
       onClose={onClose}
@@ -82,22 +84,22 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
       <form noValidate onSubmit={handleSubmit}>
         <header className="sheet-head">
           <button type="button" className="ui-link" disabled={saving} onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
-          <h2>Edit class</h2>
+          <h2>{t("classes.edit")}</h2>
           <button
             type="submit"
             className="ui-link"
             disabled={isSame || saving}
             aria-busy={saving}
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? t("common.saving") : t("common.save")}
           </button>
         </header>
         <div className="ec-body">
-          <section className="sheet-group" aria-label="Class">
+          <section className="sheet-group" aria-label={t("common.class")}>
             <div className={`sheet-row ${error.name ? "is-bad" : ""}`}>
-              <label htmlFor={nameId}>Name</label>
+              <label htmlFor={nameId}>{t("common.name")}</label>
               <input
                 ref={nameRef}
                 id={nameId}
@@ -105,7 +107,7 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
                 aria-required
                 maxLength={50}
                 autoComplete="off"
-                placeholder="Required"
+                placeholder={t("password.required")}
                 value={name}
                 aria-invalid={Boolean(error.name)}
                 aria-describedby={message ? errorId : undefined}
@@ -116,17 +118,17 @@ function EditClassDialog({ schoolClass, classes, teachers, onSaved, onClose }) {
               />
             </div>
             <div className="sheet-row">
-              <label htmlFor={teacherFieldId}>Class teacher</label>
+              <label htmlFor={teacherFieldId}>{t("account.classTeacherPlain")}</label>
               <CustomDropdown
                 id={teacherFieldId}
-                label="Class teacher"
+                label={t("account.classTeacherPlain")}
                 value={teacherId}
                 onChange={(value) => {
                   setTeacherId(value);
                   setError({});
                 }}
                 options={[
-                  { value: "", label: "None" },
+                  { value: "", label: t("common.none") },
                   ...teachers.map((teacher) => ({
                     value: String(teacher.id),
                     label: teacherLabel(teacher),

@@ -1,21 +1,23 @@
 import { useEffect, useRef } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { STATUSES } from "../../dashboard/attendance";
 import { markedOf } from "./counts";
 
 const KEYS = Object.keys(STATUSES);
 
 function Numbers({ schoolClass }) {
+  const { t } = useTranslation();
   const marked = markedOf(schoolClass.counts);
   const { students } = schoolClass;
 
   if (students > 0 && marked >= students) {
     return KEYS.map((key) => <td key={key}>{schoolClass.counts[key]}</td>);
   }
-  let note = "Not marked";
-  if (students === 0) note = "No students";
-  else if (marked) note = `${marked} of ${students} marked`;
+  let note = t("attendance.NONE");
+  if (students === 0) note = t("reportCards.noStudents");
+  else if (marked) note = t("attendance.markedOf", { marked, of: students });
   return (
     <td colSpan={KEYS.length} className={students ? "is-waiting" : "ui-soft"}>
       {note}
@@ -25,6 +27,7 @@ function Numbers({ schoolClass }) {
 
 // linkTo: gives the address of a class. returnedFrom: the class that was just open.
 function ClassList({ classes, linkTo, returnedFrom }) {
+  const { t } = useTranslation();
   const returnedRef = useRef(null);
 
   // Someone using the keyboard continues where they were
@@ -36,11 +39,11 @@ function ClassList({ classes, linkTo, returnedFrom }) {
     <table className="aa-table aa-classes">
       <thead>
         <tr>
-          <th scope="col">Class</th>
-          <th scope="col">Class teacher</th>
+          <th scope="col">{t("common.class")}</th>
+          <th scope="col">{t("account.classTeacherPlain")}</th>
           {KEYS.map((key) => (
             <th key={key} scope="col">
-              {STATUSES[key].label}
+              {t(STATUSES[key].label)}
             </th>
           ))}
           <th aria-hidden="true" />
@@ -58,7 +61,7 @@ function ClassList({ classes, linkTo, returnedFrom }) {
               </Link>
             </th>
             <td className={schoolClass.teacher ? undefined : "ui-soft"}>
-              {schoolClass.teacher || "No teacher"}
+              {schoolClass.teacher || t("attendance.noTeacher")}
             </td>
             <Numbers schoolClass={schoolClass} />
             <td aria-hidden="true">

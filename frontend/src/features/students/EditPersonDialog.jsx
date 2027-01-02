@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import AlertDialog from "../../components/AlertDialog";
 import Avatar from "../../components/Avatar";
 import Dialog from "../../components/Dialog";
@@ -11,6 +12,7 @@ import "./EditPersonDialog.css";
 // form: what useStudentForm gives. before: what it started with.
 // onSave: sends the form, and gives back the request.
 function EditPersonDialog({ title, savedPhoto, before, form, onSave, onClose, children }) {
+  const { t } = useTranslation();
   const { student: person, errors, formRef, change, check, fail } = form;
   const [preview, setPreview] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -43,13 +45,7 @@ function EditPersonDialog({ title, savedPhoto, before, form, onSave, onClose, ch
     try {
       await onSave();
     } catch (requestError) {
-      fail(
-        readErrors(
-          requestError,
-          person.guardians,
-          "The changes were not saved. Please try again.",
-        ),
-      );
+      fail(readErrors(requestError, person.guardians, t("common.changesNotSaved")));
       setSaving(false);
     }
   };
@@ -68,7 +64,7 @@ function EditPersonDialog({ title, savedPhoto, before, form, onSave, onClose, ch
         <form className="ns-form" ref={formRef} noValidate onSubmit={handleSubmit}>
           <header className="sheet-head">
             <button type="button" className="ui-link" disabled={saving} onClick={leave}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <h2>{title}</h2>
             <button
@@ -77,7 +73,7 @@ function EditPersonDialog({ title, savedPhoto, before, form, onSave, onClose, ch
               disabled={isSame || saving}
               aria-busy={saving}
             >
-              {saving ? "Saving…" : "Save"}
+              {saving ? t("common.saving") : t("common.save")}
             </button>
           </header>
           {errors.form && (
@@ -107,9 +103,9 @@ function EditPersonDialog({ title, savedPhoto, before, form, onSave, onClose, ch
 
       {asking && (
         <AlertDialog
-          title="Discard changes?"
-          left={{ label: "Discard", onClick: onClose, isDanger: true }}
-          right={{ label: "Keep editing", onClick: () => setAsking(false) }}
+          title={t("announcements.askDiscardChanges")}
+          left={{ label: t("students.discard"), onClick: onClose, isDanger: true }}
+          right={{ label: t("announcements.keepEditing"), onClick: () => setAsking(false) }}
           onClose={() => setAsking(false)}
         />
       )}

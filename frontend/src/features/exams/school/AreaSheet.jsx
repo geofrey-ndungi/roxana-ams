@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Dialog from "../../../components/Dialog";
 import ExamLineChart from "../ExamLineChart";
 import { LevelBar } from "../LevelBar";
@@ -12,6 +13,7 @@ import {
 
 // One learning area of one class
 function AreaSheet({ cell, sittings, current, onClose }) {
+  const { t } = useTranslation();
   const { schoolClass, change } = cell;
   const before = sittings[current - 1];
   const items = chartItems(sittings, cell.trend).map((item) => ({
@@ -30,25 +32,27 @@ function AreaSheet({ cell, sittings, current, onClose }) {
         <span />
         <h2>{cell.name}</h2>
         <button type="button" className="ui-link" onClick={onClose}>
-          Done
+          {t("settings.done")}
         </button>
       </header>
       <div className="sa-sheet-body">
         <dl className="sheet-group">
           <div className="sheet-row">
-            <dt>Teacher</dt>
+            <dt>{t("common.teacher")}</dt>
             <dd>{cell.teacher}</dd>
           </div>
           <div className="sheet-row">
-            <dt>Mean</dt>
-            <dd>{cell.mean === null ? "No marks yet" : <b>{Math.round(cell.mean)}</b>}</dd>
+            <dt>{t("analytics.mean")}</dt>
+            <dd>{cell.mean === null ? t("exams.noMarks") : <b>{Math.round(cell.mean)}</b>}</dd>
           </div>
           {change !== null && (
             <div className="sheet-row">
-              <dt>Change</dt>
+              <dt>{t("analytics.change")}</dt>
               <dd>
                 <Trend change={change} />{" "}
-                <span className="xa-soft">from {sittingName(before)}</span>
+                <span className="xa-soft">
+                  {t("analytics.fromExam", { exam: sittingName(before) })}
+                </span>
               </dd>
             </div>
           )}
@@ -57,7 +61,7 @@ function AreaSheet({ cell, sittings, current, onClose }) {
         {items.length > 1 && (
           <div className="sheet-group sa-sheet-chart">
             <ExamLineChart
-              label="Mean in each exam"
+              label={t("analytics.meanInEach")}
               items={items}
               selected={current}
               columnWidth={64}
@@ -69,7 +73,7 @@ function AreaSheet({ cell, sittings, current, onClose }) {
           to={classPage(schoolClass.examination)}
           state={FROM_SCHOOL}
         >
-          Open {schoolClass.name}
+          {t("common.openThat", { name: schoolClass.name })}
         </Link>
       </div>
     </Dialog>

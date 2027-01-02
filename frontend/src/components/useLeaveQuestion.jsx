@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useBlocker } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AlertDialog from "./AlertDialog";
 
 // Asks before changes that aren't saved are lost: by a link, the browser's Back
@@ -7,6 +8,7 @@ import AlertDialog from "./AlertDialog";
 // for what loses them without leaving the page, such as choosing another day.
 // keeps(to): whether the changes are still there at that address.
 function useLeaveQuestion(hasChanges, keeps = () => false) {
+  const { t } = useTranslation();
   const [next, setNext] = useState(null);
 
   const blocker = useBlocker(
@@ -43,9 +45,9 @@ function useLeaveQuestion(hasChanges, keeps = () => false) {
 
   const question = (isBlocked || next) && (
     <AlertDialog
-      title="Leave without saving?"
-      left={{ label: "Stay", onClick: stay }}
-      right={{ label: "Leave", isDanger: true, onClick: go }}
+      title={t("common.leaveTitle")}
+      left={{ label: t("common.stay"), onClick: stay }}
+      right={{ label: t("common.leave"), isDanger: true, onClick: go }}
       onClose={stay}
     />
   );

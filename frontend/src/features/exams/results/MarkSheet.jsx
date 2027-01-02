@@ -1,10 +1,12 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { levelGroup } from "../examAnalytics";
 import { isBad, levelOf } from "./marks";
 
 // One learning area of one class: a mark for each student, or only to read once
 // the marks are submitted.
 function MarkSheet({ sheet, onChange, onLeaveField }) {
+  const { t } = useTranslation();
   const listRef = useRef(null);
 
   // Enter and the arrows go to the next student, like in a spreadsheet
@@ -29,7 +31,7 @@ function MarkSheet({ sheet, onChange, onLeaveField }) {
             <span className="tr-name">{name}</span>
             {sheet.submitted ? (
               <span className={`tr-fixed ${absent ? "ui-soft" : ""}`}>
-                {absent ? "Absent" : score || "–"}
+                {absent ? t("exams.absent") : score || "–"}
               </span>
             ) : (
               <>
@@ -37,17 +39,17 @@ function MarkSheet({ sheet, onChange, onLeaveField }) {
                   type="button"
                   className="tr-absent"
                   aria-pressed={absent}
-                  aria-label={`${name} was absent`}
+                  aria-label={t("results.wasAbsent", { name })}
                   onClick={() => onChange(student, { score: "", absent: !absent })}
                 >
-                  Absent
+                  {t("exams.absent")}
                 </button>
                 <input
                   type="text"
                   inputMode="decimal"
                   maxLength={6}
                   autoComplete="off"
-                  aria-label={`Mark for ${name}, out of ${sheet.max}`}
+                  aria-label={t("results.markFor", { name, max: sheet.max })}
                   aria-invalid={bad || undefined}
                   value={score}
                   onChange={(event) =>

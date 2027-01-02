@@ -63,7 +63,7 @@ export const examOptionsOf = (examinations) => {
   );
 };
 
-// In English, for the papers and the pages that are only in English
+// In English, for the papers
 export const LEVEL_NAMES = {
   EE: "Exceeding",
   ME: "Meeting",
@@ -123,5 +123,9 @@ export const withoutSharedStart = (names) => {
 // which: " in Science". Nothing for someone who sees every learning area.
 export const rankedIn = ({ is_partial: isPartial, subjects }) => {
   if (!isPartial) return "";
-  return subjects.length === 1 ? ` in ${subjects[0].name}` : " in your learning areas";
+  const where =
+    subjects.length === 1
+      ? i18next.t("analytics.inSubject", { subject: subjects[0].name })
+      : i18next.t("analytics.inYourAreas");
+  return ` ${where}`;
 };

@@ -1,17 +1,16 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Dialog from "../../components/Dialog";
-import { plural } from "../../utils/format";
-import { DAYS } from "./timetable";
+import { fromServer } from "../../i18n/server";
 import "./CopyTimetableSheet.css";
-
-const dayName = (value) => DAYS.find((day) => day.value === value)?.label;
 
 // Fills an empty term with the lessons of another one.
 // sources: the terms with lessons, the newest first, from /lessons/copy/
 // onCopied(lessons): the new lessons
 function CopyTimetableSheet({ term, terms, sources, nameOf, onCopied, onClose }) {
+  const { t } = useTranslation();
   const startOf = (id) => terms.find((other) => other.id === id)?.start_date ?? "";
   const [sourceId, setSourceId] = useState(
     // The term just before this one is the most likely
@@ -21,7 +20,7 @@ function CopyTimetableSheet({ term, terms, sources, nameOf, onCopied, onClose })
   const [error, setError] = useState("");
 
   const source = sources.find(({ id }) => id === sourceId);
-  const title = `Import to ${nameOf(term.id)}`;
+  const title = t("timetable.importTo", { term: nameOf(term.id) });
 
   const copy = async (event) => {
     event.preventDefault();
@@ -32,10 +31,7 @@ function CopyTimetableSheet({ term, terms, sources, nameOf, onCopied, onClose })
       const response = await api.post("/lessons/copy/", { from: sourceId, to: term.id });
       onCopied(response.data);
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.detail ||
-          "Nothing was imported. Check your connection and try again",
-      );
+      setError(requestError.response?.data?.detail || t("timetable.nothingImported"));
       setBusy(false);
     }
   };
@@ -52,11 +48,11 @@ function CopyTimetableSheet({ term, terms, sources, nameOf, onCopied, onClose })
       <form aria-busy={busy} onSubmit={copy}>
         <header className="sheet-head">
           <button type="button" className="ui-link" disabled={busy} onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <h2>{title}</h2>
           <button type="submit" className="ui-link" disabled={busy || !source.lessons}>
-            {busy ? "Importing" : "Import"}
+            {busy ? t("timetable.importing") : t("timetable.import")}
           </button>
         </header>
 
@@ -66,7 +62,7 @@ function CopyTimetableSheet({ term, terms, sources, nameOf, onCopied, onClose })
               {error}
             </p>
           )}
-          <div className="sheet-group" role="radiogroup" aria-label="Import from">
+          <div className="sheet-group" role="radiogroup" aria-label={t("timetable.importFrom")}>
             {sources.map(({ id, lessons, classes }) => (
               <label key={id} className="copy-row">
                 <input
@@ -83,8 +79,11 @@ function CopyTimetableSheet({ term, terms, sources, nameOf, onCopied, onClose })
                 <span className="copy-name">{nameOf(id)}</span>
                 <span className="ui-soft">
                   {lessons
-                    ? `${plural(lessons, "lesson")} in ${plural(classes, "class", "classes")}`
-                    : "Nothing to import"}
+                    ? t("timetable.lessonsIn", {
+                        count: lessons,
+                        classes: t("timetable.classesIn", { count: classes }),
+                      })
+                    : t("timetable.nothingToImport")}
                 </span>
                 <Check className="copy-tick" size={19} strokeWidth={2.6} aria-hidden="true" />
               </label>
@@ -93,15 +92,14 @@ function CopyTimetableSheet({ term, terms, sources, nameOf, onCopied, onClose })
 
           {source.skipped.length > 0 && (
             <section className="copy-skipped" key={sourceId}>
-              <h3>
-                {plural(source.skipped.length, "lesson")} can’t be imported
-              </h3>
+              <h3>{t("timetable.cantImport", { count: source.skipped.length })}</h3>
               <ul className="sheet-group">
                 {source.skipped.map((lesson) => (
                   <li key={lesson.id}>
                     {lesson.class_name}, {lesson.subject_name}
                     <span>
-                      {dayName(lesson.day)} {lesson.period_name}. {lesson.reason}
+                      {t(`dates.days.${lesson.day}`)} {lesson.period_name}.{" "}
+                      {fromServer(lesson.reason)}
                     </span>
                   </li>
                 ))}

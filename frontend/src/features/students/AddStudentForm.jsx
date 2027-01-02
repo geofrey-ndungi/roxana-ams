@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import PhotoField from "./PhotoField";
 import { GuardianRows, StudentRows } from "./StudentRows";
@@ -8,13 +9,14 @@ import { EMPTY_STUDENT, readErrors, toFormData } from "./studentForm";
 import useStudentForm from "./useStudentForm";
 
 function GuardianCard({ title, guardian, errorOf, onChange, onRemove }) {
+  const { t } = useTranslation();
   return (
     <section className="ui-card ns-card" aria-label={title}>
       <div className="ns-card-head">
         <h2 className="ui-heading">{title}</h2>
         {onRemove && (
           <button type="button" className="ui-link is-danger" onClick={onRemove}>
-            Remove
+            {t("common.remove")}
           </button>
         )}
       </div>
@@ -25,6 +27,7 @@ function GuardianCard({ title, guardian, errorOf, onChange, onRemove }) {
 
 // classId and yearId: what is chosen already
 function AddStudentForm({ classes, years, classId, yearId, onCreated }) {
+  const { t } = useTranslation();
   const {
     student,
     errors,
@@ -61,19 +64,19 @@ function AddStudentForm({ classes, years, classId, yearId, onCreated }) {
 
   let note = errors.form;
   if (!note && tries > 0 && missing.count) {
-    note = `${missing.count} ${missing.count === 1 ? "field" : "fields"} missing`;
+    note = t("students.fieldsMissing", { count: missing.count });
   }
 
   return (
     <form className="ns-form" ref={formRef} noValidate onSubmit={handleSubmit}>
       <header className="ns-bar">
-        <h1 className="ui-title">New student</h1>
+        <h1 className="ui-title">{t("nav.newStudent")}</h1>
         <div className="ui-actions">
           <p className="ui-error" role="status">
             {note}
           </p>
           <Link className="ui-button" to="/students">
-            Cancel
+            {t("common.cancel")}
           </Link>
           <button
             type="submit"
@@ -81,16 +84,16 @@ function AddStudentForm({ classes, years, classId, yearId, onCreated }) {
             disabled={busy}
             aria-busy={busy}
           >
-            {busy ? "Adding…" : "Add student"}
+            {busy ? t("common.adding") : t("students.add")}
           </button>
         </div>
       </header>
 
       <div className="ns-columns">
-        <section className="ui-card ns-card" aria-label="Student">
+        <section className="ui-card ns-card" aria-label={t("common.student")}>
           <PhotoField
             person={student}
-            placeholder="Student"
+            placeholder={t("common.student")}
             error={errors.photo}
             onChange={(photo) => change({ photo })}
           />
@@ -107,7 +110,11 @@ function AddStudentForm({ classes, years, classId, yearId, onCreated }) {
           {student.guardians.map((guardian, index) => (
             <GuardianCard
               key={guardian.key}
-              title={student.guardians.length > 1 ? `Guardian ${index + 1}` : "Guardian"}
+              title={
+                student.guardians.length > 1
+                  ? t("students.guardianNumber", { number: index + 1 })
+                  : t("profile.relationships.guardian")
+              }
               guardian={guardian}
               errorOf={guardianErrorOf(guardian.key)}
               onChange={(changes) => changeGuardian(guardian.key, changes)}
@@ -116,7 +123,7 @@ function AddStudentForm({ classes, years, classId, yearId, onCreated }) {
           ))}
           <button type="button" className="ns-more" onClick={addGuardian}>
             <Plus size={20} aria-hidden="true" />
-            Add another guardian
+            {t("students.addGuardianMore")}
           </button>
         </div>
       </div>

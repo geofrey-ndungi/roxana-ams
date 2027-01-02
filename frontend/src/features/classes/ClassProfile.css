@@ -225,6 +225,10 @@
     width: 54px;
   }
 
+  :lang(sw) .cp-table th:nth-child(2) {
+    width: 76px;
+  }
+
   .cp-table th:nth-child(3) {
     width: 114px;
   }

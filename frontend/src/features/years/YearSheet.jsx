@@ -1,12 +1,12 @@
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import DatePicker from "../../components/DatePicker";
 import Dialog from "../../components/Dialog";
-import { plural } from "../../utils/format";
+import { formatWeekdayShort } from "../../utils/format";
 import TermStrip from "./TermStrip";
 import {
-  ROW_NAMES,
   countLeftOut,
   draftForEdit,
   draftForNew,
@@ -19,7 +19,10 @@ const sayFull = (iso) => sayDate(iso, { weekday: "short", year: "numeric" }).rep
 // Adds a year, or changes one. year: the one to change, or null for a new one.
 // onDone(message): it was saved or deleted
 function YearSheet({ year, years, today, onDone, onClose }) {
-  const [before] = useState(() => (year ? draftForEdit(year, years) : draftForNew(years)));
+  const { t } = useTranslation();
+  const [before] = useState(() =>
+    year ? draftForEdit(year, years) : draftForNew(years),
+  );
   const [draft, setDraft] = useState(before);
   const [hasOwnDates, setHasOwnDates] = useState(false);
   const [asking, setAsking] = useState(null); // "discard", "dates", "delete" or null
@@ -35,7 +38,7 @@ function YearSheet({ year, years, today, onDone, onClose }) {
   const isSaved = isSame && Boolean(year?.terms.length);
   const isWrong = Boolean(problems.name) || problems.rows.some(Boolean);
   const leftOut = year ? countLeftOut(year, draft.rows) : 0;
-  const title = year ? `Edit ${year.year}` : "New year";
+  const title = year ? t("common.editThat", { name: year.year }) : t("years.new");
 
   const change = (next) => {
     setDraft(next);
@@ -68,11 +71,7 @@ function YearSheet({ year, years, today, onDone, onClose }) {
       onDone(message);
     } catch (requestError) {
       const { status, data } = requestError.response || {};
-      setError(
-        status === 400 && data?.detail
-          ? data.detail
-          : "Nothing was saved. Check your connection and try again",
-      );
+      setError(status === 400 && data?.detail ? data.detail : t("common.nothingSaved"));
       setBusy(false);
       setAsking(null);
     }
@@ -91,7 +90,7 @@ function YearSheet({ year, years, today, onDone, onClose }) {
         year
           ? api.put(`/academic-years/${year.id}/`, body)
           : api.post("/academic-years/", body),
-      `${draft.year} saved`,
+      t("years.saved", { year: draft.year }),
     );
   };
 
@@ -101,31 +100,36 @@ function YearSheet({ year, years, today, onDone, onClose }) {
     else setAsking("discard");
   };
 
-  const cancel = { label: "Cancel", onClick: () => setAsking(null) };
+  const cancel = { label: t("common.cancel"), onClick: () => setAsking(null) };
   const questions = {
     discard: {
-      title: "Discard changes?",
-      left: { label: "Keep editing", onClick: () => setAsking(null) },
-      right: { label: "Discard", onClick: onClose, isDanger: true },
+      title: t("announcements.askDiscardChanges"),
+      left: { label: t("announcements.keepEditing"), onClick: () => setAsking(null) },
+      right: { label: t("students.discard"), onClick: onClose, isDanger: true },
     },
     dates: {
-      title: "Save these dates?",
-      text: `${plural(leftOut, "day")} with attendance will be outside the terms. Nothing is deleted.`,
+      title: t("years.askDates"),
+      text: t("years.leftOut", { count: leftOut }),
       left: cancel,
-      right: { label: busy ? "Saving" : "Save", onClick: save },
+      right: { label: busy ? t("common.savingShort") : t("common.save"), onClick: save },
     },
     delete: {
-      title: `Delete ${year?.year}?`,
-      text: "You can’t undo this.",
+      title: t("common.askDelete", { name: year?.year }),
+      text: t("common.cantUndo"),
       left: cancel,
       right: {
-        label: busy ? "Deleting" : "Delete",
+        label: busy ? t("common.deleting") : t("common.delete"),
         isDanger: true,
         onClick: () =>
-          send(() => api.delete(`/academic-years/${year.id}/`), `${year.year} deleted`),
+          send(
+            () => api.delete(`/academic-years/${year.id}/`),
+            t("years.deleted", { year: year.year }),
+          ),
       },
     },
   };
+
+  const rowName = (row) => (row ? `Term ${row}` : t("years.dates"));
 
   return (
     <>
@@ -150,11 +154,15 @@ function YearSheet({ year, years, today, onDone, onClose }) {
         >
           <header className="sheet-head">
             <button type="button" className="ui-link" disabled={busy} onClick={leave}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <h2>{title}</h2>
-            <button type="submit" className="ui-link" disabled={busy || isWrong || isSaved}>
-              {busy ? "Saving" : "Save"}
+            <button
+              type="submit"
+              className="ui-link"
+              disabled={busy || isWrong || isSaved}
+            >
+              {busy ? t("common.savingShort") : t("common.save")}
             </button>
           </header>
 
@@ -167,12 +175,12 @@ function YearSheet({ year, years, today, onDone, onClose }) {
             <div className="sheet-group">
               <div className="ay-line">
                 <div className="ay-pair">
-                  <label htmlFor={yearId}>Year</label>
+                  <label htmlFor={yearId}>{t("common.year")}</label>
                   <input
                     id={yearId}
                     inputMode="numeric"
                     autoComplete="off"
-                    placeholder="Required"
+                    placeholder={t("password.required")}
                     readOnly={busy}
                     aria-invalid={Boolean(problems.name)}
                     aria-describedby={noteId}
@@ -186,25 +194,25 @@ function YearSheet({ year, years, today, onDone, onClose }) {
               </div>
 
               {draft.rows.map((dates, row) => (
-                <div key={ROW_NAMES[row]} className="ay-line" role="group" aria-label={ROW_NAMES[row]}>
+                <div key={row} className="ay-line" role="group" aria-label={rowName(row)}>
                   <div className="ay-pair">
-                    <span>{ROW_NAMES[row]}</span>
+                    <span>{rowName(row)}</span>
                     {dates.map((iso, side) => (
                       <DatePicker
                         key={side}
                         align="start"
                         value={iso}
                         today={dates[0] || draft.rows[0][0] || today}
-                        label={`${side ? "Ends" : "Starts"} ${iso ? sayFull(iso) : ""}`.trim()}
+                        label={`${side ? t("years.ends") : t("years.starts")} ${iso ? sayFull(iso) : ""}`.trim()}
                         onChange={(next) => changeDate(row, side, next)}
                       >
                         {iso ? (
                           <span>
-                            <span className="ay-day">{sayDate(iso, { weekday: "short" }).slice(0, 3)} </span>
+                            <span className="ay-day">{formatWeekdayShort(iso)} </span>
                             {sayDate(iso, { year: "numeric" })}
                           </span>
                         ) : (
-                          <span className="ui-soft">Add date</span>
+                          <span className="ui-soft">{t("years.addDate")}</span>
                         )}
                       </DatePicker>
                     ))}
@@ -232,7 +240,7 @@ function YearSheet({ year, years, today, onDone, onClose }) {
                 disabled={busy}
                 onClick={() => setAsking("delete")}
               >
-                Delete year
+                {t("years.delete")}
               </button>
             )}
           </div>

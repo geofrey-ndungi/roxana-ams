@@ -1,12 +1,14 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import RateBar from "../../../components/RateBar";
 import Segments from "../../../components/Segments";
 import { formatDate, formatWeekdayShort } from "../../../utils/format";
 import { percent } from "../../dashboard/attendance";
+import { withWords } from "../../../i18n/words";
 
 const SPANS = [
-  { value: "days", label: "2 weeks" },
-  { value: "weeks", label: "Term" },
+  { value: "days", label: "attendance.twoWeeks" },
+  { value: "weeks", label: "attendance.term" },
 ];
 
 const mondayOf = (iso) => {
@@ -18,16 +20,17 @@ const mondayOf = (iso) => {
 // days and weeks: [{ date, rate }], the oldest first. A week has the date of its Monday.
 // isStill: the bars are there at once instead of growing
 function Trend({ days, weeks, day, isStill, onPick }) {
+  const { t } = useTranslation();
   const [span, setSpan] = useState(null);
   const shown = span || "days";
 
   return (
     <section className="aa-trend">
       <header>
-        <h2>Attendance trend</h2>
+        <h2>{t("attendance.trend")}</h2>
         <Segments
-          label="How far back"
-          options={SPANS}
+          label={t("attendance.howFarBack")}
+          options={withWords(SPANS)}
           value={shown}
           onChange={setSpan}
         />
@@ -40,7 +43,9 @@ function Trend({ days, weeks, day, isStill, onPick }) {
                   type="button"
                   aria-pressed={date === day}
                   aria-label={`${formatWeekdayShort(date)} ${formatDate(date)}, ${
-                    rate === null ? "not marked" : percent(rate)
+                    rate === null
+                      ? t("attendance.notMarkedSmall")
+                      : percent(rate)
                   }`}
                   onClick={() => onPick(date)}
                 >
@@ -56,7 +61,7 @@ function Trend({ days, weeks, day, isStill, onPick }) {
                 key={date}
                 className={date === mondayOf(day) ? "is-now" : undefined}
               >
-                <span className="ui-hidden">Week of</span>
+                <span className="ui-hidden">{t("attendance.weekOf")}</span>
                 <RateBar
                   rate={rate}
                   index={index}
@@ -70,7 +75,7 @@ function Trend({ days, weeks, day, isStill, onPick }) {
             ))}
       </ul>
       {shown === "weeks" && weeks.length === 0 && (
-        <p className="ui-soft">No attendance this term</p>
+        <p className="ui-soft">{t("home.noAttendance")}</p>
       )}
     </section>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import { downloadCsv, formatDayFull } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
@@ -11,17 +12,19 @@ import { percent } from "./attendance";
 const ADMIN_URL = `http://${window.location.hostname}:8000/admin/`;
 
 const CLASS_STATUS = {
-  RECORDED: "Recorded",
-  PARTLY_RECORDED: "Partly recorded",
-  NOT_MARKED: "Not marked",
-  NO_STUDENTS: "No students",
+  RECORDED: "attendance.recorded",
+  PARTLY_RECORDED: "attendance.partlyRecorded",
+  NOT_MARKED: "attendance.NONE",
+  NO_STUDENTS: "reportCards.noStudents",
 };
 
 function PresentToday({ schoolClass, index, hasSchool }) {
+  const { t } = useTranslation();
   const { status, rate, recorded, student_count: students } = schoolClass;
-  if (status === "NO_STUDENTS") return <span className="ui-soft">No students</span>;
-  if (!hasSchool) return <span className="ui-soft">No school</span>;
-  if (status === "NOT_MARKED") return <span className="ov-waiting">Not marked</span>;
+  if (status === "NO_STUDENTS")
+    return <span className="ui-soft">{t("reportCards.noStudents")}</span>;
+  if (!hasSchool) return <span className="ui-soft">{t("attendance.noSchool")}</span>;
+  if (status === "NOT_MARKED") return <span className="ov-waiting">{t("attendance.NONE")}</span>;
   return (
     <span className="ov-present">
       <span className="ov-track" aria-hidden="true">
@@ -30,7 +33,7 @@ function PresentToday({ schoolClass, index, hasSchool }) {
       <b>{percent(rate)}</b>
       {status === "PARTLY_RECORDED" && (
         <span className="ov-waiting">
-          {recorded} of {students} marked
+          {t("attendance.markedOf", { marked: recorded, of: students })}
         </span>
       )}
     </span>
@@ -38,14 +41,15 @@ function PresentToday({ schoolClass, index, hasSchool }) {
 }
 
 function ClassTable({ classes, hasSchool }) {
+  const { t } = useTranslation();
   return (
     <table className="ov-table">
       <thead>
         <tr>
-          <th scope="col">Class</th>
-          <th scope="col">Class teacher</th>
-          <th scope="col">Students</th>
-          <th scope="col">Present today</th>
+          <th scope="col">{t("common.class")}</th>
+          <th scope="col">{t("account.classTeacherPlain")}</th>
+          <th scope="col">{t("nav.students")}</th>
+          <th scope="col">{t("attendance.presentToday")}</th>
         </tr>
       </thead>
       <tbody>
@@ -59,9 +63,9 @@ function ClassTable({ classes, hasSchool }) {
                 <Link
                   to={`/classes/${schoolClass.id}`}
                   state={{ edit: true }}
-                  aria-label={`Add class teacher to ${schoolClass.name}`}
+                  aria-label={t("attendance.addTeacherTo", { name: schoolClass.name })}
                 >
-                  Add class teacher
+                  {t("attendance.addTeacher")}
                 </Link>
               )}
             </td>
@@ -77,16 +81,17 @@ function ClassTable({ classes, hasSchool }) {
 }
 
 function SchoolTotals({ totals }) {
+  const { t } = useTranslation();
   const rows = [
-    ["Students", totals.students, "/students"],
-    ["Teachers", totals.teachers, "/teachers"],
-    ["Classes", totals.classes, "/classes"],
-    ["Subjects", totals.subjects, "/subjects"],
+    [t("nav.students"), totals.students, "/students"],
+    [t("nav.teachers"), totals.teachers, "/teachers"],
+    [t("nav.classes"), totals.classes, "/classes"],
+    [t("nav.subjects"), totals.subjects, "/subjects"],
   ];
   return (
     <section className="ov-totals">
       <header>
-        <h2>School</h2>
+        <h2>{t("home.school")}</h2>
       </header>
       {rows.map(([label, count, to]) => (
         <Link key={to} to={to}>
@@ -99,6 +104,7 @@ function SchoolTotals({ totals }) {
 }
 
 function AdminDashboard() {
+  const { t } = useTranslation();
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [asked, setAsked] = useState(0); // goes up to load it again
@@ -134,9 +140,9 @@ function AdminDashboard() {
     return (
       <div className="ui-panes ov-page">
         <div className="ui-message ov-message" role="alert">
-          <h2>The overview didn’t load</h2>
+          <h2>{t("home.overviewFailed")}</h2>
           <button type="button" className="ui-button is-small" onClick={loadAgain}>
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -151,8 +157,8 @@ function AdminDashboard() {
     return (
       <div className="ui-panes ov-page">
         <div className="ui-message ov-message">
-          <h2>No classes yet</h2>
-          <p>Create a class and give it a teacher so attendance can be recorded.</p>
+          <h2>{t("printing.noClasses")}</h2>
+          <p>{t("home.createClassNote")}</p>
           <div className="ov-message-actions">
             <a
               className="ui-button is-small is-primary"
@@ -160,10 +166,10 @@ function AdminDashboard() {
               target="_blank"
               rel="noreferrer"
             >
-              Create a class
+              {t("home.createClass")}
             </a>
             <button type="button" className="ui-button is-small" onClick={loadAgain}>
-              Check again
+              {t("common.checkAgain")}
             </button>
           </div>
         </div>
@@ -173,13 +179,20 @@ function AdminDashboard() {
 
   const exportReport = () =>
     downloadCsv(`school-overview-${today}.csv`, [
-      ["Class", "Class teacher", "Students", "Recorded today", "Status", "Present rate"],
+      [
+        t("common.class"),
+        t("account.classTeacherPlain"),
+        t("nav.students"),
+        t("attendance.recordedToday"),
+        t("attendance.status"),
+        t("attendance.presentRate"),
+      ],
       ...classes.map((c) => [
         c.name,
-        c.teacher || "Unassigned",
+        c.teacher || t("attendance.unassigned"),
         c.student_count,
         c.recorded,
-        CLASS_STATUS[c.status],
+        t(CLASS_STATUS[c.status]),
         c.rate === null ? "" : `${c.rate}%`,
       ]),
     ]);
@@ -195,11 +208,11 @@ function AdminDashboard() {
       <div className="ov-main">
         <header className="ov-head">
           <div>
-            <h1>School overview</h1>
+            <h1>{t("home.overview")}</h1>
             <p className="ui-soft">{formatDayFull(today)}</p>
           </div>
           <button type="button" className="ui-button is-beside-new" onClick={exportReport}>
-            Export report
+            {t("common.exportReport")}
           </button>
         </header>
         <div className="ov-attendance">
@@ -208,18 +221,21 @@ function AdminDashboard() {
             rate={attendance.rate}
             note={
               hasSchool
-                ? `${attendance.classes_recorded} of ${attendance.classes_total} classes marked`
-                : "No school today"
+                ? t("attendance.classesMarked", {
+                    done: attendance.classes_recorded,
+                    of: attendance.classes_total,
+                  })
+                : t("attendance.noSchoolToday")
             }
           />
           <LastDays days={trend} today={today} isTodayDone={isTodayDone} />
         </div>
         <section className="ov-classes">
-          <h2>Classes</h2>
+          <h2>{t("nav.classes")}</h2>
           <ClassTable classes={classes} hasSchool={hasSchool} />
         </section>
       </div>
-      <aside className="ov-side" aria-label="School">
+      <aside className="ov-side" aria-label={t("home.school")}>
         {news && <News items={news} isOffice />}
         <SchoolTotals totals={totals} />
       </aside>

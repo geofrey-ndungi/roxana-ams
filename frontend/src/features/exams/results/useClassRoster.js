@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import i18next from "i18next";
 import api from "../../../api/axios";
 import { errorMessage } from "./examHelpers";
 
@@ -23,7 +24,7 @@ function useClassRoster(exam, onError) {
       })
       .catch((requestError) => {
         if (active) {
-          onError(errorMessage(requestError, "Couldn't load the class roster."));
+          onError(errorMessage(requestError, i18next.t("results.rosterFailed")));
         }
       });
     return () => {

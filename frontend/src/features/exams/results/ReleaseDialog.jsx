@@ -1,6 +1,6 @@
+import { useTranslation } from "react-i18next";
 import AlertDialog from "../../../components/AlertDialog";
 import Switch from "../../../components/Switch";
-import { plural } from "../../../utils/format";
 import { joinNames } from "../../announcements/announcement";
 import { examName } from "../examAnalytics";
 
@@ -14,6 +14,7 @@ function ReleaseDialog({
   onConfirm,
   onClose,
 }) {
+  const { t } = useTranslation();
   const students = exams.reduce((sum, exam) => sum + exam.student_count, 0);
   // "Grade 7" stays together at the end of a line
   const classes = joinNames(exams.map((exam) => exam.class_name.replace(/ /g, "\u00a0")));
@@ -21,18 +22,21 @@ function ReleaseDialog({
 
   return (
     <AlertDialog
-      title="Release results?"
-      text={`${plural(students, "student")} in ${classes} will see their marks for ${name}.`}
+      title={t("results.askRelease")}
+      text={t("results.willSee", { count: students, classes, name })}
       isCareful
       busy={busy}
-      left={{ label: "Cancel", onClick: onClose }}
-      right={{ label: busy ? "Releasing" : "Release", onClick: onConfirm }}
+      left={{ label: t("common.cancel"), onClick: onClose }}
+      right={{
+        label: busy ? t("results.releasing") : t("results.releaseShort"),
+        onClick: onConfirm,
+      }}
       onClose={onClose}
     >
       <div className="alert-option">
-        <span aria-hidden="true">Show their position</span>
+        <span aria-hidden="true">{t("results.showPosition")}</span>
         <Switch
-          label="Show their position"
+          label={t("results.showPosition")}
           checked={includeRankings}
           disabled={busy}
           onChange={onIncludeRankingsChange}

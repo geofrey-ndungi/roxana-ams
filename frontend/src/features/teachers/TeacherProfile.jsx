@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, SquarePen } from "lucide-react";
 import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import Avatar from "../../components/Avatar";
 import ContactRow from "../../components/ContactRow";
@@ -27,6 +28,7 @@ const groupByClass = (assignments) => {
 };
 
 function TeacherProfile() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const { teacherId } = useParams();
   const isAdmin = user?.role === "ADMIN";
@@ -71,7 +73,7 @@ function TeacherProfile() {
   const backLink = (
     <Link className="ui-link ui-back" to="/teachers">
       <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-      Teachers
+      {t("nav.teachers")}
     </Link>
   );
 
@@ -83,7 +85,6 @@ function TeacherProfile() {
           <LoadProblem
             problem={problem}
             name="teacher"
-            list="teachers"
             listPath="/teachers"
             retrying={retrying}
             onRetry={() => {
@@ -92,7 +93,7 @@ function TeacherProfile() {
             }}
           />
         ) : (
-          <PageSkeleton label="Loading teacher" cards={[[240, 320]]} />
+          <PageSkeleton label={t("teachers.loadingOne")} cards={[[240, 320]]} />
         )}
       </div>
     );
@@ -109,7 +110,9 @@ function TeacherProfile() {
         <div>
           <h1 className="ui-title">{teacher.name}</h1>
           <p className="ui-sub">
-            {ownClasses.length ? `Class teacher, ${ownClasses.join(", ")}` : "Teacher"}
+            {ownClasses.length
+              ? t("profile.classTeacher", { classes: ownClasses.join(", ") })
+              : t("common.teacher")}
           </p>
         </div>
         <div className="ui-identity-actions">
@@ -120,14 +123,14 @@ function TeacherProfile() {
             onClick={() => setEditing(true)}
           >
             <SquarePen size={17} strokeWidth={1.8} aria-hidden="true" />
-            Edit teacher
+            {t("teachers.edit")}
           </button>
         </div>
       </header>
 
       <div className="ui-row tp-columns">
         <section className="ui-card has-rows tp-contact">
-          <h2 className="ui-heading">Contact</h2>
+          <h2 className="ui-heading">{t("teachers.contact")}</h2>
           <ul className="contact-rows">
             <ContactRow way="phone" value={teacher.phone_number} />
             <ContactRow way="email" value={teacher.email} />
@@ -135,9 +138,9 @@ function TeacherProfile() {
         </section>
 
         <section className="ui-card has-rows tp-lessons">
-          <h2 className="ui-heading">Teaches</h2>
+          <h2 className="ui-heading">{t("profile.teaches")}</h2>
           {teaching.length === 0 ? (
-            <p className="ui-empty">No subjects yet.</p>
+            <p className="ui-empty">{t("teachers.noSubjects")}</p>
           ) : (
             <ul className="tp-list">
               {teaching.map((schoolClass) => (
@@ -145,7 +148,10 @@ function TeacherProfile() {
                   <Link className="ui-link" to={`/classes/${schoolClass.id}`}>
                     {schoolClass.name}
                   </Link>
-                  <ul className="tp-subjects" aria-label={`Subjects in ${schoolClass.name}`}>
+                  <ul
+                    className="tp-subjects"
+                    aria-label={t("teachers.subjectsIn", { name: schoolClass.name })}
+                  >
                     {schoolClass.subjects.map((subject) => (
                       <li
                         key={subject.id}

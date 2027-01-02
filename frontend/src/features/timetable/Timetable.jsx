@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { ChevronsUpDown, Printer } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
+import i18next from "i18next";
+import { useTranslation } from "react-i18next";
 import CustomDropdown from "../../components/CustomDropdown";
 import Toast from "../../components/Toast";
 import CopyTimetableSheet from "./CopyTimetableSheet";
@@ -9,7 +11,6 @@ import PrintTimetableDialog from "./PrintTimetableDialog";
 import TimetableCalendar from "./TimetableCalendar";
 import { placeLabel } from "./timetable";
 import api from "../../api/axios";
-import { plural } from "../../utils/format";
 import { currentOf } from "../../utils/years";
 import "./Timetable.css";
 
@@ -23,6 +24,7 @@ const prettyTermName = (name) => {
 };
 
 function Timetable() {
+  const { t } = useTranslation();
   const { user } = useOutletContext();
   const isAdmin = user?.role === "ADMIN";
 
@@ -70,7 +72,7 @@ function Timetable() {
         setTermId(current ? current.id : null);
         setClassId(classes.data.length ? classes.data[0].id : null);
       } catch (err) {
-        setSetupError("Failed to load the timetable.");
+        setSetupError(i18next.t("timetable.setupFailed"));
         console.error(err);
       }
     };
@@ -103,7 +105,7 @@ function Timetable() {
           if (!cancelled && found) setSources(found.data);
         }
       } catch (err) {
-        if (!cancelled) setLessonsError("Couldn't load the lessons for this term.");
+        if (!cancelled) setLessonsError(i18next.t("timetable.lessonsFailed"));
         console.error(err);
       } finally {
         if (!cancelled) setLessonsLoading(false);
@@ -132,7 +134,7 @@ function Timetable() {
 
   if (!setup) {
     return (
-      <div className="ui-page" role="status" aria-label="Loading timetable">
+      <div className="ui-page" role="status" aria-label={t("timetable.loading")}>
         <div className="ui-header">
           <span className="ui-bone is-title" />
         </div>
@@ -172,7 +174,7 @@ function Timetable() {
     const busy = {};
     lessons.forEach((l) => {
       if (l.day === day && l.period === periodId && l.school_class !== classId) {
-        busy[l.teacher] = classById[l.school_class]?.name || "another class";
+        busy[l.teacher] = classById[l.school_class]?.name || t("timetable.anotherClass");
       }
     });
     return busy;
@@ -180,11 +182,11 @@ function Timetable() {
 
   // Things the admin still has to create before a timetable is possible
   const missing = [];
-  if (terms.length === 0) missing.push("a term");
-  if (classes.length === 0) missing.push("a class");
-  if (lessonPeriods.length === 0) missing.push("periods");
-  if (subjects.length === 0) missing.push("subjects");
-  if (teachers.length === 0) missing.push("teachers");
+  if (terms.length === 0) missing.push(t("needs.term"));
+  if (classes.length === 0) missing.push(t("needs.class"));
+  if (lessonPeriods.length === 0) missing.push(t("needs.periods"));
+  if (subjects.length === 0) missing.push(t("needs.subjects"));
+  if (teachers.length === 0) missing.push(t("needs.teachers"));
 
   const canShowGrid = terms.length > 0 && classes.length > 0 && lessonPeriods.length > 0;
   const editingNextPeriod = editing
@@ -219,7 +221,7 @@ function Timetable() {
     <div className="ui-page ui-enter">
       <header className="ui-header">
         <div>
-          <h1 className="ui-title">Timetable</h1>
+          <h1 className="ui-title">{t("nav.timetable")}</h1>
         </div>
         {canShowGrid && (
           <div className="ui-actions tt-actions">
@@ -227,17 +229,17 @@ function Timetable() {
               <button
                 type="button"
                 className="ui-button is-primary"
-                aria-label="Import from another term"
+                aria-label={t("timetable.importFromOther")}
                 onClick={() => setCopying(true)}
               >
-                Import
+                {t("timetable.import")}
               </button>
             )}
             <div className="tt-group">
               <CustomDropdown
                 fits
                 Icon={ChevronsUpDown}
-                label="Term"
+                label={t("attendance.term")}
                 value={termId ?? ""}
                 onChange={(value) => setTermId(Number(value))}
                 options={terms.map((term) => ({
@@ -248,7 +250,7 @@ function Timetable() {
               <CustomDropdown
                 fits
                 Icon={ChevronsUpDown}
-                label="Class"
+                label={t("common.class")}
                 value={classId ?? ""}
                 onChange={(value) => {
                   setClassId(Number(value));
@@ -266,7 +268,7 @@ function Timetable() {
               onClick={() => setPrinting(true)}
             >
               <Printer size={17} strokeWidth={2} aria-hidden="true" />
-              Print
+              {t("common.print")}
             </button>
           </div>
         )}
@@ -274,10 +276,10 @@ function Timetable() {
 
       {missing.length > 0 && (
         <div className="ui-message tt-notice">
-          <h2>The timetable needs a few things first</h2>
-          <p>Add {missing.join(", ")}.</p>
+          <h2>{t("timetable.needsFirst")}</h2>
+          <p>{t("timetable.addThese", { things: missing.join(", ") })}</p>
           <a className="ui-button" href={ADMIN_URL} target="_blank" rel="noreferrer">
-            Open Django admin
+            {t("timetable.openDjango")}
           </a>
         </div>
       )}
@@ -351,7 +353,7 @@ function Timetable() {
             setLessons(copied);
             setCopying(false);
             setJustCopied(true);
-            setToast(`${plural(copied.length, "lesson")} imported`);
+            setToast(t("timetable.imported", { count: copied.length }));
           }}
         />
       )}

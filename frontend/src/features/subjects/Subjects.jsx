@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { Navigate, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import AlertDialog from "../../components/AlertDialog";
 import CustomDropdown from "../../components/CustomDropdown";
 import SearchField from "../../components/SearchField";
 import Toast from "../../components/Toast";
-import { plural } from "../../utils/format";
 import { retryPause } from "../../utils/retry";
+import { fromServer } from "../../i18n/server";
 import { byName } from "../announcements/announcement";
 import useNarrow from "../announcements/useNarrow";
 import SubjectSheet from "./SubjectSheet";
@@ -49,9 +50,11 @@ function Row({ subject, isOpen, isFresh, onOpen }) {
 
 // One class of the subject: who teaches it there, and how often
 function ClassRow({ row, teachers, disabled, onChoose }) {
+  const { t } = useTranslation();
   const options = teachers.map(({ id, name }) => ({ value: String(id), label: name }));
   // Lessons in the timetable always need a teacher
-  if (row.teacher && !row.in_timetable) options.unshift({ value: "", label: "No teacher" });
+  if (row.teacher && !row.in_timetable)
+    options.unshift({ value: "", label: t("attendance.noTeacher") });
   return (
     <tr>
       <th scope="row">{row.name}</th>
@@ -59,23 +62,26 @@ function ClassRow({ row, teachers, disabled, onChoose }) {
         <CustomDropdown
           isSmall
           className={`sj-teacher ${row.teacher ? "" : "is-missing"}`}
-          label={`Teacher for ${row.name}`}
-          placeholder="No teacher"
+          label={t("subjects.teacherFor", { name: row.name })}
+          placeholder={t("attendance.noTeacher")}
           value={row.teacher ?? "none"}
           options={options}
           disabled={disabled}
           onChange={(value) => onChoose(value ? Number(value) : null)}
         />
         {row.also.length > 0 && (
-          <span className="sj-also">Some lessons are with {row.also.join(", ")}</span>
+          <span className="sj-also">{t("subjects.someWith", { names: row.also.join(", ") })}</span>
         )}
       </td>
-      <td className={`is-end ${row.lessons ? "" : "sj-none"}`}>{row.lessons || "None yet"}</td>
+      <td className={`is-end ${row.lessons ? "" : "sj-none"}`}>
+        {row.lessons || t("home.noneYet")}
+      </td>
     </tr>
   );
 }
 
 function Reader({ subject, teachers, busy, onBack, onEdit, onDelete, onChoose }) {
+  const { t } = useTranslation();
   const headingRef = useRef(null);
 
   // On a phone the list is gone now, so the focus comes along
@@ -89,12 +95,12 @@ function Reader({ subject, teachers, busy, onBack, onEdit, onDelete, onChoose })
         {onBack && (
           <button type="button" className="ui-link an-back" onClick={onBack}>
             <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-            All
+            {t("common.all")}
           </button>
         )}
         <div className="an-actions">
-          <IconButton icon={Pencil} label="Edit" onClick={onEdit} />
-          <IconButton icon={Trash2} label="Delete" isDanger onClick={onDelete} />
+          <IconButton icon={Pencil} label={t("common.edit")} onClick={onEdit} />
+          <IconButton icon={Trash2} label={t("common.delete")} isDanger onClick={onDelete} />
         </div>
       </header>
       {/* The key makes another one start at the top again */}
@@ -108,10 +114,10 @@ function Reader({ subject, teachers, busy, onBack, onEdit, onDelete, onChoose })
             <table className="ui-table sj-table">
               <thead>
                 <tr>
-                  <th scope="col">Class</th>
-                  <th scope="col">Teacher</th>
+                  <th scope="col">{t("common.class")}</th>
+                  <th scope="col">{t("common.teacher")}</th>
                   <th scope="col" className="is-end">
-                    Lessons a week
+                    {t("home.lessonsAWeek")}
                   </th>
                 </tr>
               </thead>
@@ -135,6 +141,7 @@ function Reader({ subject, teachers, busy, onBack, onEdit, onDelete, onChoose })
 }
 
 function Empty() {
+  const { t } = useTranslation();
   return (
     <div className="an-none">
       {/* The open book from the drawing, in thin lines */}
@@ -151,14 +158,15 @@ function Empty() {
       >
         <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14" />
       </svg>
-      <h2>No subjects yet</h2>
+      <h2>{t("subjects.none")}</h2>
     </div>
   );
 }
 
 function Skeleton({ isNarrow, showsList }) {
+  const { t } = useTranslation();
   return (
-    <div className="ui-panes an-page" role="status" aria-label="Loading subjects">
+    <div className="ui-panes an-page" role="status" aria-label={t("subjects.loading")}>
       {showsList && (
         <div className="an-list">
           <div className="an-head">
@@ -199,6 +207,7 @@ function Skeleton({ isNarrow, showsList }) {
 
 // The school's subjects, the classes that take them, and who teaches them there
 function SubjectsPage() {
+  const { t } = useTranslation();
   const { subjectId: idInAddress } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -262,7 +271,7 @@ function SubjectsPage() {
     return (
       <div className="ui-panes an-page">
         <div className="an-none" role="alert">
-          <h2>Subjects didn’t load</h2>
+          <h2>{t("subjects.failed")}</h2>
           <button
             type="button"
             className="ui-button is-small"
@@ -271,7 +280,7 @@ function SubjectsPage() {
               setAsked(asked + 1);
             }}
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -292,9 +301,9 @@ function SubjectsPage() {
       setFreshId(subject.id);
       setSearch("");
       go(subject.id);
-      say(`${subject.name} added`);
+      say(t("subjects.added", { name: subject.name }));
     } else {
-      say("Saved");
+      say(t("common.saved"));
     }
   };
 
@@ -306,9 +315,13 @@ function SubjectsPage() {
         teacher: teacher?.id ?? null,
       });
       put(data);
-      say(teacher ? `${teacher.name} teaches ${row.name}` : `${row.name} has no teacher`);
+      say(
+        teacher
+          ? t("subjects.nowTeaches", { teacher: teacher.name, class: row.name })
+          : t("subjects.nowWithout", { class: row.name }),
+      );
     } catch (error) {
-      setRefused({ title: "The teacher didn’t change", text: problemOf(error) });
+      setRefused({ title: t("subjects.teacherNotChanged"), text: problemOf(error) });
     }
     setChanging(null);
     setBusy(false);
@@ -323,7 +336,10 @@ function SubjectsPage() {
 
   const askDelete = () =>
     open.kept_by
-      ? setRefused({ title: `You can’t delete ${open.name}`, text: open.kept_by })
+      ? setRefused({
+          title: t("subjects.cantDelete", { name: open.name }),
+          text: fromServer(open.kept_by),
+        })
       : setDeleting(true);
 
   const remove = async () => {
@@ -331,10 +347,10 @@ function SubjectsPage() {
     try {
       await api.delete(`/subjects/${open.id}/`);
       setSubjects(subjects.filter(({ id }) => id !== open.id));
-      say("Deleted");
+      say(t("common.deleted"));
       if (idInAddress) back();
     } catch (error) {
-      setRefused({ title: `${open.name} wasn’t deleted`, text: problemOf(error) });
+      setRefused({ title: t("subjects.notDeleted", { name: open.name }), text: problemOf(error) });
     }
     setDeleting(false);
     setBusy(false);
@@ -349,16 +365,16 @@ function SubjectsPage() {
   return (
     <div className="ui-panes an-page is-loaded">
       {showsList && (
-        <section className="an-list is-office" aria-label="All subjects">
+        <section className="an-list is-office" aria-label={t("subjects.all")}>
           <header className="an-head">
-            <h1>Subjects</h1>
-            <IconButton icon={Plus} label="New subject" onClick={() => setEditing("new")} />
+            <h1>{t("nav.subjects")}</h1>
+            <IconButton icon={Plus} label={t("subjects.new")} onClick={() => setEditing("new")} />
           </header>
           {!isEmpty && (
             <div className="an-scroll">
               <SearchField
                 className="an-search"
-                label="Search subjects"
+                label={t("subjects.search")}
                 value={search}
                 onChange={setSearch}
               />
@@ -372,7 +388,7 @@ function SubjectsPage() {
                 />
               ))}
               <div role="status">
-                {!rows.length && <p className="an-no-results">No results</p>}
+                {!rows.length && <p className="an-no-results">{t("search.none")}</p>}
               </div>
             </div>
           )}
@@ -407,11 +423,14 @@ function SubjectsPage() {
       )}
       {changing && (
         <AlertDialog
-          title={`Give ${changing.row.name} to ${changing.teacher.name}?`}
-          text="The lessons in the timetable change too."
-          left={{ label: "Cancel", onClick: () => setChanging(null) }}
+          title={t("subjects.askGive", {
+            class: changing.row.name,
+            teacher: changing.teacher.name,
+          })}
+          text={t("subjects.lessonsChange")}
+          left={{ label: t("common.cancel"), onClick: () => setChanging(null) }}
           right={{
-            label: busy ? "Changing" : "Change",
+            label: busy ? t("password.changing") : t("profile.change"),
             onClick: () => giveTo(changing.row, changing.teacher),
           }}
           busy={busy}
@@ -420,14 +439,18 @@ function SubjectsPage() {
       )}
       {deleting && (
         <AlertDialog
-          title={`Delete ${open.name}?`}
+          title={t("common.askDelete", { name: open.name })}
           text={
             open.classes.length
-              ? `It will be removed from ${plural(open.classes.length, "class", "classes")}.`
+              ? t("subjects.willBeRemoved", { count: open.classes.length })
               : undefined
           }
-          left={{ label: "Cancel", onClick: () => setDeleting(false) }}
-          right={{ label: busy ? "Deleting" : "Delete", onClick: remove, isDanger: true }}
+          left={{ label: t("common.cancel"), onClick: () => setDeleting(false) }}
+          right={{
+            label: busy ? t("common.deleting") : t("common.delete"),
+            onClick: remove,
+            isDanger: true,
+          }}
           busy={busy}
           onClose={() => setDeleting(false)}
         />

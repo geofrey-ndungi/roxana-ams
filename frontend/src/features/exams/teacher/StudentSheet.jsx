@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Avatar from "../../../components/Avatar";
 import Dialog from "../../../components/Dialog";
 import { isMissing, mark } from "../examAnalytics";
@@ -7,6 +8,7 @@ import { timeline } from "./timeline";
 
 // One student, in the learning areas this teacher has with them
 function StudentSheet({ student, paper, others, data, onClose }) {
+  const { t } = useTranslation();
   const rows = [paper, ...others].map((item) => ({
     ...item.students.find(({ id }) => id === student.id),
     key: item.key,
@@ -21,7 +23,7 @@ function StudentSheet({ student, paper, others, data, onClose }) {
         <span />
         <h2>{paper.class_name}</h2>
         <button type="button" className="ui-link" onClick={onClose}>
-          Done
+          {t("settings.done")}
         </button>
       </header>
       <div className="ta-sheet-body">
@@ -36,7 +38,7 @@ function StudentSheet({ student, paper, others, data, onClose }) {
                 <th scope="row">{row.name}</th>
                 <td>
                   {isMissing(row.mark) ? (
-                    <span className="xa-soft">Absent</span>
+                    <span className="xa-soft">{t("exams.absent")}</span>
                   ) : (
                     <b>{mark(row.mark)}</b>
                   )}
@@ -52,8 +54,8 @@ function StudentSheet({ student, paper, others, data, onClose }) {
         {items.length > 1 && (
           <div className="sheet-group ta-sheet-chart">
             <ExamLineChart
-              label={`${paper.subject_name} in each exam`}
-              names={[paper.subject_name, "Class mean"]}
+              label={t("analytics.inEachExam", { name: paper.subject_name })}
+              names={[paper.subject_name, t("analytics.classMean")]}
               items={items}
               selected={data.current}
               height={170}
