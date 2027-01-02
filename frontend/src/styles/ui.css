@@ -9,7 +9,7 @@
   flex: none;
   width: 100%;
   max-width: 1760px;
-  padding: 16px 40px 44px;
+  padding: 20px var(--edge) 44px;
   color: var(--ink);
   font-size: 15px;
   line-height: 20px;

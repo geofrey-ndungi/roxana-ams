@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
 import Avatar from "../components/Avatar";
 import LanguageMenu from "./LanguageMenu";
 import WorkspaceSearch from "./WorkspaceSearch";
@@ -8,39 +7,33 @@ import "./WorkspaceBar.css";
 
 const CAN_SEARCH = ["ADMIN", "TEACHER"];
 
-// Whether the page is scrolled, so that something is under the bar. That is either
-// the window or a page that scrolls by itself.
-function useScrolled() {
-  const { pathname } = useLocation();
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const check = (event) => {
-      const box = event?.target;
-      if (!box || box === document) setIsScrolled(window.scrollY > 2);
-      else if (box.matches?.(".app-main > .ui-panes, .app-main > .ov-page > *")) {
-        setIsScrolled(box.scrollTop > 2);
-      }
+// How wide the scrollbar of the window is, or 0 when the page is short
+function useScrollbarWidth(barRef) {
+  useLayoutEffect(() => {
+    const page = document.documentElement;
+    const measure = () => {
+      const width = window.innerWidth - page.clientWidth;
+      barRef.current.style.setProperty("--scrollbar", `${width}px`);
     };
-    check(); // another page starts at its top
-    document.addEventListener("scroll", check, { capture: true, passive: true });
-    return () => document.removeEventListener("scroll", check, { capture: true });
-  }, [pathname]);
-
-  return isScrolled;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, [barRef]);
 }
 
 // Glass, like the bar of a Mac app: the page scrolls under it
 function WorkspaceBar({ user, pages = [], showAccount = false, onLanguageChange }) {
   const { t } = useTranslation();
-  const isScrolled = useScrolled();
+  const barRef = useRef(null);
+  useScrollbarWidth(barRef);
   const accountName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
     user?.username ||
     "Account";
 
   return (
-    <header className={`workspace-bar ${isScrolled ? "is-scrolled" : ""}`}>
+    <header ref={barRef} className="workspace-bar">
       {CAN_SEARCH.includes(user?.role) && <WorkspaceSearch user={user} pages={pages} />}
       <div className="workspace-controls">
         {user?.school_year && (

@@ -1,8 +1,10 @@
-/* On a wide screen the bar stays at the top and the page scrolls under it. Below that
+/* The same on every page: its place, its colour and its line. Only the page changes.
+   On a wide screen the bar stays at the top and the page scrolls under it. Below that
    the bar with the menu button does, and this one scrolls away. */
 
 :root {
   --bar: 0px;
+  --edge: 28px; /* from the sides of a page to its content, and of the bar */
   --search-fill: color-mix(in srgb, var(--chart-class) 15%, transparent);
 }
 
@@ -14,7 +16,9 @@
 }
 
 .workspace-bar {
-  --bar-back: var(--page);
+  /* A long page has a scrollbar and a short one doesn't. Without this the buttons
+     would move by its width. --scrollbar is from WorkspaceBar.jsx. */
+  --end: max(12px, var(--edge) - var(--scrollbar, 0px));
   position: relative;
   z-index: 15;
   display: flex;
@@ -24,7 +28,7 @@
   gap: 16px;
   box-sizing: border-box;
   height: 64px;
-  padding: 0 40px;
+  padding: 0 var(--end) 0 var(--edge);
   color: var(--ink);
   font-size: 15px;
   line-height: 20px;
@@ -35,21 +39,9 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-bottom: 1px solid transparent;
-  background: var(--bar-back);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
   content: "";
-  transition: border-color 200ms ease;
-}
-
-/* White, like the panes below it */
-.app-main:has(> .ui-panes) > .workspace-bar {
-  --bar-back: var(--card);
-  padding: 0 28px;
-}
-
-.workspace-bar.is-scrolled::before,
-.app-main:has(> .ui-panes:not(.ex-page, .mr-page, .ov-page)) > .workspace-bar::before {
-  border-bottom-color: var(--line-strong);
 }
 
 @media screen and (min-width: 1024px) {
@@ -59,7 +51,7 @@
   }
 
   .workspace-bar::before {
-    background: color-mix(in srgb, var(--bar-back) 78%, transparent);
+    background: color-mix(in srgb, var(--card) 86%, transparent);
     backdrop-filter: blur(20px) saturate(180%);
   }
 
@@ -171,7 +163,7 @@
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .workspace-bar::before {
-    background: var(--bar-back);
+    background: var(--card);
     backdrop-filter: none;
   }
 }
