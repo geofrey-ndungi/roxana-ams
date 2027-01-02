@@ -85,8 +85,17 @@ button.workspace-language:active {
   cursor: pointer;
 }
 
-.language-menu [aria-checked="false"] svg {
+.language-menu [aria-checked="false"] .lucide-check {
   visibility: hidden;
+}
+
+.language-menu .flag {
+  flex: none;
+  width: 27px;
+  height: 18px;
+  margin-right: 4px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
 /* The mouse and the arrow keys */

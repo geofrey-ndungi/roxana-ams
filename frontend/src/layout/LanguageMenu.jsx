@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronsUpDown, Globe } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CAN_CHOOSE, LANGUAGES } from "../i18n";
+import Flag from "./Flag";
 import "./LanguageMenu.css";
 
 const MENU_ID = "language-menu";
@@ -99,6 +100,7 @@ function LanguageMenu({ onChange }) {
             }}
           >
             <Check size={17} strokeWidth={2.4} aria-hidden="true" />
+            <Flag code={language.code} />
             {language.name}
           </button>
         ))}
