@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Globe } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import Avatar from "../components/Avatar";
+import LanguageMenu from "./LanguageMenu";
 import WorkspaceSearch from "./WorkspaceSearch";
 import "./WorkspaceBar.css";
 
@@ -30,7 +31,8 @@ function useScrolled() {
 }
 
 // Glass, like the bar of a Mac app: the page scrolls under it
-function WorkspaceBar({ user, pages = [], showAccount = false }) {
+function WorkspaceBar({ user, pages = [], showAccount = false, onLanguageChange }) {
+  const { t } = useTranslation();
   const isScrolled = useScrolled();
   const accountName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
@@ -42,15 +44,16 @@ function WorkspaceBar({ user, pages = [], showAccount = false }) {
       {CAN_SEARCH.includes(user?.role) && <WorkspaceSearch user={user} pages={pages} />}
       <div className="workspace-controls">
         {user?.school_year && (
-          <span className="workspace-academic-year">Academic year {user.school_year}</span>
+          <span className="workspace-academic-year">
+            {t("bar.academicYear", { year: user.school_year })}
+          </span>
         )}
-        {/* Becomes a button when the app has a second language */}
-        <span className="workspace-language" aria-label="Language: English">
-          <Globe size={18} strokeWidth={1.7} aria-hidden="true" />
-          English
-        </span>
+        <LanguageMenu onChange={onLanguageChange} />
         {showAccount && (
-          <div className="workspace-account" aria-label={`Signed in as ${accountName}`}>
+          <div
+            className="workspace-account"
+            aria-label={t("bar.signedInAs", { name: accountName })}
+          >
             <span>{accountName}</span>
             <Avatar name={accountName} photo={user?.photo} />
           </div>

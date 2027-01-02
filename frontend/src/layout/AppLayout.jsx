@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect } from "react";
-import { flushSync } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router-dom";
 import api from "../api/axios";
 import Toast from "../components/Toast";
@@ -10,6 +10,8 @@ import AppFooter from "./AppFooter";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import WorkspaceBar from "./WorkspaceBar";
+import i18next, { showLanguage } from "../i18n";
+import { fade } from "../utils/fade";
 import { hasSession } from "../utils/session";
 import { savedTheme, showTheme } from "../utils/theme";
 import { studentNav, classTeacherNav, teacherNav, adminNav, pagesOf } from "./navConfig";
@@ -22,6 +24,7 @@ const navByRole = {
 };
 
 function AppLayout({ onLogout }) {
+  const { t } = useTranslation();
   const [user, setUser] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [theme, setTheme] = useState(savedTheme);
@@ -32,23 +35,21 @@ function AppLayout({ onLogout }) {
 
   useLayoutEffect(() => showTheme(theme), [theme]);
 
-  // Fades the whole page from one theme to the other, where the browser can.
-  const changeTheme = (value) => {
-    if (!document.startViewTransition) {
-      setTheme(value);
-      return;
-    }
-    const fade = document.startViewTransition(() =>
-      flushSync(() => setTheme(value)),
-    );
-    // A second press cuts the first fade short, which is fine.
-    fade.ready.catch(() => {});
+  const changeTheme = (value) => fade(() => setTheme(value));
+
+  // It stays changed here even when the account can't be reached
+  const changeLanguage = (code) => {
+    fade(() => showLanguage(code));
+    api
+      .patch("/me/", { language: code })
+      .catch(() => setToast(i18next.t("bar.languageNotSaved")));
   };
 
   useEffect(() => {
     const loadUser = async () => {
       try {
         const response = await api.get("/profile/me/");
+        showLanguage(response.data.language);
         setUser(response.data);
       } catch (err) {
         console.error(err);
@@ -84,7 +85,7 @@ function AppLayout({ onLogout }) {
           onClose={() => setChangingPassword(false)}
           onChanged={() => {
             setChangingPassword(false);
-            setToast("Password changed. Other devices are signed out");
+            setToast(t("account.passwordChanged"));
           }}
         />
       )}
@@ -100,9 +101,9 @@ function AppLayout({ onLogout }) {
 
   // Students, teachers and admins get a sidebar, each with their own links.
   if (nav) {
-    let subtitle = user.school_class || "No class yet";
-    if (role === "TEACHER") subtitle = isClassTeacher ? "Class Teacher" : "Teacher";
-    if (role === "ADMIN") subtitle = "Administrator";
+    let subtitle = user.school_class || t("account.noClass");
+    if (role === "TEACHER") subtitle = t(isClassTeacher ? "account.classTeacher" : "account.teacher");
+    if (role === "ADMIN") subtitle = t("account.administrator");
 
     return (
       <div className="app-shell" data-theme={theme}>
@@ -117,7 +118,11 @@ function AppLayout({ onLogout }) {
           onLogout={onLogout}
         />
         <main className="app-main">
-          <WorkspaceBar user={user} pages={pagesOf(nav)} />
+          <WorkspaceBar
+            user={user}
+            pages={pagesOf(nav)}
+            onLanguageChange={changeLanguage}
+          />
           <Outlet context={context} />
           <AppFooter />
         </main>
@@ -136,7 +141,7 @@ function AppLayout({ onLogout }) {
   return (
     <>
       <Header isLoggedIn={true} onLogout={onLogout} />
-      <WorkspaceBar user={user} showAccount />
+      <WorkspaceBar user={user} showAccount onLanguageChange={changeLanguage} />
       <Outlet context={context} />
       <AppFooter />
       {passwordSheet}

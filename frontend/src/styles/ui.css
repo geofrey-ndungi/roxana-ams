@@ -904,7 +904,7 @@ a.ui-card {
   white-space: nowrap;
 }
 
-/* The fade between the light and dark themes */
+/* The fade to another theme or language */
 ::view-transition-group(root) {
   animation-duration: 150ms;
 }

@@ -4,6 +4,7 @@ const OFF = "roxana-keep-nothing";
 const KEYS = {
   theme: "roxana-appearance",
   sidebar: "roxana-sidebar-collapsed",
+  language: "roxana-language",
   printing: "timetable-print-options",
 };
 

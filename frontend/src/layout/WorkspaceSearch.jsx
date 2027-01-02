@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Search, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import i18next from "../i18n";
 import Avatar from "../components/Avatar";
 import "./WorkspaceSearch.css";
 
@@ -21,34 +23,40 @@ function studentPage(student, isAdmin) {
   return student.in_own_class ? "/attendance" : null;
 }
 
-// Every word that was typed starts a word of the name
+// Every word that was typed starts a word of the name, which can also be the English one
 function findPages(pages, query) {
   const typed = query.toLowerCase().split(/\s+/);
   return pages
-    .map(({ label, page, icon, to }) => ({ key: to, name: page ?? label, Icon: icon, to }))
-    .filter(({ name }) => {
-      const words = name.toLowerCase().split(" ");
+    .filter(({ label, page }) => {
+      const words = ["en", i18next.language]
+        .flatMap((lng) => i18next.t(page ?? label, { lng }).toLowerCase().split(" "));
       return typed.every((start) => words.some((word) => word.startsWith(start)));
-    });
+    })
+    .map(({ label, page, icon, to }) => ({
+      key: to,
+      name: i18next.t(page ?? label),
+      Icon: icon,
+      to,
+    }));
 }
 
 function toGroups({ students = [], teachers = [], classes = [] }, pages, isAdmin) {
   const groups = [
     {
-      name: "Students",
+      name: "nav.students",
       items: students.map((student) => {
         const to = studentPage(student, isAdmin);
         return {
           key: `student-${student.id}`,
           name: student.name,
           photo: student.photo,
-          note: to ? (student.class_name ?? "No class") : "No results yet",
+          note: to ? (student.class_name ?? i18next.t("search.noClass")) : i18next.t("search.noResultsYet"),
           to,
         };
       }),
     },
     {
-      name: "Teachers",
+      name: "nav.teachers",
       items: teachers.map(({ id, name, photo }) => ({
         key: `teacher-${id}`,
         name,
@@ -57,7 +65,7 @@ function toGroups({ students = [], teachers = [], classes = [] }, pages, isAdmin
       })),
     },
     {
-      name: "Classes",
+      name: "nav.classes",
       items: classes.map(({ id, name }) => ({
         key: `class-${id}`,
         name,
@@ -65,7 +73,7 @@ function toGroups({ students = [], teachers = [], classes = [] }, pages, isAdmin
         to: `/classes/${id}`,
       })),
     },
-    { name: "Pages", items: pages },
+    { name: "search.pages", items: pages },
   ].filter(({ items }) => items.length);
 
   if (groups.length < 2) return groups;
@@ -125,6 +133,7 @@ function Result({ item, id, isActive, onPoint, onOpen }) {
 
 // pages: the ones of the sidebar, as in navConfig.js
 function WorkspaceSearch({ user, pages }) {
+  const { t } = useTranslation();
   const isAdmin = user.role === "ADMIN";
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -267,13 +276,11 @@ function WorkspaceSearch({ user, pages }) {
 
   let message = "";
   if (words && isCurrent) {
-    if (found.failed) message = "Search didn’t load";
-    else if (!items.length) message = "No results";
+    if (found.failed) message = t("search.failed");
+    else if (!items.length) message = t("search.none");
   }
 
-  const label = isAdmin
-    ? "Search students, teachers, classes and pages"
-    : "Search your students and pages";
+  const label = t(isAdmin ? "search.forAdmin" : "search.forTeacher");
 
   return (
     <>
@@ -287,13 +294,13 @@ function WorkspaceSearch({ user, pages }) {
         onBlur={() => setIsQuiet(false)}
       >
         <Search size={17} strokeWidth={2.2} aria-hidden="true" />
-        Search
+        {t("search.search")}
       </button>
 
       <dialog
         ref={dialogRef}
         className={`spot ${stage === "in" ? "is-in" : ""}`}
-        aria-label="Search"
+        aria-label={t("search.search")}
         onKeyDown={onKeyDown}
         onCancel={(event) => {
           event.preventDefault();
@@ -317,7 +324,7 @@ function WorkspaceSearch({ user, pages }) {
             aria-autocomplete="list"
             aria-activedescendant={chosen ? idOf(chosen) : undefined}
             autoComplete="off"
-            placeholder="Search"
+            placeholder={t("search.search")}
             value={query}
             onChange={(event) => change(event.target.value)}
           />
@@ -325,7 +332,7 @@ function WorkspaceSearch({ user, pages }) {
             <button
               type="button"
               className="spot-clear"
-              aria-label="Clear search"
+              aria-label={t("search.clear")}
               onClick={() => {
                 change("");
                 inputRef.current.focus();
@@ -341,10 +348,10 @@ function WorkspaceSearch({ user, pages }) {
           <div onMouseDown={(event) => event.preventDefault()}>
             <div className="spot-list">
               {message && <p className="spot-message">{message}</p>}
-              <div id={LIST_ID} role="listbox" aria-label="Results" aria-busy={isLoading}>
+              <div id={LIST_ID} role="listbox" aria-label={t("search.found")} aria-busy={isLoading}>
                 {groups.map((group) => (
-                  <div key={group.name} role="group" aria-label={group.name}>
-                    <h3>{group.name}</h3>
+                  <div key={group.name} role="group" aria-label={t(group.name)}>
+                    <h3>{t(group.name)}</h3>
                     {group.items.map((item) => (
                       <Result
                         key={item.key}
@@ -370,7 +377,7 @@ function WorkspaceSearch({ user, pages }) {
           </div>
         </div>
         <span className="ui-hidden" role="status">
-          {words && !isLoading && (message || `${items.length} results`)}
+          {words && !isLoading && (message || t("search.count", { count: items.length }))}
         </span>
       </dialog>
     </>

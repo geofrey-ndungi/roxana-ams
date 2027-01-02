@@ -1,4 +1,5 @@
 import { useLayoutEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import logo from "../assets/logo.png";
 import { hasSession } from "../utils/session";
@@ -7,6 +8,7 @@ import "./NotFound.css";
 
 // For every address that isn't a page
 function NotFound() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   useLayoutEffect(() => (hasSession() ? showTheme(savedTheme()) : undefined), []);
@@ -21,9 +23,9 @@ function NotFound() {
   return (
     <main className="not-found">
       <img src={logo} alt="Roxana School" />
-      <h1>Page not found</h1>
+      <h1>{t("notFound.title")}</h1>
       <button type="button" className="ui-button is-primary" onClick={goBack}>
-        Go back
+        {t("notFound.goBack")}
       </button>
     </main>
   );

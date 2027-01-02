@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Session
+from .models import Session, User
 from .sessions import CLAIM, sessions_in_use
 
 
@@ -22,6 +22,15 @@ class MeView(APIView):
             "last_name": user.last_name,
             "role": user.role,
         })
+
+    def patch(self, request):
+        """{language}: the one to show the app in, on every device."""
+        language = request.data.get("language")
+        if language not in User.Language.values:
+            return Response({"language": ["Choose English or Kiswahili."]}, status=400)
+        request.user.language = language
+        request.user.save(update_fields=["language"])
+        return Response({"language": language})
 
 
 class LogoutView(APIView):

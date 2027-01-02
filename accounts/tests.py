@@ -275,6 +275,38 @@ class ResetPasswordTests(TestCase):
         self.assertEqual(self.login("faith", password).status_code, 200)
 
 
+class LanguageTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("amani", password=OLD)
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+
+    def choose(self, language):
+        return self.client.patch("/api/me/", {"language": language}, format="json")
+
+    def test_the_choice_is_kept_in_the_account(self):
+        self.assertEqual(self.client.get("/api/profile/me/").data["language"], "en")
+        self.assertEqual(self.choose("sw").status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.language, "sw")
+        self.assertEqual(self.client.get("/api/profile/me/").data["language"], "sw")
+
+    def test_only_a_language_that_the_app_has(self):
+        for language in ("fr", "", None, ["sw"]):
+            self.assertEqual(self.choose(language).status_code, 400)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.language, "en")
+
+    def test_nothing_else_can_be_changed(self):
+        self.client.patch("/api/me/", {"language": "sw", "role": "ADMIN"}, format="json")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.role, "STUDENT")
+
+    def test_signed_out(self):
+        answer = APIClient().patch("/api/me/", {"language": "sw"}, format="json")
+        self.assertEqual(answer.status_code, 401)
+
+
 class SessionTests(TestCase):
     def setUp(self):
         cache.clear()

@@ -5,6 +5,7 @@ import '@fontsource-variable/inter/wght.css'
 import './styles/tokens.css'
 import './styles/ui.css'
 import './index.css'
+import './i18n'
 import App from './App.jsx'
 import AppError from './layout/AppError.jsx'
 

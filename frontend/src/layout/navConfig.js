@@ -18,50 +18,51 @@ import {
   Settings2,
 } from "lucide-react";
 
+// The labels are the names of words in i18n/en.json and sw.json.
 // An item with a "to" is a real page. An item with soon: true is greyed out.
 // "page" is its name in the search, for a label that needs the one above it.
 // To change an icon later, change the name here (and in the import above).
 
 export const studentNav = {
   main: [
-    { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
-    { label: "My Profile", icon: User, to: "/profile", section: "School management" },
-    { label: "Attendance", icon: ClipboardCheck, to: "/my-attendance", section: "Daily operations" },
-    { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
+    { label: "nav.dashboard", icon: LayoutGrid, to: "/dashboard" },
+    { label: "nav.myProfile", icon: User, to: "/profile", section: "nav.schoolManagement" },
+    { label: "nav.attendance", icon: ClipboardCheck, to: "/my-attendance", section: "nav.dailyOperations" },
+    { label: "nav.timetable", icon: Calendar, to: "/timetable", section: "nav.dailyOperations" },
     {
-      label: "Examinations",
+      label: "nav.examinations",
       icon: FileText,
-      section: "Daily operations",
+      section: "nav.dailyOperations",
       children: [
-        { label: "Results", page: "Examination results", icon: ClipboardCheck, to: "/examinations/results" },
-        { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
+        { label: "nav.results", page: "search.examResults", icon: ClipboardCheck, to: "/examinations/results" },
+        { label: "nav.reportCards", icon: ScrollText, to: "/examinations/report-cards" },
       ],
     },
-    { label: "Announcements", icon: Megaphone, to: "/announcements", section: "Daily operations" },
+    { label: "nav.announcements", icon: Megaphone, to: "/announcements", section: "nav.dailyOperations" },
   ],
-  sectionTitle: "My School",
+  sectionTitle: "nav.mySchool",
   school: [
-    { label: "Library", icon: Library, soon: true },
-    { label: "Help", icon: CircleHelp, to: "/help" },
+    { label: "nav.library", icon: Library, soon: true },
+    { label: "nav.help", icon: CircleHelp, to: "/help" },
   ],
 };
 
 export const classTeacherNav = {
   main: [
-    { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
-    { label: "Attendance", icon: ClipboardCheck, to: "/attendance", section: "Daily operations" },
-    { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
+    { label: "nav.dashboard", icon: LayoutGrid, to: "/dashboard" },
+    { label: "nav.attendance", icon: ClipboardCheck, to: "/attendance", section: "nav.dailyOperations" },
+    { label: "nav.timetable", icon: Calendar, to: "/timetable", section: "nav.dailyOperations" },
     {
-      label: "Examinations",
+      label: "nav.examinations",
       icon: FileText,
-      section: "Daily operations",
+      section: "nav.dailyOperations",
       children: [
-        { label: "Results", page: "Examination results", icon: ClipboardCheck, to: "/examinations/results" },
-        { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
-        { label: "Analytics", page: "Exam analytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
+        { label: "nav.results", page: "search.examResults", icon: ClipboardCheck, to: "/examinations/results" },
+        { label: "nav.reportCards", icon: ScrollText, to: "/examinations/report-cards" },
+        { label: "nav.analytics", page: "search.examAnalytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
       ],
     },
-    { label: "Announcements", icon: Megaphone, to: "/announcements", section: "Daily operations" },
+    { label: "nav.announcements", icon: Megaphone, to: "/announcements", section: "nav.dailyOperations" },
   ],
   sectionTitle: "",
   school: [],
@@ -82,26 +83,26 @@ export const teacherNav = {
 
 export const adminNav = {
   main: [
-    { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
-    { label: "Students", icon: UserGroup, to: "/students", section: "School management" },
-    { label: "New student", icon: UserPlus, to: "/new-student", section: "School management" },
-    { label: "Teachers", icon: Users, to: "/teachers", section: "School management" },
-    { label: "Classes", icon: DoorOpen, to: "/classes", section: "School management" },
-    { label: "Subjects", icon: BookOpen, to: "/subjects", section: "School management" },
-    { label: "Academic years", icon: CalendarRange, to: "/academic-years", section: "School management" },
-    { label: "Attendance", icon: ClipboardCheck, to: "/attendance", section: "Daily operations" },
-    { label: "Timetable", icon: Calendar, to: "/timetable", section: "Daily operations" },
+    { label: "nav.dashboard", icon: LayoutGrid, to: "/dashboard" },
+    { label: "nav.students", icon: UserGroup, to: "/students", section: "nav.schoolManagement" },
+    { label: "nav.newStudent", icon: UserPlus, to: "/new-student", section: "nav.schoolManagement" },
+    { label: "nav.teachers", icon: Users, to: "/teachers", section: "nav.schoolManagement" },
+    { label: "nav.classes", icon: DoorOpen, to: "/classes", section: "nav.schoolManagement" },
+    { label: "nav.subjects", icon: BookOpen, to: "/subjects", section: "nav.schoolManagement" },
+    { label: "nav.academicYears", icon: CalendarRange, to: "/academic-years", section: "nav.schoolManagement" },
+    { label: "nav.attendance", icon: ClipboardCheck, to: "/attendance", section: "nav.dailyOperations" },
+    { label: "nav.timetable", icon: Calendar, to: "/timetable", section: "nav.dailyOperations" },
     {
-      label: "Examinations",
+      label: "nav.examinations",
       icon: FileText,
-      section: "Daily operations",
+      section: "nav.dailyOperations",
       children: [
-        { label: "Results", page: "Examination results", icon: ClipboardCheck, to: "/examinations/results" },
-        { label: "Report cards", icon: ScrollText, to: "/examinations/report-cards" },
-        { label: "Analytics", page: "Exam analytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
+        { label: "nav.results", page: "search.examResults", icon: ClipboardCheck, to: "/examinations/results" },
+        { label: "nav.reportCards", icon: ScrollText, to: "/examinations/report-cards" },
+        { label: "nav.analytics", page: "search.examAnalytics", icon: ChartNoAxesCombined, to: "/examinations/analytics" },
       ],
     },
-    { label: "Announcements", icon: Megaphone, to: "/announcements", section: "Daily operations" },
+    { label: "nav.announcements", icon: Megaphone, to: "/announcements", section: "nav.dailyOperations" },
   ],
   sectionTitle: "",
   school: [],
@@ -110,6 +111,6 @@ export const adminNav = {
 // The pages that the search in the top bar finds
 export const pagesOf = (nav) => [
   ...nav.main.flatMap((item) => item.children ?? item),
-  { label: "Settings and privacy", icon: Settings2, to: "/settings" },
-  { label: "Help", icon: CircleHelp, to: "/help" },
+  { label: "account.settings", icon: Settings2, to: "/settings" },
+  { label: "nav.help", icon: CircleHelp, to: "/help" },
 ];

@@ -101,16 +101,11 @@
   color: var(--soft);
 }
 
-.workspace-language,
 .workspace-account {
   display: flex;
   align-items: center;
   gap: 8px;
   font-weight: 500;
-}
-
-.workspace-language svg {
-  color: var(--blue);
 }
 
 /* The button for the search. WorkspaceSearch.css has what it opens. */
@@ -164,14 +159,12 @@
     flex: 1;
   }
 
-  .workspace-academic-year,
-  .workspace-language,
-  .workspace-controls:not(:has(.workspace-account)) {
+  .workspace-academic-year {
     display: none;
   }
 
-  /* Students have no search, so nothing is left to show on a phone */
-  .workspace-bar:not(:has(.workspace-search, .workspace-account)) {
+  /* Students have no search, so nothing is left without the language button */
+  .workspace-bar:not(:has(.workspace-search, .workspace-account, button)) {
     display: none;
   }
 }

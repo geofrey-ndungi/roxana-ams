@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../../api/axios";
 import { startSession } from "../../utils/session";
@@ -9,11 +10,12 @@ import Header from "../../layout/Header";
 
 // Why the server ended the session. Anything else was a timeout.
 const SIGNED_OUT = {
-  password_changed: "Your password was changed.",
-  session_ended: "This device was signed out.",
+  password_changed: "signIn.passwordChanged",
+  session_ended: "signIn.sessionEnded",
 };
 
 function Login() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -40,8 +42,8 @@ function Login() {
       const status = err.response?.status;
       if (status === 429) setError(`${err.response.data.detail}.`);
       else if (status === 400 || status === 401)
-        setError("Invalid username or password.");
-      else setError("Unable to sign in. Check your connection and try again.");
+        setError(t("signIn.wrong"));
+      else setError(t("signIn.offline"));
       setPassword("");
       console.error(err);
     } finally {
@@ -56,13 +58,12 @@ function Login() {
       <main className="login-main">
         <div className="login-card">
           <img className="login-crest" src={logo} alt="" />
-          <h1>Sign in</h1>
-          <p className="login-subtitle">Academic Management System</p>
+          <h1>{t("signIn.title")}</h1>
+          <p className="login-subtitle">{t("signIn.subtitle")}</p>
 
           {sessionExpired && (
             <p className="login-notice" role="status">
-              {SIGNED_OUT[location.state?.reason] ?? "Your session has timed out."}{" "}
-              Please sign in again.
+              {t(SIGNED_OUT[location.state?.reason] ?? "signIn.timedOut")}
             </p>
           )}
 
@@ -87,7 +88,7 @@ function Login() {
                       setError("");
                     }}
                   />
-                  <label htmlFor="login-username">Username</label>
+                  <label htmlFor="login-username">{t("signIn.username")}</label>
                 </div>
               </div>
               <div className="login-row">
@@ -110,15 +111,15 @@ function Login() {
                       setError("");
                     }}
                   />
-                  <label htmlFor="login-password">Password</label>
+                  <label htmlFor="login-password">{t("signIn.password")}</label>
                 </div>
                 <button
                   type="button"
                   className="login-show"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={t(showPassword ? "signIn.hidePassword" : "signIn.showPassword")}
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  {t(showPassword ? "signIn.hide" : "signIn.show")}
                 </button>
               </div>
             </div>
@@ -135,12 +136,12 @@ function Login() {
               disabled={isSubmitting}
               aria-busy={isSubmitting}
             >
-              {isSubmitting ? "Signing in…" : "Sign in"}
+              {t(isSubmitting ? "signIn.busy" : "signIn.button")}
             </button>
           </form>
 
           <Link className="login-forgot" to="/help#forgot-password">
-            Forgot password?
+            {t("signIn.forgot")}
           </Link>
         </div>
       </main>

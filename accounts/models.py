@@ -20,6 +20,10 @@ class User(AbstractUser):
         TEACHER = "TEACHER", "Teacher"
         STUDENT = "STUDENT", "Student"
 
+    class Language(models.TextChoices):
+        ENGLISH = "en", "English"
+        KISWAHILI = "sw", "Kiswahili"
+
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
@@ -36,6 +40,10 @@ class User(AbstractUser):
     gender = models.CharField(max_length=10, choices=Gender.choices, blank=True)
     residence = models.CharField(max_length=255, blank=True)
     date_of_birth = models.DateField(blank=True, null=True)
+    # The one they chose in the top bar
+    language = models.CharField(
+        max_length=2, choices=Language.choices, default=Language.ENGLISH
+    )
 
     def __str__(self):
         return f"{self.username} ({self.role})"

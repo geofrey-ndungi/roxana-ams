@@ -1,7 +1,10 @@
+import { useTranslation } from "react-i18next";
+
 function AppFooter() {
+  const { t } = useTranslation();
   return (
     <footer className="app-footer">
-      © {new Date().getFullYear()} Roxana School. All rights reserved.
+      {t("footer", { year: new Date().getFullYear() })}
     </footer>
   );
 }

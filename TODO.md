@@ -8,6 +8,16 @@
 - [ ] Try the enroll board on a real phone
 - [x] Build Announcements
 
+## Kiswahili
+The words are in `frontend/src/i18n/en.json` and `sw.json`, with the same names in both.
+- [x] Language button, sidebar, top bar, search, sign in page
+- [ ] Student pages
+- [ ] Teacher pages
+- [ ] Admin pages
+- [ ] Dates, and the error messages from the server
+- [ ] Let someone who speaks it well check every word in `sw.json`
+- [ ] Let the school choose it: `CAN_CHOOSE` in `frontend/src/i18n/index.js`. Until then the button only works on a developer's computer
+
 ## When the app can send email
 - [ ] Choose an email service, and an address for the school
 - [ ] Decide what happens for students without an email: send the code to a guardian, or let the admin reset the password

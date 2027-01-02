@@ -1,0 +1,136 @@
+.workspace-language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.workspace-language svg:first-child {
+  color: var(--blue);
+}
+
+button.workspace-language {
+  height: 40px;
+  margin-right: -14px; /* the word ends where the page does */
+  padding: 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 120ms var(--ease-out);
+}
+
+button.workspace-language svg:last-child {
+  color: var(--soft);
+}
+
+button.workspace-language.is-open {
+  background: var(--search-fill);
+}
+
+button.workspace-language:active {
+  transform: scale(0.97);
+}
+
+.language-menu {
+  position: fixed;
+  inset: auto;
+  width: 200px;
+  margin: 0;
+  border: 0;
+  transform-origin: top right;
+}
+
+/* Out of the button, and back into it */
+.language-menu {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 130ms ease,
+    transform 160ms var(--ease-out),
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
+}
+
+.language-menu:popover-open {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .language-menu:popover-open {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.language-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(9px * var(--corner));
+  corner-shape: squircle;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.language-menu [aria-checked="false"] svg {
+  visibility: hidden;
+}
+
+/* The mouse and the arrow keys */
+.language-menu button:focus-visible,
+.language-menu button:active {
+  outline: 0;
+  background: var(--blue-fill);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.workspace-language:hover {
+    background: var(--search-fill);
+  }
+
+  .language-menu button:hover {
+    background: var(--blue-fill);
+    color: #ffffff;
+  }
+
+  .language-menu:hover button:focus-visible:not(:hover) {
+    background: transparent;
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-language.is-fixed,
+  button.workspace-language > span,
+  button.workspace-language svg:last-child {
+    display: none;
+  }
+
+  button.workspace-language {
+    justify-content: center;
+    width: 44px;
+    margin-right: -6px;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-menu,
+  .language-menu:popover-open {
+    transform: none;
+  }
+}

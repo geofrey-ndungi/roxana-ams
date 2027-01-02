@@ -744,6 +744,7 @@ class MyProfileView(APIView):
         # The one the whole school is in, for the top bar
         year = current_academic_year(timezone.localdate())
         data["school_year"] = year.year if year else None
+        data["language"] = request.user.language
         if request.user.role == "TEACHER":
             data["email"] = request.user.email
             data["phone_number"] = request.user.phone_number
