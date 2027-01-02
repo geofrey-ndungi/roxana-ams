@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
-import PageSkeleton from "../../components/PageSkeleton";
 import Toast from "../../components/Toast";
 import { plural } from "../../utils/format";
 import TermStrip from "./TermStrip";
@@ -48,7 +47,7 @@ function Year({ year, when, today, onEdit }) {
             year.year
           )}
         </h2>
-        <span className={`ay-when ${when === "Now" ? "is-now" : ""}`}>{when}</span>
+        <span className={`ay-when is-${when.toLowerCase()}`}>{when}</span>
         <span className="ay-dates">
           {sayLong(year.start_date)} to {sayLong(year.end_date, { year: "numeric" })}
         </span>
@@ -122,7 +121,7 @@ function AcademicYears() {
 
   if (failed) {
     return (
-      <div className="ui-page">
+      <div className="ui-panes ay-page">
         <div className="ui-message" role="alert">
           <h2>Academic years didn’t load</h2>
           <button type="button" className="ui-button" onClick={reload}>
@@ -135,8 +134,18 @@ function AcademicYears() {
 
   if (!data) {
     return (
-      <div className="ui-page">
-        <PageSkeleton label="Loading academic years" cards={[196, 82, 82]} />
+      <div className="ui-panes ay-page" role="status" aria-label="Loading academic years">
+        <div className="ay-top">
+          <span className="ui-bone" style={{ width: 190, height: 28 }} />
+        </div>
+        {[96, 0].map((height) => (
+          <div className="ay-year" key={height}>
+            <span className="ui-bone" style={{ display: "block", width: 320, height: 26 }} />
+            {height > 0 && (
+              <span className="ui-bone" style={{ display: "block", height, marginTop: 30 }} />
+            )}
+          </div>
+        ))}
       </div>
     );
   }
@@ -144,9 +153,9 @@ function AcademicYears() {
   const { today, years } = data;
 
   return (
-    <div className="ui-page ay-page ui-enter">
-      <header className="ui-header">
-        <h1 className="ui-title">Academic years</h1>
+    <div className="ui-panes ay-page is-loaded">
+      <header className="ay-top">
+        <h1>Academic years</h1>
         <button
           type="button"
           className="ui-button is-primary is-new"

@@ -1,18 +1,50 @@
+/* One page from edge to edge, with a hairline between the years */
+
 .ay-page {
-  font-size: 16px;
-  line-height: 22px;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.ay-page > * {
+  flex: none;
+}
+
+.ay-page > .ui-message {
+  margin: auto;
+}
+
+.ay-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px 28px;
+}
+
+.ay-top h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 30px;
 }
 
 .ay-year {
-  padding: 18px 24px 20px;
-  border-radius: var(--radius-card);
-  corner-shape: squircle;
-  background: var(--card);
-  overflow: clip; /* a folding strip ends at the edge of the card */
+  padding: 14px 28px;
+  border-top: 1px solid var(--line);
+  overflow: clip; /* a folding strip ends at the line */
 }
 
-.ay-year + .ay-year {
-  margin-top: 16px;
+.ay-year:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+
+.ay-year:has(> div > .ay-strip):not(:has(> .ay-fold)),
+.ay-year:has(> .ay-fold.is-open) {
+  padding-bottom: 26px;
 }
 
 .ay-head {
@@ -25,7 +57,7 @@
 .ay-head h2 {
   min-width: 92px;
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 44px;
@@ -64,6 +96,11 @@
 .ay-when {
   width: 60px;
   color: var(--soft);
+}
+
+.ay-when.is-next {
+  color: var(--blue);
+  font-weight: 600;
 }
 
 .ay-when.is-now {
@@ -157,7 +194,7 @@
 
 .ay-lane {
   position: relative;
-  height: 84px;
+  height: 90px;
   margin: 0;
   padding: 0;
   border-radius: 14px;
@@ -171,24 +208,44 @@
   bottom: 0;
   box-sizing: border-box;
   overflow: hidden;
-  padding: 9px 12px;
+  padding: 14px 14px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--blue) 18%, var(--card));
   color: color-mix(in srgb, var(--blue) 45%, var(--ink));
-  font-size: 14px;
+  font-size: 13px;
   line-height: 19px;
   white-space: nowrap;
 }
 
 .ay-term b {
   display: block;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 22px;
 }
 
 .ay-term span {
   display: block;
+}
+
+.ay-term.is-over {
+  background: var(--fill);
+  color: color-mix(in srgb, var(--ink) 75%, var(--fill));
+}
+
+.ay-holiday {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
 }
 
 .ay-term.is-now {
@@ -362,7 +419,18 @@
 
 /* Too narrow for words inside the bars, so the terms go under each other */
 @media (max-width: 900px) {
+  .ay-page {
+    overflow: visible;
+  }
+
+  .ay-top,
+  .ay-year {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
   .ay-strip:not(.is-small) .ay-months,
+  .ay-holiday,
   .ay-strip:not(.is-small) .ay-today {
     display: none;
   }
@@ -383,10 +451,6 @@
 }
 
 @media (max-width: 560px) {
-  .ay-year {
-    padding: 14px 16px 16px;
-  }
-
   .ay-head {
     gap: 0 12px;
   }
@@ -396,7 +460,7 @@
   }
 
   .ay-when {
-    width: 48px;
+    width: auto;
   }
 
   .ay-dates {
@@ -406,6 +470,7 @@
 
   .ay-head > .ui-soft {
     flex: 1;
+    text-align: right;
     white-space: nowrap;
   }
 

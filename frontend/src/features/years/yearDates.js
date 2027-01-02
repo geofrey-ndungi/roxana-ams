@@ -1,3 +1,5 @@
+import { plural } from "../../utils/format";
+
 // Dates are strings like "2026-10-16", and are counted in whole days so that no
 // time zone can move them.
 const DAY = 24 * 60 * 60 * 1000;
@@ -117,19 +119,34 @@ export function layOut([yearStart, yearEnd], terms, today) {
     if (!start || !end || end < start) return null;
     const [first, last] = [dayNumber(start), dayNumber(end)];
     const left = inside(first - firstDay);
+    const isNow = first <= now && now <= last;
+    const weeks = Math.ceil((last - first + 1) / 7);
     return {
       name: `Term ${index + 1}`,
       index,
       dates: `${sayDate(start)} to ${sayDate(end)}`,
-      week:
-        first <= now && now <= last
-          ? `Now, week ${Math.floor((now - first) / 7) + 1} of ${Math.ceil((last - first + 1) / 7)}`
-          : "",
+      length: isNow
+        ? `Now, week ${Math.floor((now - first) / 7) + 1} of ${weeks}`
+        : plural(weeks, "week"),
+      state: isNow ? "is-now" : last < now ? "is-over" : "",
       style: { left: percent(left), width: percent(inside(last + 1 - firstDay) - left) },
     };
   });
 
-  const isInTerm = bars.some((bar) => bar?.week);
+  // Between two terms. A few days off are too narrow for the word.
+  const holidays = terms.slice(1).map(([next], index) => {
+    const [, end] = terms[index];
+    if (!bars[index] || !bars[index + 1]) return null;
+    const first = dayNumber(end) + 1;
+    const days = dayNumber(next) - first;
+    if (days < 10) return null;
+    return {
+      length: plural(Math.round(days / 7), "week"),
+      style: { left: percent(first - firstDay), width: percent(days) },
+    };
+  });
+
+  const isInTerm = bars.some((bar) => bar?.state === "is-now");
   const isOnStrip = now >= firstDay && now < day;
   return {
     months: months.map(({ start, days }) => ({
@@ -137,6 +154,7 @@ export function layOut([yearStart, yearEnd], terms, today) {
       style: { left: percent(start - firstDay), width: percent(days) },
     })),
     terms: bars.filter(Boolean),
+    holidays: holidays.filter(Boolean),
     // The line for today is only drawn between terms
     today: isOnStrip && !isInTerm ? percent(now - firstDay + 0.5) : null,
   };
