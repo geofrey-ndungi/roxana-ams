@@ -737,17 +737,36 @@ def student_profile_data(request, student):
 
 
 class MyProfileView(APIView):
-    """Everything the profile page needs for the logged-in user."""
+    """Everything the profile page needs for the logged-in user. Administrators can
+    also change theirs. The office does that for everyone else."""
 
     def get(self, request):
+        return Response(self.data_of(request))
+
+    def patch(self, request):
+        if request.user.role != "ADMIN":
+            return Response(
+                {"detail": "Ask the school office to change your details."}, status=403
+            )
+        serializer = EditTeacherSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(self.data_of(request))
+
+    def data_of(self, request):
         data = student_profile_data(request, request.user)
         # The one the whole school is in, for the top bar
         year = current_academic_year(timezone.localdate())
         data["school_year"] = year.year if year else None
         data["language"] = request.user.language
-        if request.user.role == "TEACHER":
+        if request.user.role in ("ADMIN", "TEACHER"):
             data["email"] = request.user.email
             data["phone_number"] = request.user.phone_number
+        if request.user.role == "ADMIN":
+            data["first_name"] = request.user.first_name
+            data["last_name"] = request.user.last_name
+            data["gender_code"] = request.user.gender
+        if request.user.role == "TEACHER":
             # Empty for someone who only teaches subjects, or has just joined
             data["class_teacher_of"] = list(
                 request.user.classes_taught.values_list("name", flat=True)
@@ -755,7 +774,7 @@ class MyProfileView(APIView):
             data["teaches"] = classes_of(request.user)
         if request.user.role == "STUDENT":
             data["transcript"] = release_of(request.user)
-        return Response(data)
+        return data
 
 
 class AdminStudentProfileView(APIView):

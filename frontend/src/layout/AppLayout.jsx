@@ -67,6 +67,7 @@ function AppLayout({ onLogout }) {
   const openPassword = () => setChangingPassword(true);
   const context = {
     user,
+    onUserChange: setUser,
     theme,
     onThemeChange: changeTheme,
     onChangePassword: openPassword,

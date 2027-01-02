@@ -363,7 +363,20 @@
       "guardian": "Mlezi"
     },
     "call": "Mpigie {{name}}",
-    "emailTo": "Mwandikie {{name}}"
+    "emailTo": "Mwandikie {{name}}",
+    "edit": "Hariri wasifu",
+    "add": "Ongeza",
+    "addThat": "Ongeza: {{name}}",
+    "recentWork": "Kazi za hivi karibuni",
+    "noWork": "Bado hakuna",
+    "sentTo": "Tangazo kwa {{name}}",
+    "classCount_one": "Darasa {{count}}",
+    "classCount_other": "Madarasa {{count}}",
+    "manage": "Dhibiti",
+    "thisOne": "kifaa hiki",
+    "password": "Nenosiri",
+    "change": "Badilisha",
+    "partFailed": "Hii haikufunguka."
   },
   "settings": {
     "appearance": "Mwonekano",

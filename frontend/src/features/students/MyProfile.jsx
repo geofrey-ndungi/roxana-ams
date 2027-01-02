@@ -1,29 +1,19 @@
 import { useState, useEffect } from "react";
 import { Phone, Mail } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useOutletContext } from "react-router-dom";
 import api from "../../api/axios";
 import AttendanceRing from "../../components/AttendanceRing";
 import Avatar from "../../components/Avatar";
 import PageSkeleton from "../../components/PageSkeleton";
-import { localeFor } from "../../utils/format";
+import { formatDateLong } from "../../utils/format";
+import AdminProfile from "../profile/AdminProfile";
 import "./MyProfile.css";
 
 const NO_ATTENDANCE = { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0 };
 
-// Turns "2012-03-05" into "5 March 2012". UTC is set so the day
-// can't shift by one depending on the browser's time zone.
-const formatDate = (isoDate) =>
-  isoDate &&
-  new Date(isoDate).toLocaleDateString(localeFor("en-GB"), {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
-// "Class teacher, Grade 7", "Administrator", or the class of a student
+// "Class teacher, Grade 7", "Teacher", or the class of a student
 const roleLine = (profile, t) => {
-  if (profile.role === "ADMIN") return t("account.administrator");
   if (profile.role === "TEACHER") {
     const classes = profile.class_teacher_of;
     return classes.length
@@ -63,7 +53,7 @@ function Teaches({ rows }) {
   );
 }
 
-function MyProfile() {
+function OwnProfile() {
   const { t } = useTranslation();
   const [profile, setProfile] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -111,14 +101,14 @@ function MyProfile() {
   const details = [
     isStudent && [t("profile.admissionNumber"), profile.admission_number],
     [t("signIn.username"), profile.username],
-    ...(profile.role === "TEACHER"
-      ? [
+    ...(isStudent
+      ? []
+      : [
           [t("profile.email"), profile.email],
           [t("profile.phone"), profile.phone_number],
-        ]
-      : []),
+        ]),
     [t("profile.gender"), genderOf(profile.gender, t)],
-    [t("profile.dateOfBirth"), formatDate(profile.date_of_birth)],
+    [t("profile.dateOfBirth"), profile.date_of_birth && formatDateLong(profile.date_of_birth)],
     [t("profile.residence"), profile.residence],
   ].filter(Boolean);
 
@@ -217,6 +207,12 @@ function MyProfile() {
       </div>
     </div>
   );
+}
+
+// An administrator has nothing of a student or teacher to show
+function MyProfile() {
+  const { user } = useOutletContext();
+  return user?.role === "ADMIN" ? <AdminProfile /> : <OwnProfile />;
 }
 
 export default MyProfile;

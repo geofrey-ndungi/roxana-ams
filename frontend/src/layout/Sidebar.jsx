@@ -21,11 +21,10 @@ import logo from "../assets/logo.png";
 import "./Sidebar.css";
 
 // What the popup over your own name offers, with a line between the groups.
-// "to" is a page, or a page for each role. Without one it shows as "Soon".
+// "to" is a page. Without one it shows as "Soon".
 const accountGroups = [
   [
-    // Only students have a page of their own for now.
-    { label: "account.profile", Icon: UserRound, to: { STUDENT: "/profile" } },
+    { label: "account.profile", Icon: UserRound, to: "/profile" },
     { label: "account.changePassword", Icon: KeyRound, isPassword: true },
     { label: "account.settings", Icon: Settings2, to: "/settings" },
     { label: "account.permissions", Icon: ShieldCheck, adminOnly: true },
@@ -188,12 +187,11 @@ function Sidebar({
 
   const renderAccountOption = ({ label, Icon, to, isPassword, isLogout }) => {
     const icon = <Icon size={18} strokeWidth={1.75} aria-hidden="true" />;
-    const path = typeof to === "string" ? to : to?.[user?.role];
 
-    if (path) {
+    if (to) {
       return (
         <Link
-          to={path}
+          to={to}
           className="account-option"
           onClick={() => {
             setAccountOpen(false);

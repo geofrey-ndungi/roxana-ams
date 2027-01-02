@@ -15,25 +15,32 @@ const toForm = (teacher) => ({
   guardians: [], // only students have them
 });
 
-function EditTeacherDialog({ teacher: saved, onSaved, onClose }) {
+// path: where to save it. An administrator's own details have the same fields.
+function EditTeacherDialog({
+  teacher: saved,
+  title = "Edit teacher",
+  path = `/teachers/${saved.id}/`,
+  onSaved,
+  onClose,
+}) {
   const [before] = useState(() => toForm(saved));
   const form = useStudentForm(before, REQUIRED, findWrong);
 
   const save = async () => {
-    const { data } = await api.patch(`/teachers/${saved.id}/`, toFormData(form.student));
+    const { data } = await api.patch(path, toFormData(form.student));
     onSaved(data);
   };
 
   return (
     <EditPersonDialog
-      title="Edit teacher"
+      title={title}
       savedPhoto={saved.photo}
       before={before}
       form={form}
       onSave={save}
       onClose={onClose}
     >
-      <section className="ep-group" aria-label="Teacher">
+      <section className="ep-group" aria-label="Details">
         <TeacherRows teacher={form.student} errorOf={form.errorOf} onChange={form.change} />
       </section>
     </EditPersonDialog>

@@ -363,7 +363,20 @@
       "guardian": "Guardian"
     },
     "call": "Call {{name}}",
-    "emailTo": "Email {{name}}"
+    "emailTo": "Email {{name}}",
+    "edit": "Edit profile",
+    "add": "Add",
+    "addThat": "Add: {{name}}",
+    "recentWork": "Recent work",
+    "noWork": "Nothing yet",
+    "sentTo": "Announcement to {{name}}",
+    "classCount_one": "{{count}} class",
+    "classCount_other": "{{count}} classes",
+    "manage": "Manage",
+    "thisOne": "this device",
+    "password": "Password",
+    "change": "Change",
+    "partFailed": "This didn’t load."
   },
   "settings": {
     "appearance": "Appearance",

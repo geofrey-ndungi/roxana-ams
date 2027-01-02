@@ -39,6 +39,15 @@ export const formatDayFull = (iso) => {
 export const formatDate = (iso, month = "long") =>
   new Date(iso).toLocaleDateString(localeFor("en-GB"), { day: "numeric", month, timeZone: "UTC" });
 
+// "2012-03-05" becomes "5 March 2012"
+export const formatDateLong = (iso) =>
+  new Date(iso).toLocaleDateString(localeFor("en-GB"), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
 // A moment in the last day or so: "active now", "today at 09:42" or "yesterday at 18:05"
 export const formatLastSeen = (iso) => {
   const seen = new Date(iso);

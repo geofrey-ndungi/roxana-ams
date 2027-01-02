@@ -304,6 +304,38 @@ class StudentDirectoryTests(TestCase):
         self.assertEqual(response.data["id"], self.student.id)
         self.assertEqual(response.data["full_name"], "Alex Student")
 
+    def test_only_an_administrator_changes_their_own_profile(self):
+        url = "/api/profile/me/"
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch(
+            url,
+            {
+                "first_name": "Grace", "last_name": "Office", "email": "office@example.com",
+                "phone_number": "0712 345 678",
+                "role": "STUDENT", "username": "other", "is_superuser": True,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["full_name"], "Grace Office")
+        self.assertEqual(response.data["email"], "office@example.com")
+        username = self.admin.username
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.first_name, "Grace")
+        # Nothing but their details
+        self.assertEqual((self.admin.role, self.admin.username), ("ADMIN", username))
+        self.assertFalse(self.admin.is_superuser)
+        response = self.client.patch(url, {"email": "office"}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+        for user in (self.teacher, self.student):
+            with self.subTest(role=user.role):
+                self.client.force_authenticate(user)
+                response = self.client.patch(url, {"first_name": "New"}, format="json")
+                self.assertEqual(response.status_code, 403)
+                user.refresh_from_db()
+                self.assertNotEqual(user.first_name, "New")
+
     def test_everyone_gets_the_school_year_that_has_started(self):
         AcademicYear.objects.all().update(
             start_date=date(2026, 1, 5), end_date=date(2026, 10, 30)
@@ -2326,6 +2358,28 @@ class AnnouncementTests(TestCase):
         )
         self.assertEqual(response.status_code, status, response.data)
         return response.data
+
+    def test_an_administrator_sees_their_own_recent_work(self):
+        url = "/api/profile/activity/"
+        self.assertEqual(self.as_user(self.boss).get(url).data, [])
+        term = Term.objects.create(
+            academic_year=self.year, name="TERM_1",
+            start_date=date(2026, 1, 5), end_date=date(2026, 4, 3),
+        )
+        for school_class in (self.six, self.five):
+            Examination.objects.create(
+                title="Final", term=term, school_class=school_class, created_by=self.boss
+            )
+        self.send(self.boss)
+        Examination.objects.create(
+            title="Other", term=term, school_class=self.five, created_by=self.person("b2", "ADMIN")
+        )
+        items = self.as_user(self.boss).get(url).data
+        self.assertEqual([item["title"] for item in items], ["Trip", "Final"])
+        self.assertEqual(items[1]["term_label"], "Term 1 2026")
+        self.assertEqual(items[1]["classes"], ["Grade 5", "Grade 6"])
+        for user in (self.teacher, self.ann):
+            self.assertEqual(self.as_user(user).get(url).status_code, 403)
 
     def titles(self, user):
         items = self.as_user(user).get("/api/announcements/").data["items"]
